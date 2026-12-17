@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Armor Warrior</title>
+<meta name="claude:search" content="Armor Warrior is a cartoon arcade survival game for one or two players. A hero in his underwear, armed with a shovel, dodges rocks, comets and satellites falling on a ruined castle at night, catches helmets, chest plates, gauntlets and greaves that level up from cloth to plate and dragonscale, and smashes glinting rocks for metal to forge upgrades. Football and hockey pad sets drop too. Touch, keyboard or controller; two players split the screen.">
+<link href="../fonts/fonts.css" rel="stylesheet">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%;background:#120b14;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{font-family:Fredoka,system-ui,sans-serif;color:#f6ecdf}
+canvas{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none}
+.ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh;text-align:center;padding:4vh 4vw;background:rgba(14,8,18,.55)}
+.ov[hidden]{display:none}
+h1{font:400 clamp(52px,14vh,150px)/1 'Pirata One',Georgia,serif;color:#f0b43c;text-shadow:0 .06em 0 #6e1420,0 0 .4em rgba(240,140,60,.45);letter-spacing:.02em}
+p{font-size:clamp(17px,3.1vh,29px);max-width:31em;line-height:1.35}
+.row{display:flex;gap:3vw;flex-wrap:wrap;justify-content:center}
+button{font:700 clamp(22px,5.2vh,50px) Fredoka,system-ui,sans-serif;color:#2a0d02;background:#ff8a3d;border:0;border-radius:999px;padding:.4em 1.3em;min-height:44px;box-shadow:0 .14em 0 #8a2c0a;cursor:pointer;touch-action:manipulation}
+button.p2{background:#7fd6ff;color:#06263d;box-shadow:0 .14em 0 #14507a}
+button:focus-visible{outline:4px solid #fff;outline-offset:5px}
+button:active{transform:translateY(.08em)}
+.res{font-size:clamp(26px,6.5vh,64px);font-weight:700}
+.small{font-size:clamp(14px,2.3vh,21px);opacity:.85}
+@media (prefers-reduced-motion:reduce){button:active{transform:none}}
+.allg{position:fixed;top:max(2vh,env(safe-area-inset-top));left:max(2vw,env(safe-area-inset-left));font:700 clamp(16px,2.8vh,26px) Fredoka,system-ui,sans-serif;color:#fff;text-decoration:none;background:rgba(255,255,255,.14);border-radius:999px;padding:.35em .9em;min-height:44px;display:inline-flex;align-items:center}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="ov" id="menu">
+  <a class="allg" href="../">&larr; All games</a>
+  <h1>Armor Warrior</h1>
+  <p>Stuff is falling from the sky and you're in your underwear! Dodge the junk, catch armor, and smash sparkly rocks with your shovel to forge better gear.</p>
+  <div class="row">
+    <button id="b1">1 Player</button>
+    <button id="b2" class="p2">2 Players</button>
+  </div>
+  <p class="small">Slide a finger to move. Tap to swing the shovel. Two players: each takes one side of the screen.</p>
+</div>
+
+<div class="ov" id="over" hidden>
+  <h1 id="otitle">Knocked out!</h1>
+  <div class="res" id="ores"></div>
+  <p class="small" id="obest"></p>
+  <div class="row">
+    <button id="again">Play again</button>
+    <button id="home" class="p2">Menu</button>
+  </div>
+</div>
+
+<script>
+{
+const $ = i => document.getElementById(i);
+const cv = $('c'), g = cv.getContext('2d');
+const PI = Math.PI, INK = '#170f14', OL = .06, SKIN = '#f2c29b', SKIN2 = '#e3a985';
+const COLORS = [
+  {name: 'Ember', main: '#ff7a33', dark: '#8a2c0a'},
+  {name: 'Frost', main: '#58c8ff', dark: '#14507a'}
+];
+// materials: t = toughness (hits it can take) and rank on the upgrade ladder
+const MATS = {
+  cloth:    {k: 'cloth',    t: 1, n: 'Cloth',       c: '#b9a27a', d: '#7d6844', l: '#dccaa3'},
+  leather:  {k: 'leather',  t: 2, n: 'Leather',     c: '#8a5a33', d: '#4f2e15', l: '#c08955'},
+  chain:    {k: 'chain',    t: 3, n: 'Chain mail',  c: '#8f99a8', d: '#4d5463', l: '#c4ccd8'},
+  plate:    {k: 'plate',    t: 4, n: 'Plate',       c: '#c3ccd8', d: '#66728a', l: '#f6f9fc'},
+  dragon:   {k: 'dragon',   t: 5, n: 'Dragonscale', c: '#b3263a', d: '#5e0f1c', l: '#f0b43c'},
+  football: {k: 'football', t: 4, n: 'Football',    c: '#6b1d2f', d: '#3a0c18', l: '#e8b923'},
+  hockey:   {k: 'hockey',   t: 4, n: 'Hockey',      c: '#1f4e9c', d: '#0f2a57', l: '#f2f4f8'}
+};
+const LADDER = ['cloth', 'leather', 'chain', 'plate', 'dragon'];
+const SLOTS = ['head', 'chest', 'arms', 'legs'];
+const SLOTN = {head: 'helmet', chest: 'chest plate', arms: 'gauntlets', legs: 'greaves'};
+const MAXH = 3, FORGE = 3;
+
+let W = 0, H = 0, U = 0, GY = 0, ruins = [], embers = [];
+let mode = 'menu', np = 1, players = [], objs = [], parts = [], pops = [];
+let elapsed = 0, T = 0, endT = 0, last = performance.now();
+let best = 0;
+try { best = +localStorage.getItem('armor-warrior-best') || 0 } catch (e) {}
+
+// keep the best score through a page update
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({best}));
+const boot = d => { if (d && d.best > best) best = d.best };
+hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
+
+/* ---------- layout ---------- */
+function size() {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * d); cv.height = Math.round(H * d);
+  g.setTransform(d, 0, 0, d, 0, 0);
+  U = Math.min(H / 10, W / 9);
+  GY = H * .92;
+  ruins = [];
+  for (let x = -U; x < W + U;) {
+    const w = U * (.8 + Math.random() * 1.6), h = U * (1 + Math.random() * 3.2);
+    ruins.push({x, w, h, tower: Math.random() < .35, win: Math.random() < .5, ph: Math.random() * 6, br: Math.random()});
+    x += w + U * Math.random() * 1.2;
+  }
+  embers = Array.from({length: 40}, () => ({x: Math.random() * W, y: Math.random() * H, v: .3 + Math.random() * .6, p: Math.random() * 6}));
+}
+addEventListener('resize', size);
+size();
+
+const lane = i => np === 1 ? [0, W] : [i * W / 2, (i + 1) * W / 2];
+
+/* ---------- sound ---------- */
+let ac;
+function audio() {
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.() } catch (e) {}
+}
+function tone(f, d, type = 'triangle', v = .12, slide = 1, delay = 0) {
+  if (!ac) return;
+  const t = ac.currentTime + delay, o = ac.createOscillator(), gn = ac.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f, t);
+  if (slide !== 1) o.frequency.exponentialRampToValueAtTime(f * slide, t + d);
+  gn.gain.setValueAtTime(v, t);
+  gn.gain.exponentialRampToValueAtTime(.001, t + d);
+  o.connect(gn).connect(ac.destination);
+  o.start(t); o.stop(t + d);
+}
+function sfx(k) {
+  if (k === 'swing') tone(520, .14, 'sine', .07, .45);
+  else if (k === 'smash') { tone(140, .18, 'square', .07, .5); tone(300, .1, 'triangle', .08, .6, .02) }
+  else if (k === 'metal') [0, .06, .12].forEach((d, j) => tone(1100 * 1.2 ** j, .12, 'triangle', .1, 1, d));
+  else if (k === 'clang') { tone(1400, .25, 'square', .04, .9); tone(1870, .2, 'triangle', .05, .9) }
+  else if (k === 'gear') [1, 1.26, 1.5, 2].forEach((m, j) => tone(440 * m, .14, 'triangle', .11, 1, j * .07));
+  else if (k === 'forge') [0, .18, .36].forEach(d => { tone(1250, .35, 'square', .05, .98, d); tone(620, .3, 'triangle', .08, 1, d) });
+  else if (k === 'break') tone(700, .3, 'sawtooth', .05, .3);
+  else if (k === 'hurt') tone(260, .35, 'square', .07, .45);
+  else if (k === 'ko') [1, .8, .63, .5].forEach((m, j) => tone(400 * m, .25, 'square', .06, 1, j * .14));
+  else if (k === 'heart') [1, 1.5].forEach((m, j) => tone(660 * m, .18, 'sine', .12, 1, j * .1));
+  else if (k === 'go') [1, 1.25, 1.5].forEach((m, j) => tone(392 * m, .16, 'triangle', .12, 1, j * .1));
+  else if (k === 'end') [1, .8, .67].forEach((m, j) => tone(587 * m, .24, 'triangle', .12, 1, j * .16));
+}
+
+/* ---------- game flow ---------- */
+function newPlayer(i, x) {
+  return {i, x, tx: x, kd: 0, score: 0, hearts: MAXH, metal: 0, arm: {head: null, chest: null, arms: null, legs: null},
+    inv: 0, ouch: 0, sw: -1, cd: 0, down: false, spawn: .8 + i * .3, pk: 2.5 + i * .4};
+}
+function start(n) {
+  np = n;
+  players = [];
+  for (let i = 0; i < np; i++) { const [a, b] = lane(i); players.push(newPlayer(i, (a + b) / 2)) }
+  objs = []; parts = []; pops = []; elapsed = 0; endT = 0; mode = 'play';
+  ptr.clear();
+  $('menu').hidden = $('over').hidden = true;
+  audio(); sfx('go');
+}
+
+function end() {
+  mode = 'over';
+  let title, res, sub = '';
+  if (np === 1) {
+    const s = Math.floor(players[0].score), rec = s > best && s > 0;
+    if (rec) { best = s; try { localStorage.setItem('armor-warrior-best', best) } catch (e) {} }
+    title = rec ? 'New record!' : 'Knocked out!';
+    res = `Score ${s}`;
+    sub = `Best: ${best}`;
+  } else {
+    const [a, b] = players.map(p => Math.floor(p.score));
+    title = a === b ? "It's a tie!" : `${COLORS[a > b ? 0 : 1].name} wins!`;
+    res = `${COLORS[0].name} ${a}  ·  ${COLORS[1].name} ${b}`;
+  }
+  $('otitle').textContent = title;
+  $('ores').textContent = res;
+  $('obest').textContent = sub;
+  $('over').hidden = false;
+  sfx('end');
+  $('again').focus();
+}
+
+function toMenu() {
+  mode = 'menu'; players = []; objs = []; parts = []; pops = [];
+  $('over').hidden = true; $('menu').hidden = false;
+  $('b1').focus();
+}
+
+$('b1').onclick = () => start(1);
+$('b2').onclick = () => start(2);
+$('again').onclick = () => start(np);
+$('home').onclick = toMenu;
+
+/* ---------- input: touch (slide to move, every new touch swings) ---------- */
+const ptr = new Map();
+cv.addEventListener('pointerdown', e => {
+  if (mode !== 'play') return;
+  const i = np === 2 && e.clientX >= W / 2 ? 1 : 0;
+  ptr.set(e.pointerId, i);
+  players[i].tx = e.clientX;
+  swing(players[i]);
+  e.preventDefault();
+});
+cv.addEventListener('pointermove', e => {
+  const i = ptr.get(e.pointerId);
+  if (i != null && players[i]) players[i].tx = e.clientX;
+});
+for (const t of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(t, e => ptr.delete(e.pointerId));
+
+/* ---------- input: keyboard and controllers ---------- */
+const keys = {};
+addEventListener('keydown', e => {
+  if (!keys[e.code] && mode === 'play') {
+    const one = np === 1;
+    if (e.code === 'KeyW' || e.code === 'KeyS' || (one && e.code === 'Space')) swing(players[0]);
+    if (e.code === 'ArrowUp' || e.code === 'ArrowDown') swing(players[one ? 0 : 1]);
+  }
+  keys[e.code] = 1;
+});
+addEventListener('keyup', e => { keys[e.code] = 0 });
+function keyDir(i) {
+  const L = np === 1 ? keys.KeyA || keys.ArrowLeft : i ? keys.ArrowLeft : keys.KeyA;
+  const R = np === 1 ? keys.KeyD || keys.ArrowRight : i ? keys.ArrowRight : keys.KeyD;
+  return (R ? 1 : 0) - (L ? 1 : 0);
+}
+function pads() {
+  try { return [...(navigator.getGamepads?.() || [])].filter(Boolean) } catch (e) { return [] }
+}
+let padPrev = [];
+function readInput() {
+  const ps = pads();
+  let hit = false;
+  ps.forEach((gp, k) => {
+    const b = !!(gp.buttons[0]?.pressed || gp.buttons[2]?.pressed);
+    if (b && !padPrev[k]) { hit = true; if (mode === 'play' && players[k]) swing(players[k]) }
+    padPrev[k] = b;
+  });
+  if (hit && mode === 'menu') start(Math.min(2, ps.length));
+  else if (hit && mode === 'over') start(np);
+  for (const p of players) {
+    let d = keyDir(p.i);
+    const gp = ps[p.i];
+    if (gp) {
+      const ax = gp.axes[0] || 0;
+      if (Math.abs(ax) > .25) d = ax;
+      if (gp.buttons[14]?.pressed) d = -1;
+      if (gp.buttons[15]?.pressed) d = 1;
+    }
+    p.kd = d;
+  }
+}
+
+/* ---------- rules ---------- */
+const SWING = .42, REST = .45;
+function swing(p) {
+  if (!p || p.down || p.cd > 0) return;
+  p.sw = 0; p.cd = .38; sfx('swing');
+}
+const tierOf = pc => pc ? MATS[pc.m].t : 0;
+function pop(p, txt, c = '#fff') { pops.push({x: p.x, y: GY - 3 * U, txt, c, t: 1.4}) }
+
+function spawnDebris(p) {
+  const [a, b] = lane(p.i), m = U * .9, r = Math.random(), e = elapsed;
+  let type = 'rock';
+  if (r < .22) type = 'glint';
+  else if (e > 10 && r < .4) type = 'comet';
+  else if (e > 20 && r < .56) type = 'sat';
+  const ru = {rock: .38 + Math.random() * .12, glint: .42, comet: .36, sat: .5}[type];
+  const sp = H * .2 * (1 + Math.min(1, e / 150) * .6) * {rock: 1, glint: .95, comet: 1.45, sat: .8}[type];
+  objs.push({kind: 'debris', type, p: p.i, ru,
+    x: a + m + Math.random() * (b - a - 2 * m), y: -U, vy: sp * (.88 + Math.random() * .24),
+    rot: Math.random() * 6, vr: (Math.random() - .5) * (type === 'sat' ? 1.6 : 3),
+    sh: Array.from({length: 9}, () => .78 + Math.random() * .27)});
+}
+function spawnPickup(p) {
+  const [a, b] = lane(p.i), m = U, r = Math.random();
+  const o = {kind: 'pick', p: p.i, ru: .6, x: a + m + Math.random() * (b - a - 2 * m), y: -U, vy: H * .15, ph: Math.random() * 6};
+  if (r < .12 && p.hearts < MAXH) o.type = 'heart';
+  else if (r < .22 && elapsed > 25) { o.type = 'crate'; o.m = Math.random() < .5 ? 'football' : 'hockey' }
+  else {
+    o.type = 'armor';
+    o.slot = SLOTS[Math.floor(Math.random() * 4)];
+    const top = Math.min(4, 1 + Math.floor(elapsed / 35));
+    o.m = LADDER[Math.floor(Math.random() * top)];
+  }
+  o.x0 = o.x;
+  objs.push(o);
+}
+
+function burst(x, y, c, n, up = 2) {
+  for (let k = 0; k < n; k++) {
+    const a = Math.random() * PI * 2, s = U * (1 + Math.random() * 2.5);
+    parts.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - U * up, t: .6 + Math.random() * .4, c, r: U * (.04 + Math.random() * .06)});
+  }
+}
+
+function hurt(p, o) {
+  burst(o.x, o.y, o.type === 'comet' ? '#ffb347' : '#9a8f8a', 12);
+  if (p.inv > 0) return;
+  const worn = SLOTS.filter(s => p.arm[s]);
+  if (worn.length) {
+    const s = worn[Math.floor(Math.random() * worn.length)], pc = p.arm[s], M = MATS[pc.m];
+    pc.hp--;
+    burst(p.x, GY - 1.5 * U, M.l, 14);
+    p.inv = 1.1; p.ouch = .3;
+    if (pc.hp <= 0) { p.arm[s] = null; pop(p, `${M.n} ${SLOTN[s]} broke!`, '#ffb3a7'); sfx('break') }
+    else sfx('clang');
+  } else {
+    p.hearts--; p.inv = 1.8; p.ouch = .8;
+    sfx('hurt');
+    if (p.hearts <= 0) { p.down = true; p.sw = -1; pop(p, 'KO!', '#ff6b6b'); sfx('ko') }
+    else pop(p, 'Ouch!', '#ff9b9b');
+  }
+}
+
+function equip(p, slot, m) { p.arm[slot] = {m, hp: MATS[m].t} }
+
+function collect(p, o) {
+  burst(o.x, o.y, '#ffe9a8', 14);
+  p.score += 15;
+  if (o.type === 'heart') { p.hearts = Math.min(MAXH, p.hearts + 1); pop(p, '+1 heart', '#ff8fa3'); sfx('heart'); return }
+  if (o.type === 'crate') {
+    for (const s of SLOTS) if (tierOf(p.arm[s]) <= 4) equip(p, s, o.m);
+    pop(p, `${MATS[o.m].n} pads!`, MATS[o.m].l); sfx('gear'); return;
+  }
+  const cur = p.arm[o.slot], M = MATS[o.m];
+  if (M.t > tierOf(cur)) { equip(p, o.slot, o.m); pop(p, `${M.n} ${SLOTN[o.slot]}!`, M.l) }
+  else if (cur.hp < MATS[cur.m].t) { cur.hp = MATS[cur.m].t; pop(p, 'Fixed it!', '#c8f7c5') }
+  else { p.score += 10; pop(p, '+25', '#ffe9a8') }
+  sfx('gear');
+}
+
+function forge(p) {
+  const s = [...SLOTS].sort((a, b) => tierOf(p.arm[a]) - tierOf(p.arm[b]))[0], t = tierOf(p.arm[s]);
+  if (t >= 5) { p.score += 50; p.hearts = Math.min(MAXH, p.hearts + 1); pop(p, 'Forged! +50', '#f0b43c') }
+  else { const m = LADDER[t]; equip(p, s, m); pop(p, `Forged ${MATS[m].n} ${SLOTN[s]}!`, '#f0b43c') }
+  sfx('forge');
+}
+
+function smash(p, o) {
+  burst(o.x, o.y, '#8a7d76', 14, 1);
+  if (o.type === 'glint') {
+    burst(o.x, o.y, '#f0c75a', 18, 1);
+    p.score += 25; p.metal++;
+    if (p.metal >= FORGE) { p.metal = 0; forge(p) }
+    else { pop(p, '+1 metal', '#f0c75a'); sfx('metal') }
+  } else { p.score += 10; sfx('smash') }
+}
+
+function update(dt) {
+  elapsed += dt;
+  for (const p of players) {
+    p.inv = Math.max(0, p.inv - dt); p.ouch = Math.max(0, p.ouch - dt); p.cd = Math.max(0, p.cd - dt);
+    if (p.sw >= 0) { p.sw += dt; if (p.sw > SWING) p.sw = -1 }
+    if (p.down) continue;
+    const [a, b] = lane(p.i), m = U * .8;
+    if (p.kd) p.tx = p.x + p.kd * (b - a) * .9 * dt;
+    p.tx = Math.min(b - m, Math.max(a + m, p.tx));
+    const d = p.tx - p.x, mx = W * 1.6 * dt;
+    p.x += Math.abs(d) < mx ? d : Math.sign(d) * mx;
+    p.x = Math.min(b - m, Math.max(a + m, p.x));
+    p.score += dt;
+    if ((p.spawn -= dt) <= 0) { spawnDebris(p); p.spawn = Math.max(.55, 1.25 - elapsed * .006) * (.75 + Math.random() * .5) }
+    if ((p.pk -= dt) <= 0) { spawnPickup(p); p.pk = 3.5 + Math.random() * 2.5 }
+  }
+  objs = objs.filter(o => {
+    o.y += o.vy * dt;
+    if (o.kind === 'pick') { o.ph += dt * 2; o.x = o.x0 + Math.sin(o.ph) * U * .25 }
+    else o.rot += o.vr * dt;
+    const p = players[o.p], r = o.ru * U;
+    if (p && !p.down) {
+      if (o.kind === 'debris' && p.sw >= 0) {
+        const ph = p.sw / SWING;
+        if (ph > .1 && ph < .8 && Math.hypot(o.x - p.x, o.y - (GY - 2.55 * U)) < U * 1.2 + r * .6) {
+          if (o.type === 'rock' || o.type === 'glint') { smash(p, o); return false }
+          if (!o.clang) { o.clang = 1; burst(o.x, o.y + r, '#fff3c4', 8); sfx('clang') }
+        }
+      }
+      const pad = o.kind === 'pick' ? U * .3 : -r * .15;
+      const cx = Math.max(p.x - U * .5 - pad, Math.min(o.x, p.x + U * .5 + pad));
+      const cy = Math.max(GY - 2.45 * U - pad, Math.min(o.y, GY));
+      if (Math.hypot(o.x - cx, o.y - cy) < r * .85) {
+        if (o.kind === 'pick') collect(p, o); else hurt(p, o);
+        return false;
+      }
+    }
+    if (o.y > GY + r * .3) {
+      if (o.kind === 'debris') burst(o.x, GY, o.type === 'comet' ? '#ff9a4a' : '#5a4a48', 8, 1);
+      return false;
+    }
+    return true;
+  });
+  if (players.every(p => p.down)) { endT += dt; if (endT > 1.6) end() }
+}
+
+/* ---------- drawing helpers (hero and objects are drawn in U-sized units) ---------- */
+const pRR = (x, y, w, h, r) => { const q = new Path2D(); q.roundRect ? q.roundRect(x, y, w, h, r) : q.rect(x, y, w, h); return q };
+const pEl = (x, y, rx, ry, rot = 0) => { const q = new Path2D(); q.ellipse(x, y, rx, ry, rot, 0, 7); return q };
+const pPoly = pts => { const q = new Path2D(); pts.forEach(([x, y], i) => i ? q.lineTo(x, y) : q.moveTo(x, y)); q.closePath(); return q };
+function draw(q, c, lw = OL) { g.fillStyle = c; g.fill(q); g.strokeStyle = INK; g.lineWidth = lw; g.lineJoin = 'round'; g.stroke(q) }
+function line(pts, c, w) { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.stroke() }
+function limb(x1, y1, x2, y2, w, c) { line([[x1, y1], [x2, y2]], INK, w + OL * 2); line([[x1, y1], [x2, y2]], c, w) }
+function glow(x, y, r, c) {
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+}
+// fill a piece of armor with its material's texture, then outline it
+function armorFill(q, M, x, y, w, h, hp) {
+  g.fillStyle = M.c; g.fill(q);
+  g.save(); g.clip(q); tex(M, x, y, w, h);
+  if (hp != null && hp < M.t) line([[x + w * .3, y], [x + w * .45, y + h * .35], [x + w * .32, y + h * .55], [x + w * .5, y + h * .9]], INK, .035);
+  g.restore();
+  g.strokeStyle = INK; g.lineWidth = OL; g.lineJoin = 'round'; g.stroke(q);
+}
+function tex(M, x, y, w, h) {
+  g.lineWidth = .02;
+  if (M.k === 'cloth') {
+    g.strokeStyle = M.d; g.globalAlpha = .45;
+    for (let k = -h; k < w; k += .09) line([[x + k, y], [x + k + h, y + h]], M.d, .02);
+    g.globalAlpha = 1;
+  } else if (M.k === 'leather') {
+    g.setLineDash([.05, .04]); g.strokeStyle = M.l; g.lineWidth = .025;
+    g.strokeRect(x + .06, y + .06, w - .12, h - .12); g.setLineDash([]);
+  } else if (M.k === 'chain') {
+    g.strokeStyle = M.d; g.lineWidth = .018;
+    for (let yy = y; yy < y + h; yy += .065) for (let xx = x + ((yy - y) / .065 % 2) * .035; xx < x + w; xx += .07) { g.beginPath(); g.arc(xx, yy, .03, 0, 7); g.stroke() }
+  } else if (M.k === 'plate') {
+    g.fillStyle = M.l; g.globalAlpha = .75;
+    g.beginPath(); g.moveTo(x + w * .15, y); g.lineTo(x + w * .35, y); g.lineTo(x + w * .15, y + h); g.lineTo(x - w * .05, y + h); g.fill();
+    g.globalAlpha = 1; g.fillStyle = M.d;
+    for (const [a, b] of [[.12, .15], [.88, .15], [.12, .85], [.88, .85]]) { g.beginPath(); g.arc(x + w * a, y + h * b, .03, 0, 7); g.fill() }
+  } else if (M.k === 'dragon') {
+    g.strokeStyle = M.d; g.lineWidth = .025;
+    for (let yy = y + .08; yy < y + h + .1; yy += .1) for (let xx = x + ((yy - y) / .1 % 2) * .06; xx < x + w + .1; xx += .12) { g.beginPath(); g.arc(xx, yy, .06, 0, PI); g.stroke() }
+    line([[x, y + .03], [x + w, y + .03]], M.l, .06);
+  } else if (M.k === 'football') {
+    g.fillStyle = M.l; g.fillRect(x + w / 2 - .06, y, .12, h);
+  } else if (M.k === 'hockey') {
+    g.fillStyle = M.l; g.fillRect(x, y + h * .35, w, .07); g.fillRect(x, y + h * .58, w, .07);
+  }
+}
+
+/* ---------- armor pieces, in hero units (feet at 0, head centre at y -1.98) ---------- */
+function helmPath() {
+  const q = new Path2D();
+  q.arc(0, -1.98, .49, PI * .93, PI * 2.07);
+  q.lineTo(.47, -1.7); q.lineTo(.33, -1.7); q.lineTo(.31, -2.05); q.lineTo(-.31, -2.05); q.lineTo(-.33, -1.7); q.lineTo(-.47, -1.7);
+  q.closePath(); return q;
+}
+function helm(pc, col) {
+  const M = MATS[pc.m], box = [-.5, -2.5, 1, .82];
+  if (M.k === 'dragon') {
+    draw(pPoly([[-.36, -2.22], [-.72, -2.62], [-.6, -2.22], [-.44, -2.05]]), '#efe3c4');
+    draw(pPoly([[.36, -2.22], [.72, -2.62], [.6, -2.22], [.44, -2.05]]), '#efe3c4');
+  }
+  if (M.k === 'plate') draw(pEl(0, -2.55, .09, .2), col.main);
+  if (M.k === 'cloth') {
+    const q = new Path2D(); q.arc(0, -1.98, .47, PI * 1.03, PI * 1.97); q.closePath();
+    armorFill(q, M, ...box, pc.hp);
+    draw(pPoly([[.4, -2.1], [.68, -2.0], [.62, -1.9]]), M.c);
+    draw(pPoly([[.4, -2.1], [.62, -2.2], [.7, -2.08]]), M.c);
+    return;
+  }
+  if (M.k === 'chain') {
+    const q = new Path2D(); q.ellipse(0, -1.96, .53, .56, 0, 0, 7); q.ellipse(0, -1.88, .31, .28, 0, 0, 7);
+    g.fillStyle = M.c; g.fill(q, 'evenodd');
+    g.save(); g.clip(q, 'evenodd'); tex(M, -.55, -2.55, 1.1, 1.2); g.restore();
+    g.strokeStyle = INK; g.lineWidth = OL; g.stroke(q);
+    if (pc.hp < M.t) line([[-.3, -2.45], [-.22, -2.3], [-.3, -2.2]], INK, .035);
+    return;
+  }
+  armorFill(helmPath(), M, ...box, pc.hp);
+  if (M.k === 'plate' || M.k === 'dragon') {
+    armorFill(pRR(-.34, -2.08, .68, .42, .1), M, -.34, -2.08, .68, .42);
+    g.fillStyle = INK; g.fillRect(-.27, -1.99, .54, .075);
+    g.fillStyle = M.k === 'dragon' ? '#ffcf4a' : '#fff1b8';
+    for (const x of [-.13, .13]) { g.beginPath(); g.arc(x, -1.952, .025, 0, 7); g.fill() }
+    g.fillStyle = INK;
+    for (const x of [-.12, 0, .12]) { g.beginPath(); g.arc(x, -1.8, .022, 0, 7); g.fill() }
+  } else if (M.k === 'football') {
+    line([[-.42, -1.82], [.42, -1.82]], '#d5d8de', .05);
+    line([[-.38, -1.7], [.38, -1.7]], '#d5d8de', .05);
+    line([[0, -1.82], [0, -1.66]], '#d5d8de', .05);
+  } else if (M.k === 'hockey') {
+    for (let x = -.27; x <= .28; x += .09) line([[x, -2.03], [x, -1.64]], '#dfe5ec', .022);
+    for (let y = -1.98; y <= -1.64; y += .09) line([[-.3, y], [.3, y]], '#dfe5ec', .022);
+  }
+}
+function chest(pc) {
+  const M = MATS[pc.m];
+  armorFill(pRR(-.47, -1.62, .94, .8, .24), M, -.47, -1.62, .94, .8, pc.hp);
+  if (M.k === 'football' || M.k === 'hockey') {
+    g.fillStyle = M.l; g.font = '700 .34px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (M.k === 'football') g.fillText('8', 0, -1.2);
+  }
+  if (M.k === 'plate' || M.k === 'dragon') line([[-.35, -1.1], [.35, -1.1]], M.d, .03);
+}
+function pauldrons(pc) {
+  const M = MATS[pc.m];
+  if (M.k === 'cloth') return;
+  const big = M.k === 'football' ? 1.45 : M.k === 'hockey' ? 1.15 : 1;
+  for (const s of [-1, 1]) armorFill(pEl(s * .5, -1.52, .21 * big, .14 * big), M, s * .5 - .3, -1.7, .6, .36);
+}
+function gauntlet(pc, x, y, hx, hy) {
+  const M = MATS[pc.m];
+  armorFill(pRR(x - .15, y, .3, .3, .08), M, x - .15, y, .3, .3, pc.hp);
+  armorFill(pEl(hx, hy, .15, .14), M, hx - .15, hy - .14, .3, .28);
+}
+function greave(pc, sx) {
+  const M = MATS[pc.m];
+  armorFill(pRR(sx - .17, -.5, .34, .42, .08), M, sx - .17, -.5, .34, .42, pc.hp);
+  armorFill(pEl(sx, -.52, .14, .11), {...M, c: M.l}, sx - .14, -.63, .28, .22);
+}
+
+function shovel(th) {
+  g.save(); g.translate(.64, -1); g.rotate(th);
+  draw(pRR(-.05, -1.35, .1, 1.55, .05), '#8a5a2e');
+  draw(pRR(-.17, .16, .34, .11, .05), '#5e3a1c');
+  const q = new Path2D();
+  q.moveTo(-.23, -1.3); q.lineTo(.23, -1.3); q.lineTo(.25, -1.72); q.quadraticCurveTo(0, -2.08, -.25, -1.72); q.closePath();
+  draw(q, '#9aa3ad');
+  line([[-.12, -1.38], [-.13, -1.7]], '#dfe4ea', .04);
+  g.restore();
+}
+
+function hero(p, t) {
+  const col = COLORS[p.i % 2], A = p.arm;
+  g.save();
+  g.translate(p.x, GY);
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(0, 0, U * .6, U * .12, 0, 0, 7); g.fill();
+  g.scale(U, U);
+  if (p.down) { g.translate(-.15, -.4); g.rotate(-1.45) }
+  if (p.inv > 0 && !p.down && Math.floor(t * 12) % 2) g.globalAlpha = .45;
+  const ph = p.sw >= 0 ? p.sw / SWING : -1;
+  const th = ph >= 0 ? REST - 1.95 * Math.sin(ph * PI) : REST + Math.sin(t * 2) * .05;
+  // swing trail
+  if (ph > 0) {
+    g.beginPath(); g.arc(.64, -1, 1.78, th - PI / 2, REST - PI / 2);
+    g.strokeStyle = 'rgba(255,240,200,.35)'; g.lineWidth = .3; g.stroke();
+  }
+  // legs and feet
+  limb(-.2, -.62, -.22, -.14, .24, SKIN); limb(.2, -.62, .22, -.14, .24, SKIN);
+  draw(pEl(-.27, -.07, .2, .1), SKIN); draw(pEl(.27, -.07, .2, .1), SKIN);
+  if (A.legs) { greave(A.legs, -.21); greave(A.legs, .21) }
+  // underwear
+  draw(pPoly([[-.44, -.86], [.44, -.86], [.44, -.66], [.13, -.5], [-.13, -.5], [-.44, -.66]]), col.main);
+  g.fillStyle = 'rgba(255,255,255,.75)';
+  for (const [x, y] of [[-.28, -.7], [0, -.62], [.28, -.7], [-.13, -.77], [.15, -.77]]) { g.beginPath(); g.arc(x, y, .035, 0, 7); g.fill() }
+  draw(pRR(-.45, -.9, .9, .1, .04), '#f4efe6');
+  // body
+  draw(pEl(0, -1.22, .47, .46), SKIN);
+  if (!A.chest) {
+    g.fillStyle = SKIN2; g.globalAlpha *= .5; g.beginPath(); g.ellipse(.06, -1.08, .26, .2, 0, 0, 7); g.fill(); g.globalAlpha = p.inv > 0 && !p.down && Math.floor(t * 12) % 2 ? .45 : 1;
+    g.fillStyle = INK; g.beginPath(); g.arc(.03, -1.0, .025, 0, 7); g.fill();
+  } else chest(A.chest);
+  // left arm
+  limb(-.42, -1.48, -.64, -1.18, .2, SKIN); limb(-.64, -1.18, -.6, -.9, .2, SKIN);
+  draw(pEl(-.6, -.86, .12, .12), SKIN);
+  if (A.arms) gauntlet(A.arms, -.62, -1.2, -.6, -.86);
+  // right arm and shovel
+  limb(.42, -1.48, .68, -1.22, .2, SKIN); limb(.68, -1.22, .64, -1, .2, SKIN);
+  if (!p.down || true) shovel(th);
+  draw(pEl(.64, -1, .12, .12), SKIN);
+  if (A.arms) gauntlet(A.arms, .66, -1.26, .64, -1);
+  if (A.chest) pauldrons(A.chest);
+  // head
+  draw(pEl(-.42, -1.95, .09, .12), SKIN); draw(pEl(.42, -1.95, .09, .12), SKIN);
+  draw(pEl(0, -1.98, .43, .43), SKIN);
+  if (!A.head || MATS[A.head.m].k === 'cloth' || MATS[A.head.m].k === 'chain') {
+    if (!A.head) draw(pPoly([[-.42, -2.05], [-.47, -2.3], [-.3, -2.25], [-.26, -2.48], [-.08, -2.33], [.02, -2.53], [.15, -2.34], [.32, -2.45], [.33, -2.25], [.47, -2.22], [.42, -2.02], [.3, -2.17], [0, -2.2], [-.3, -2.15]]), '#4a2a18');
+  }
+  g.fillStyle = '#f39a9a'; g.globalAlpha *= .5;
+  g.beginPath(); g.ellipse(-.26, -1.8, .07, .045, 0, 0, 7); g.ellipse(.26, -1.8, .07, .045, 0, 0, 7); g.fill();
+  g.globalAlpha = p.inv > 0 && !p.down && Math.floor(t * 12) % 2 ? .45 : 1;
+  if (p.down) {
+    for (const ex of [-.15, .15]) { line([[ex - .06, -2.0], [ex + .06, -1.9]], INK, .045); line([[ex + .06, -2.0], [ex - .06, -1.9]], INK, .045) }
+  } else if (p.ouch > 0) {
+    for (const ex of [-.15, .15]) line([[ex - .08, -1.98], [ex + .02 * Math.sign(ex), -1.94], [ex - .08, -1.9]].map(([x, y]) => [ex < 0 ? x : 2 * ex - x, y]), INK, .045);
+  } else {
+    draw(pEl(-.15, -1.95, .1, .12), '#fff', .04); draw(pEl(.15, -1.95, .1, .12), '#fff', .04);
+    g.fillStyle = INK; g.beginPath(); g.arc(-.13, -1.93, .05, 0, 7); g.arc(.17, -1.93, .05, 0, 7); g.fill();
+    line([[-.25, -2.12], [-.07, -2.09]], INK, .04); line([[.07, -2.09], [.25, -2.12]], INK, .04);
+  }
+  g.fillStyle = SKIN2; g.beginPath(); g.ellipse(0, -1.86, .06, .045, 0, 0, 7); g.fill();
+  if (p.ouch > 0 || p.down) draw(pEl(0, -1.73, .08, .06), '#6b1d2f', .035);
+  else { g.beginPath(); g.arc(0, -1.8, .13, PI * .15, PI * .85); g.strokeStyle = INK; g.lineWidth = .045; g.stroke() }
+  if (A.head) helm(A.head, col);
+  g.globalAlpha = 1;
+  // dizzy stars when knocked out
+  if (p.down) for (let k = 0; k < 3; k++) {
+    const a = t * 5 + k * 2.1;
+    starPath(Math.cos(a) * .5, -2.5 + Math.sin(a) * .12, .1); g.fillStyle = '#ffe066'; g.fill();
+  }
+  g.restore();
+}
+function starPath(x, y, r) {
+  g.beginPath();
+  for (let k = 0; k < 10; k++) { const a = k * PI / 5 - PI / 2, rr = k % 2 ? r * .45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) }
+  g.closePath();
+}
+
+/* ---------- falling things ---------- */
+function drawObj(o, t) {
+  g.save(); g.translate(o.x, o.y); g.scale(U, U);
+  const r = o.ru;
+  if (o.kind === 'debris') {
+    if (o.type === 'comet') {
+      const tg = g.createLinearGradient(0, 0, 0, -r * 6);
+      tg.addColorStop(0, 'rgba(255,150,60,.85)'); tg.addColorStop(1, 'rgba(200,40,40,0)');
+      g.fillStyle = tg; g.beginPath(); g.moveTo(-r * .85, 0); g.lineTo(0, -r * 6); g.lineTo(r * .85, 0); g.fill();
+      glow(0, 0, r * 2.2, 'rgba(255,140,50,.55)');
+      g.rotate(o.rot);
+      draw(pPoly(o.sh.map((f, k) => { const a = k / o.sh.length * PI * 2; return [Math.cos(a) * r * f, Math.sin(a) * r * f] })), '#ff8a3d');
+      draw(pEl(0, 0, r * .45, r * .42), '#ffe08a', .03);
+    } else if (o.type === 'sat') {
+      g.rotate(o.rot * .4);
+      line([[-.75, 0], [.75, 0]], INK, .08);
+      for (const s of [-1, 1]) {
+        draw(pRR(s > 0 ? .3 : -.78, -.14, .48, .28, .02), '#2c4f9e');
+        g.strokeStyle = '#86a9ea'; g.lineWidth = .02;
+        for (let k = 1; k < 4; k++) { const x = (s > 0 ? .3 : -.78) + k * .12; g.beginPath(); g.moveTo(x, -.14); g.lineTo(x, .14); g.stroke() }
+      }
+      draw(pRR(-.24, -.2, .48, .4, .05), '#d4a83a');
+      line([[-.12, -.12], [.05, .1], [.15, -.05]], '#a07a1e', .025);
+      line([[0, -.2], [0, -.38]], INK, .04);
+      draw(pEl(0, -.42, .12, .05), '#e6e9ee', .03);
+    } else {
+      const glint = o.type === 'glint';
+      if (glint) glow(0, 0, r * 2, `rgba(240,190,80,${.25 + .15 * Math.sin(t * 5 + o.ph0)})`);
+      g.save(); g.rotate(o.rot);
+      draw(pPoly(o.sh.map((f, k) => { const a = k / o.sh.length * PI * 2; return [Math.cos(a) * r * f, Math.sin(a) * r * f] })), glint ? '#463c52' : '#6f625c');
+      g.fillStyle = glint ? '#352d40' : '#554a45';
+      g.beginPath(); g.ellipse(-r * .3, -r * .2, r * .2, r * .17, 0, 0, 7); g.ellipse(r * .3, r * .28, r * .14, r * .12, 0, 0, 7); g.fill();
+      if (glint) { line([[-r * .5, r * .1], [-r * .1, -r * .05], [r * .2, r * .2], [r * .5, 0]], '#f0c75a', .045); line([[-r * .1, -r * .05], [0, -r * .5]], '#f0c75a', .035) }
+      g.restore();
+      if (glint) {
+        const s = .16 + .08 * Math.sin(t * 7), a = t * 1.5;
+        g.save(); g.translate(r * .35, -r * .4); g.rotate(a);
+        g.fillStyle = '#fff6d0';
+        g.beginPath(); g.moveTo(0, -s * 2); g.lineTo(s * .3, 0); g.lineTo(0, s * 2); g.lineTo(-s * .3, 0); g.fill();
+        g.beginPath(); g.moveTo(-s * 2, 0); g.lineTo(0, s * .3); g.lineTo(s * 2, 0); g.lineTo(0, -s * .3); g.fill();
+        g.restore();
+      }
+    }
+  } else {
+    const bob = Math.sin(o.ph * 1.3) * .05;
+    g.translate(0, bob);
+    if (o.type === 'heart') {
+      glow(0, 0, .9, 'rgba(255,90,120,.4)');
+      const q = new Path2D(); q.moveTo(0, .3); q.bezierCurveTo(-.55, -.05, -.35, -.5, 0, -.22); q.bezierCurveTo(.35, -.5, .55, -.05, 0, .3);
+      draw(q, '#ff4d6d');
+    } else if (o.type === 'crate') {
+      const M = MATS[o.m];
+      glow(0, 0, 1.1, 'rgba(255,220,140,.35)');
+      draw(pRR(-.5, -.45, 1, .9, .08), '#7a4a24');
+      line([[-.5, -.15], [.5, -.15]], '#4a2a12', .03); line([[-.5, .15], [.5, .15]], '#4a2a12', .03);
+      draw(pEl(0, 0, .38, .3), M.c, .04);
+      if (o.m === 'football') {
+        draw(pEl(0, 0, .26, .16), '#8b4513', .035);
+        line([[-.1, 0], [.1, 0]], '#fff', .03);
+        for (const x of [-.06, 0, .06]) line([[x, -.04], [x, .04]], '#fff', .025);
+      } else {
+        line([[-.22, -.18], [.08, .12], [.25, .12]], '#d9b37a', .07);
+        draw(pEl(-.1, .12, .12, .05), INK, .02);
+      }
+      label(M.n, M.l, .78);
+    } else {
+      const M = MATS[o.m];
+      glow(0, 0, 1, M.k === 'cloth' || M.k === 'leather' ? 'rgba(255,220,160,.3)' : 'rgba(220,235,255,.35)');
+      draw(pEl(0, 0, .6, .6), 'rgba(30,18,32,.85)', .05);
+      g.save(); g.scale(.85, .85);
+      const pc = {m: o.m, hp: M.t};
+      if (o.slot === 'head') { g.translate(0, 2.05); g.fillStyle = '#2a1a24'; g.beginPath(); g.arc(0, -1.98, .42, 0, 7); g.fill(); helm(pc, COLORS[o.p]) }
+      else if (o.slot === 'chest') { g.scale(.8, .8); g.translate(0, 1.22); chest(pc); pauldrons(pc) }
+      else if (o.slot === 'arms') { g.scale(1.25, 1.25); gauntlet(pc, -.18, -.25, -.18, .15); gauntlet(pc, .18, -.25, .18, .15) }
+      else { g.translate(0, .29); greave(pc, -.19); greave(pc, .19) }
+      g.restore();
+      label(M.n, M.l, .86);
+    }
+  }
+  g.restore();
+}
+function label(txt, c, y) {
+  g.font = '700 .3px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = .08; g.strokeStyle = INK; g.strokeText(txt, 0, y);
+  g.fillStyle = c; g.fillText(txt, 0, y);
+}
+
+/* ---------- scenery ---------- */
+function drawWorld(t) {
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, '#0b0712'); gr.addColorStop(.55, '#2a1530'); gr.addColorStop(1, '#5a1f2c');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const mx = W * .78, my = H * .24, mr = U * 1.25;
+  glow(mx, my, mr * 2.6, 'rgba(240,120,70,.22)');
+  g.fillStyle = '#f2a36b'; g.beginPath(); g.arc(mx, my, mr, 0, 7); g.fill();
+  g.fillStyle = 'rgba(160,70,50,.35)';
+  for (const [a, b, c] of [[-.3, -.25, .22], [.3, .1, .17], [-.05, .42, .12], [.35, -.4, .09]]) { g.beginPath(); g.arc(mx + a * mr, my + b * mr, c * mr, 0, 7); g.fill() }
+  // far hills
+  g.fillStyle = '#2b1426'; g.beginPath(); g.moveTo(0, H);
+  for (let x = 0; x <= W + 20; x += W / 30) g.lineTo(x, GY - U * 1.4 - U * .6 * Math.sin(x * .004 + 1) - U * .3 * Math.sin(x * .013));
+  g.lineTo(W, H); g.fill();
+  // castle ruins
+  for (const r of ruins) {
+    const top = GY - r.h;
+    g.fillStyle = '#1a0d1a';
+    g.fillRect(r.x, top, r.w, r.h);
+    const n = Math.max(2, Math.round(r.w / (U * .3)));
+    for (let k = 0; k < n; k += 2) g.fillRect(r.x + k * r.w / n, top - U * .22, r.w / n, U * .22);
+    if (r.br > .6) { g.fillStyle = '#2b1426'; g.beginPath(); g.moveTo(r.x + r.w * .6, top - U * .25); g.lineTo(r.x + r.w * 1.01, top - U * .25); g.lineTo(r.x + r.w * 1.01, top + r.h * .4); g.fill() }
+    if (r.tower) {
+      g.fillStyle = '#1a0d1a';
+      g.beginPath(); g.moveTo(r.x - U * .1, top); g.lineTo(r.x + r.w / 2, top - U * 1.1); g.lineTo(r.x + r.w + U * .1, top); g.fill();
+    }
+    if (r.win) {
+      const f = .6 + .4 * Math.sin(t * 7 + r.ph) * Math.sin(t * 3.1 + r.ph);
+      g.fillStyle = `rgba(255,${150 + 40 * f | 0},60,${.55 + .4 * f})`;
+      const wx = r.x + r.w / 2 - U * .1, wy = top + r.h * .3;
+      g.beginPath(); g.moveTo(wx, wy + U * .45); g.lineTo(wx, wy + U * .1); g.arc(wx + U * .1, wy + U * .1, U * .1, PI, 0); g.lineTo(wx + U * .2, wy + U * .45); g.fill();
+    }
+  }
+  // ground
+  g.fillStyle = '#241319'; g.fillRect(0, GY - U * .05, W, H - GY + U * .05);
+  g.fillStyle = '#331c22';
+  for (let x = 0; x < W; x += U * .9) { g.beginPath(); g.ellipse(x + U * .45, GY + U * .12, U * .38, U * .1, 0, 0, 7); g.fill() }
+  g.fillStyle = '#20352c';
+  for (let x = U * .3; x < W; x += U * 1.7) { g.beginPath(); g.moveTo(x, GY); g.lineTo(x + U * .08, GY - U * .22); g.lineTo(x + U * .15, GY); g.lineTo(x + U * .24, GY - U * .16); g.lineTo(x + U * .3, GY); g.fill() }
+  // drifting embers
+  for (const e of embers) {
+    e.y -= e.v * U * .016; e.x += Math.sin(t + e.p) * .3;
+    if (e.y < 0) { e.y = GY; e.x = Math.random() * W }
+    g.fillStyle = `rgba(255,${140 + 60 * Math.sin(t * 3 + e.p) | 0},60,${.35 + .3 * Math.sin(t * 2 + e.p)})`;
+    g.beginPath(); g.arc(e.x, e.y, U * .03, 0, 7); g.fill();
+  }
+}
+
+/* ---------- heads-up display ---------- */
+function heartIcon(x, y, s, full) {
+  const q = new Path2D(); q.moveTo(x, y + s * .3); q.bezierCurveTo(x - s * .55, y - s * .05, x - s * .35, y - s * .5, x, y - s * .22); q.bezierCurveTo(x + s * .35, y - s * .5, x + s * .55, y - s * .05, x, y + s * .3);
+  g.fillStyle = full ? '#ff4d6d' : 'rgba(255,255,255,.15)'; g.fill(q);
+  g.strokeStyle = INK; g.lineWidth = s * .08; g.stroke(q);
+}
+function hud() {
+  const fs = Math.round(U * .55);
+  for (const p of players) {
+    const [a, b] = lane(p.i), c = COLORS[p.i];
+    let x = a + U * .45;
+    const y = U * .55;
+    for (let k = 0; k < MAXH; k++) heartIcon(x + k * U * .62, y, U * .75, k < p.hearts);
+    x += MAXH * U * .62 + U * .1;
+    g.font = `700 ${fs}px Fredoka, system-ui, sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'left';
+    const label = (np === 2 ? c.name + ' ' : '') + Math.floor(p.score);
+    g.fillStyle = c.dark; g.fillText(label, x, y + fs * .07);
+    g.fillStyle = c.main; g.fillText(label, x, y);
+    // metal meter: fill it to forge an upgrade
+    const mx = a + U * .45, my = y + U * .65;
+    g.font = `700 ${Math.round(U * .3)}px Fredoka, system-ui, sans-serif`;
+    g.fillStyle = '#f0c75a'; g.fillText('Metal', mx - U * .25, my);
+    for (let k = 0; k < FORGE; k++) {
+      const ix = mx + U * 1.05 + k * U * .5;
+      g.fillStyle = k < p.metal ? '#f0c75a' : 'rgba(255,255,255,.12)';
+      g.strokeStyle = INK; g.lineWidth = U * .05;
+      g.beginPath(); g.moveTo(ix - U * .2, my + U * .12); g.lineTo(ix - U * .12, my - U * .12); g.lineTo(ix + U * .12, my - U * .12); g.lineTo(ix + U * .2, my + U * .12); g.closePath(); g.fill(); g.stroke();
+    }
+    if (p.down && mode === 'play') {
+      g.font = `700 ${Math.round(U * .7)}px Fredoka, system-ui, sans-serif`; g.textAlign = 'center';
+      g.fillStyle = 'rgba(255,255,255,.8)'; g.fillText('Knocked out', (a + b) / 2, H * .42);
+    }
+  }
+  if (np === 2) {
+    g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 3; g.setLineDash([U * .25, U * .25]);
+    g.beginPath(); g.moveTo(W / 2, U * 1.5); g.lineTo(W / 2, H); g.stroke(); g.setLineDash([]);
+  }
+}
+
+/* ---------- main loop ---------- */
+const demo = [
+  {...newPlayer(0, 0), arm: {head: null, chest: null, arms: null, legs: null}},
+  {...newPlayer(1, 0), arm: {head: {m: 'dragon', hp: 5}, chest: {m: 'plate', hp: 4}, arms: {m: 'chain', hp: 3}, legs: {m: 'leather', hp: 2}}}
+];
+demo[1].i = 0;
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000);
+  last = now;
+  frame(dt);
+  requestAnimationFrame(loop);
+}
+// test hook, only when served from this computer
+if (location.hostname === '127.0.0.1') window.AW = {get players() { return players }, get objs() { return objs }, frame, spawnPickup, spawnDebris, forge, equip, start};
+function frame(dt) {
+  T += dt;
+  readInput();
+  if (mode === 'play') update(dt);
+  parts = parts.filter(q => (q.t -= dt) > 0 && ((q.x += q.vx * dt), (q.y += q.vy * dt), (q.vy += H * .9 * dt), true));
+  pops = pops.filter(q => (q.t -= dt) > 0 && ((q.y -= U * .9 * dt), true));
+
+  drawWorld(T);
+  if (mode === 'menu') {
+    demo.forEach((d, k) => {
+      d.x = W * (k ? .85 : .15);
+      const c = (T + k * .9) % 2.2;
+      d.sw = c < SWING ? c : -1;
+      hero(d, T);
+    });
+  }
+  for (const o of objs) { if (o.ph0 == null) o.ph0 = Math.random() * 6; drawObj(o, T) }
+  players.forEach(p => hero(p, T));
+  for (const q of parts) { g.globalAlpha = Math.min(1, q.t * 2); g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill() }
+  g.globalAlpha = 1;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const q of pops) {
+    g.font = `700 ${Math.round(U * .48)}px Fredoka, system-ui, sans-serif`;
+    g.globalAlpha = Math.min(1, q.t * 2);
+    const x = Math.min(W - U * 2.5, Math.max(U * 2.5, q.x));
+    g.lineWidth = U * .1; g.strokeStyle = INK; g.strokeText(q.txt, x, q.y);
+    g.fillStyle = q.c; g.fillText(q.txt, x, q.y);
+  }
+  g.globalAlpha = 1;
+  if (mode !== 'menu') hud();
+}
+requestAnimationFrame(loop);
+$('b1').focus();
+}
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js')</script>
+</body>
+</html>

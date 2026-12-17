@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Starfall</title>
+<meta name="claude:search" content="Starfall is a simple family arcade game for one or two players. Little moon bunnies hold jars over their heads to catch falling stars and golden comets while dodging space rocks under a purple night sky. Two players share one screen, each steering on their own half by touch, keyboard or game controller. A casual catching game for kids, in sixty-second rounds.">
+<link href="../fonts/fonts.css" rel="stylesheet">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%;background:#0b0f2e;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{font-family:Fredoka,system-ui,sans-serif;color:#fff}
+canvas{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none}
+.ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5vh;text-align:center;padding:4vh 4vw;background:rgba(8,10,40,.5)}
+.ov[hidden]{display:none}
+h1{font-size:clamp(44px,12vh,128px);line-height:1.05;color:#ffd84d;font-weight:700;text-shadow:0 .07em 0 #c2410c,0 0 .45em rgba(255,216,77,.45)}
+p{font-size:clamp(17px,3.2vh,30px);max-width:30em;line-height:1.35}
+.row{display:flex;gap:3vw;flex-wrap:wrap;justify-content:center}
+button{font:700 clamp(22px,5.2vh,50px) Fredoka,system-ui,sans-serif;color:#2a1600;background:#ffd84d;border:0;border-radius:999px;padding:.4em 1.3em;min-height:44px;box-shadow:0 .14em 0 #c2410c;cursor:pointer;touch-action:manipulation}
+button.p2{background:#7ee0ff;color:#04223a;box-shadow:0 .14em 0 #1d6fa5}
+button:focus-visible{outline:4px solid #fff;outline-offset:5px}
+button:active{transform:translateY(.08em)}
+.res{font-size:clamp(26px,6.5vh,64px);font-weight:700}
+.small{font-size:clamp(14px,2.3vh,21px);opacity:.8}
+@media (prefers-reduced-motion:reduce){button:active{transform:none}}
+.allg{position:fixed;top:max(2vh,env(safe-area-inset-top));left:max(2vw,env(safe-area-inset-left));font:700 clamp(16px,2.8vh,26px) Fredoka,system-ui,sans-serif;color:#fff;text-decoration:none;background:rgba(255,255,255,.14);border-radius:999px;padding:.35em .9em;min-height:44px;display:inline-flex;align-items:center}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="ov" id="menu">
+  <a class="allg" href="../">&larr; All games</a>
+  <h1>Starfall</h1>
+  <p>Catch falling stars in your jar. Golden comets are worth 5. Watch out for space rocks!</p>
+  <div class="row">
+    <button id="b1">1 Player</button>
+    <button id="b2" class="p2">2 Players</button>
+  </div>
+  <p class="small">Slide a finger to move your bunny. Two players: each takes one side of the screen.</p>
+</div>
+
+<div class="ov" id="over" hidden>
+  <h1 id="otitle">Time's up!</h1>
+  <div class="res" id="ores"></div>
+  <p class="small" id="obest"></p>
+  <div class="row">
+    <button id="again">Play again</button>
+    <button id="home" class="p2">Menu</button>
+  </div>
+</div>
+
+<script>
+{
+const $ = i => document.getElementById(i);
+const cv = $('c'), g = cv.getContext('2d');
+const ROUND = 60;
+const COLORS = [
+  {name: 'Sunny', main: '#ffd84d', dark: '#c2410c'},
+  {name: 'Sky', main: '#7ee0ff', dark: '#1d6fa5'}
+];
+
+let W = 0, H = 0, U = 0, GY = 0, sky = [];
+let mode = 'menu', np = 1, players = [], objs = [], parts = [];
+let elapsed = 0, tLeft = ROUND, T = 0, last = performance.now();
+let best = 0;
+try { best = +localStorage.getItem('starfall-best') || 0 } catch (e) {}
+
+// keep the best score through a page update
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({best}));
+const boot = d => { if (d && d.best > best) best = d.best };
+hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
+
+/* ---------- layout ---------- */
+function size() {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * d); cv.height = Math.round(H * d);
+  g.setTransform(d, 0, 0, d, 0, 0);
+  U = Math.min(H / 10, W / 9);
+  GY = H * .93;
+  sky = Array.from({length: 110}, () => ({x: Math.random(), y: Math.random() * .7, r: Math.random() * 1.6 + .4, p: Math.random() * 6}));
+}
+addEventListener('resize', size);
+size();
+
+const lane = i => np === 1 ? [0, W] : [i * W / 2, (i + 1) * W / 2];
+const jarTop = () => GY - 2.95 * U;
+
+/* ---------- sound ---------- */
+let ac;
+function audio() {
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.() } catch (e) {}
+}
+function tone(f, d, type = 'triangle', v = .12, slide = 1, delay = 0) {
+  if (!ac) return;
+  const t = ac.currentTime + delay, o = ac.createOscillator(), gn = ac.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f, t);
+  if (slide !== 1) o.frequency.exponentialRampToValueAtTime(f * slide, t + d);
+  gn.gain.setValueAtTime(v, t);
+  gn.gain.exponentialRampToValueAtTime(.001, t + d);
+  o.connect(gn).connect(ac.destination);
+  o.start(t); o.stop(t + d);
+}
+function sfx(k) {
+  if (k === 'star') tone(880 + Math.random() * 220, .13, 'triangle', .12, 1.5);
+  else if (k === 'comet') [0, .07, .14, .21].forEach((d, j) => tone(660 * 1.26 ** j, .16, 'triangle', .12, 1, d));
+  else if (k === 'bonk') tone(170, .32, 'square', .07, .5);
+  else if (k === 'go') [1, 1.25, 1.5].forEach((m, j) => tone(523 * m, .15, 'triangle', .12, 1, j * .1));
+  else if (k === 'end') [1, .8, .67].forEach((m, j) => tone(784 * m, .22, 'triangle', .12, 1, j * .15));
+}
+
+/* ---------- game flow ---------- */
+function start(n) {
+  np = n;
+  players = [];
+  for (let i = 0; i < np; i++) {
+    const [a, b] = lane(i);
+    players.push({i, x: (a + b) / 2, tx: (a + b) / 2, kd: 0, score: 0, stun: 0, hop: 0, spawn: .6 + i * .25});
+  }
+  objs = []; parts = []; elapsed = 0; tLeft = ROUND; mode = 'play';
+  ptr.clear();
+  $('menu').hidden = $('over').hidden = true;
+  audio(); sfx('go');
+}
+
+function end() {
+  mode = 'over';
+  let title, res, sub = '';
+  if (np === 1) {
+    const s = players[0].score, rec = s > best && s > 0;
+    if (rec) { best = s; try { localStorage.setItem('starfall-best', best) } catch (e) {} }
+    title = rec ? 'New record!' : "Time's up!";
+    res = `You caught ${s} star${s === 1 ? '' : 's'}`;
+    sub = `Best: ${best}`;
+  } else {
+    const [a, b] = players.map(p => p.score);
+    title = a === b ? "It's a tie!" : `${COLORS[a > b ? 0 : 1].name} wins!`;
+    res = `${COLORS[0].name} ${a}  ·  ${COLORS[1].name} ${b}`;
+  }
+  $('otitle').textContent = title;
+  $('ores').textContent = res;
+  $('obest').textContent = sub;
+  $('over').hidden = false;
+  sfx('end');
+  $('again').focus();
+}
+
+function toMenu() {
+  mode = 'menu'; players = []; objs = []; parts = [];
+  $('over').hidden = true; $('menu').hidden = false;
+  $('b1').focus();
+}
+
+$('b1').onclick = () => start(1);
+$('b2').onclick = () => start(2);
+$('again').onclick = () => start(np);
+$('home').onclick = toMenu;
+
+/* ---------- input: touch ---------- */
+const ptr = new Map();
+cv.addEventListener('pointerdown', e => {
+  if (mode !== 'play') return;
+  const i = np === 2 && e.clientX >= W / 2 ? 1 : 0;
+  ptr.set(e.pointerId, i);
+  players[i].tx = e.clientX;
+  e.preventDefault();
+});
+cv.addEventListener('pointermove', e => {
+  const i = ptr.get(e.pointerId);
+  if (i != null && players[i]) players[i].tx = e.clientX;
+});
+for (const t of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(t, e => ptr.delete(e.pointerId));
+
+/* ---------- input: keyboard and controllers ---------- */
+const keys = {};
+addEventListener('keydown', e => { keys[e.code] = 1 });
+addEventListener('keyup', e => { keys[e.code] = 0 });
+function keyDir(i) {
+  const L = np === 1 ? keys.KeyA || keys.ArrowLeft : i ? keys.ArrowLeft : keys.KeyA;
+  const R = np === 1 ? keys.KeyD || keys.ArrowRight : i ? keys.ArrowRight : keys.KeyD;
+  return (R ? 1 : 0) - (L ? 1 : 0);
+}
+function pads() {
+  try { return [...(navigator.getGamepads?.() || [])].filter(Boolean) } catch (e) { return [] }
+}
+let padPrev = [];
+function readInput() {
+  const ps = pads();
+  // controller button (X on PlayStation, A on Xbox) starts a game from the menus
+  let hit = false;
+  ps.forEach((gp, k) => { const b = !!gp.buttons[0]?.pressed; if (b && !padPrev[k]) hit = true; padPrev[k] = b });
+  if (hit && mode === 'menu') start(Math.min(2, ps.length));
+  else if (hit && mode === 'over') start(np);
+  for (const p of players) {
+    let d = keyDir(p.i);
+    const gp = ps[p.i];
+    if (gp) {
+      const ax = gp.axes[0] || 0;
+      if (Math.abs(ax) > .25) d = ax;
+      if (gp.buttons[14]?.pressed) d = -1;
+      if (gp.buttons[15]?.pressed) d = 1;
+    }
+    p.kd = d;
+  }
+}
+
+/* ---------- update ---------- */
+function spawn(p) {
+  const [a, b] = lane(p.i), m = U * .8, prog = elapsed / ROUND, r = Math.random();
+  const type = r < .08 ? 'comet' : r < .26 + prog * .1 ? 'rock' : 'star';
+  const rad = type === 'comet' ? U * .42 : type === 'rock' ? U * .42 : U * .32;
+  objs.push({
+    type, p: p.i, r: rad,
+    x: a + m + Math.random() * (b - a - 2 * m), y: -rad,
+    vy: H * (.24 + prog * .22) * (type === 'comet' ? 1.25 : 1) * (.85 + Math.random() * .3),
+    rot: Math.random() * 6, vr: (Math.random() - .5) * 3,
+    sh: Array.from({length: 9}, () => .8 + Math.random() * .25)
+  });
+}
+
+function burst(x, y, c, n) {
+  for (let k = 0; k < n; k++) {
+    const a = Math.random() * Math.PI * 2, s = U * (1 + Math.random() * 2.5);
+    parts.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - U * 2, t: .6 + Math.random() * .4, c, r: U * (.04 + Math.random() * .05)});
+  }
+}
+
+function update(dt) {
+  elapsed += dt;
+  tLeft = Math.max(0, ROUND - elapsed);
+  for (const p of players) {
+    const [a, b] = lane(p.i), m = U * .75;
+    p.stun = Math.max(0, p.stun - dt);
+    if (p.kd) p.tx = p.x + p.kd * (b - a) * 1.1 * dt;
+    p.tx = Math.min(b - m, Math.max(a + m, p.tx));
+    if (!p.stun) {
+      const d = p.tx - p.x, mx = W * 2.5 * dt;
+      p.x += Math.abs(d) < mx ? d : Math.sign(d) * mx;
+    }
+    p.x = Math.min(b - m, Math.max(a + m, p.x));
+    p.spawn -= dt;
+    if (p.spawn <= 0) {
+      spawn(p);
+      p.spawn = Math.max(.42, .95 - elapsed / ROUND * .5) * (.7 + Math.random() * .6);
+    }
+  }
+  const jt = jarTop();
+  objs = objs.filter(o => {
+    const py = o.y;
+    o.y += o.vy * dt;
+    o.rot += o.vr * dt;
+    const p = players[o.p];
+    if (p && py + o.r * .5 < jt && o.y + o.r * .5 >= jt && Math.abs(o.x - p.x) < U * .65 + o.r * .4) {
+      if (o.type === 'rock') {
+        if (!p.stun) { p.stun = 1.3; sfx('bonk') }
+        burst(o.x, jt, '#9aa3b5', 10);
+      } else {
+        const big = o.type === 'comet';
+        p.score += big ? 5 : 1;
+        p.hop = .25;
+        burst(o.x, jt, big ? '#ffb347' : '#ffe680', big ? 24 : 10);
+        sfx(o.type);
+      }
+      return false;
+    }
+    return o.y - o.r < H;
+  });
+  if (tLeft <= 0) end();
+}
+
+/* ---------- drawing ---------- */
+function ell(x, y, rx, ry, rot = 0) { g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, 7); g.fill() }
+function seg(a, b, c, d) { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke() }
+function starPath(x, y, r, rot) {
+  g.beginPath();
+  for (let k = 0; k < 10; k++) {
+    const a = rot + k * Math.PI / 5 - Math.PI / 2, rr = k % 2 ? r * .46 : r;
+    g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  g.closePath();
+}
+function glow(x, y, r, c) {
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+}
+
+function hill(c, base, f, amp, ph) {
+  g.fillStyle = c; g.beginPath(); g.moveTo(0, H);
+  for (let x = 0; x <= W + W / 40; x += W / 40) g.lineTo(x, base - amp * (1 + Math.sin(x * f + ph)));
+  g.lineTo(W, H); g.fill();
+}
+
+function drawSky(t) {
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, '#070a24'); gr.addColorStop(.55, '#26195a'); gr.addColorStop(1, '#6e2f74');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#fff';
+  for (const s of sky) {
+    g.globalAlpha = .4 + .6 * Math.abs(Math.sin(t * 1.2 + s.p));
+    g.beginPath(); g.arc(s.x * W, s.y * H, s.r, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1;
+  const mx = W * .87, my = H * .17, mr = U * .85;
+  glow(mx, my, mr * 2.4, 'rgba(255,236,190,.28)');
+  g.fillStyle = '#fff3d1'; g.beginPath(); g.arc(mx, my, mr, 0, 7); g.fill();
+  g.fillStyle = 'rgba(190,170,130,.35)';
+  [[-.3, -.2, .2], [.28, .12, .16], [-.05, .4, .11]].forEach(([a, b, c]) => { g.beginPath(); g.arc(mx + a * mr, my + b * mr, c * mr, 0, 7); g.fill() });
+  hill('#3a2266', GY - U * .9, .005, U * .55, 1.3);
+  hill('#24164a', GY - U * .35, .008, U * .3, 4);
+  hill('#150d33', GY + U * .12, .02, U * .06, 0);
+}
+
+function drawObj(o) {
+  if (o.type === 'rock') {
+    g.save(); g.translate(o.x, o.y); g.rotate(o.rot);
+    g.fillStyle = '#7d8296'; g.beginPath();
+    o.sh.forEach((f, k) => { const a = k / o.sh.length * Math.PI * 2; g.lineTo(Math.cos(a) * o.r * f, Math.sin(a) * o.r * f) });
+    g.closePath(); g.fill();
+    g.fillStyle = '#5c6075';
+    ell(-o.r * .3, -o.r * .2, o.r * .2, o.r * .17);
+    ell(o.r * .3, o.r * .25, o.r * .14, o.r * .12);
+    ell(o.r * .25, -o.r * .35, o.r * .09, o.r * .08);
+    g.restore();
+    return;
+  }
+  const comet = o.type === 'comet';
+  if (comet) {
+    const tg = g.createLinearGradient(o.x, o.y, o.x, o.y - o.r * 5);
+    tg.addColorStop(0, 'rgba(255,180,80,.8)'); tg.addColorStop(1, 'rgba(255,120,60,0)');
+    g.fillStyle = tg; g.beginPath();
+    g.moveTo(o.x - o.r * .7, o.y); g.lineTo(o.x, o.y - o.r * 5); g.lineTo(o.x + o.r * .7, o.y); g.fill();
+  }
+  glow(o.x, o.y, o.r * 2.1, comet ? 'rgba(255,170,70,.55)' : 'rgba(255,230,120,.45)');
+  starPath(o.x, o.y, o.r, o.rot * .3); g.fillStyle = comet ? '#ffa53a' : '#ffe066'; g.fill();
+  starPath(o.x, o.y, o.r * .5, o.rot * .3); g.fillStyle = comet ? '#fff1c9' : '#fff8d6'; g.fill();
+}
+
+function bunny(p, t) {
+  const c = COLORS[p.i], s = U;
+  const hop = p.hop > 0 ? Math.sin(p.hop / .25 * Math.PI) * s * .25 : 0;
+  const wob = p.stun ? Math.sin(t * 22) * .07 : 0;
+  g.save(); g.translate(p.x, GY - hop); g.rotate(wob);
+  g.fillStyle = 'rgba(0,0,0,.3)'; ell(0, hop + s * .02, s * .55, s * .1);
+  const fur = '#eee9ff', fur2 = '#d9d0fb';
+  // ears
+  g.fillStyle = fur2; ell(-.3 * s, -1.62 * s, .12 * s, .34 * s, -.55); ell(.3 * s, -1.62 * s, .12 * s, .34 * s, .55);
+  g.fillStyle = '#ffb3c7'; ell(-.3 * s, -1.6 * s, .055 * s, .24 * s, -.55); ell(.3 * s, -1.6 * s, .055 * s, .24 * s, .55);
+  // feet and body
+  g.fillStyle = fur; ell(-.27 * s, -.08 * s, .22 * s, .12 * s); ell(.27 * s, -.08 * s, .22 * s, .12 * s);
+  ell(0, -.55 * s, .44 * s, .5 * s);
+  g.fillStyle = fur2; ell(0, -.45 * s, .26 * s, .3 * s);
+  // arms up to the jar
+  g.strokeStyle = fur; g.lineWidth = .17 * s; g.lineCap = 'round';
+  seg(-.34 * s, -.78 * s, -.5 * s, -2.0 * s); seg(.34 * s, -.78 * s, .5 * s, -2.0 * s);
+  // scarf in the player's colour
+  g.fillStyle = c.main; ell(0, -.95 * s, .4 * s, .11 * s);
+  g.fillRect(.12 * s, -.95 * s, .14 * s, .38 * s);
+  // head
+  g.fillStyle = fur; ell(0, -1.27 * s, .38 * s, .33 * s);
+  g.fillStyle = '#ffc2d4'; ell(-.22 * s, -1.18 * s, .07 * s, .045 * s); ell(.22 * s, -1.18 * s, .07 * s, .045 * s);
+  g.fillStyle = '#1b1240';
+  if (p.stun) {
+    g.strokeStyle = '#1b1240'; g.lineWidth = .045 * s;
+    for (const ex of [-.13, .13]) { seg((ex - .05) * s, -1.35 * s, (ex + .05) * s, -1.25 * s); seg((ex + .05) * s, -1.35 * s, (ex - .05) * s, -1.25 * s) }
+  } else {
+    ell(-.13 * s, -1.3 * s, .05 * s, .065 * s); ell(.13 * s, -1.3 * s, .05 * s, .065 * s);
+    g.fillStyle = '#fff'; ell(-.115 * s, -1.33 * s, .018 * s, .018 * s); ell(.145 * s, -1.33 * s, .018 * s, .018 * s);
+  }
+  g.fillStyle = '#ff8fab'; ell(0, -1.2 * s, .04 * s, .03 * s);
+  // jar over the head
+  const jw = 1.2 * s, jb = -2.0 * s, jt = -2.95 * s, jh = jb - jt;
+  const fill = Math.min(1, p.score / 40) * jh * .85;
+  g.fillStyle = 'rgba(180,225,255,.18)';
+  g.beginPath(); g.roundRect ? g.roundRect(-jw / 2, jt, jw, jh, .18 * s) : g.rect(-jw / 2, jt, jw, jh); g.fill();
+  if (fill > 0) {
+    glow(0, jb - fill / 2, jw * .9, 'rgba(255,220,100,.5)');
+    g.fillStyle = 'rgba(255,214,77,.85)';
+    g.beginPath(); g.roundRect ? g.roundRect(-jw / 2 + .08 * s, jb - fill - .06 * s, jw - .16 * s, fill, .12 * s) : g.rect(-jw / 2 + .08 * s, jb - fill - .06 * s, jw - .16 * s, fill); g.fill();
+  }
+  g.strokeStyle = 'rgba(210,240,255,.85)'; g.lineWidth = .07 * s;
+  g.beginPath(); g.roundRect ? g.roundRect(-jw / 2, jt, jw, jh, .18 * s) : g.rect(-jw / 2, jt, jw, jh); g.stroke();
+  g.strokeStyle = c.main; g.lineWidth = .12 * s; seg(-jw / 2 - .04 * s, jt, jw / 2 + .04 * s, jt);
+  g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = .05 * s; seg(-jw / 2 + .16 * s, jt + .2 * s, -jw / 2 + .16 * s, jb - .2 * s);
+  // hands
+  g.fillStyle = fur; ell(-.52 * s, -2.02 * s, .12 * s, .1 * s); ell(.52 * s, -2.02 * s, .12 * s, .1 * s);
+  // dizzy stars
+  if (p.stun) for (let k = 0; k < 3; k++) {
+    const a = t * 6 + k * 2.1;
+    starPath(Math.cos(a) * .5 * s, -1.62 * s + Math.sin(a) * .12 * s, .1 * s, 0); g.fillStyle = '#ffe066'; g.fill();
+  }
+  g.restore();
+}
+
+function hud() {
+  const fs = Math.round(U * .62);
+  g.font = `700 ${fs}px Fredoka, system-ui, sans-serif`;
+  g.textBaseline = 'top'; g.textAlign = 'center';
+  for (const p of players) {
+    const [a, b] = lane(p.i), c = COLORS[p.i];
+    const label = np === 1 ? `★ ${p.score}` : `${c.name} ★ ${p.score}`;
+    const x = np === 1 ? W * .14 : (a + b) / 2 + (p.i ? U * .9 : -U * .9);
+    g.fillStyle = c.dark; g.fillText(label, x, U * .32 + fs * .06);
+    g.fillStyle = c.main; g.fillText(label, x, U * .32);
+  }
+  g.fillStyle = tLeft <= 10 ? '#ff9b9b' : '#fff';
+  g.fillText(Math.ceil(tLeft), W / 2, U * .32);
+  if (np === 2) {
+    g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 3; g.setLineDash([U * .25, U * .25]);
+    seg(W / 2, U * 1.25, W / 2, H); g.setLineDash([]);
+  }
+}
+
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000);
+  last = now; T += dt;
+  readInput();
+  if (mode === 'play') update(dt);
+  for (const p of players) p.hop = Math.max(0, p.hop - dt);
+  parts = parts.filter(q => (q.t -= dt) > 0 && ((q.x += q.vx * dt), (q.y += q.vy * dt), (q.vy += H * .9 * dt), true));
+
+  drawSky(T);
+  objs.forEach(drawObj);
+  if (mode === 'menu') {
+    [0, 1].forEach(i => {
+      const h = (T + i * .7) % 1.4;
+      bunny({i, x: W * (i ? .84 : .16), score: i ? 14 : 26, stun: 0, hop: h < .25 ? .25 - h : 0}, T);
+    });
+  }
+  players.forEach(p => bunny(p, T));
+  for (const q of parts) { g.globalAlpha = Math.min(1, q.t * 2); g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill() }
+  g.globalAlpha = 1;
+  if (mode !== 'menu') hud();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+$('b1').focus();
+}
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js')</script>
+</body>
+</html>
