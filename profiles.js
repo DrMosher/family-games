@@ -3,10 +3,10 @@
 // online database when there is a connection. Leaderboards come from the database
 // when it answers, and from this device's own copy when it doesn't.
 (() => {
-  // Filled in once the online database exists. Empty = on-device only.
-  // The key is the public "anon" key: safe in a public page because the database
+  // The online database (Supabase project "moshergames"). Empty = on-device only.
+  // The key is the public (publishable) key: safe in a public page because the database
   // only lets visitors read, add players, and add scores (no edits, no deletes).
-  const CONFIG = {url: '', key: ''};
+  const CONFIG = {url: 'https://xnacjzeqclisxftlrfdm.supabase.co', key: 'sb_publishable_w7rO0TEJBgizYm8A6yrsOw_YfrEYGPm'};
 
   const GAMES = {starfall: 'Starfall', 'armor-warrior': 'Armor Warrior'};
   const AVATARS = ['🐱', '🐶', '🦊', '🐼', '🐸', '🐵', '🦁', '🐯', '🐰', '🐻', '🐲', '🦄', '🐙', '🦖', '🤖', '👾', '🚀', '⭐', '🏈', '🏒'];
