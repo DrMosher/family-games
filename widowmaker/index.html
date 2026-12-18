@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Widowmaker Euchre</title>
-<meta name="description" content="Three-hand euchre with a fourth hand, the Widow. One player against two computer players.">
+<meta name="description" content="Three-hand euchre with a fourth hand, the Widow. Play the computer, or friends online.">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/icon-180.png">
@@ -29,7 +29,7 @@ button:disabled{opacity:.4;cursor:default}
 #game[hidden]{display:none}
 #table{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:1vh;padding:1.4vh 1.2vw}
 /* the card table: Mabel left, Gus across, the Widow right, me at the bottom */
-#felt{--side:clamp(88px,13vw,160px);--bk:calc(var(--cw)*.5);position:relative;min-height:0;display:grid;grid-template-columns:var(--side) minmax(0,1fr) var(--side);grid-template-rows:auto minmax(0,1fr) auto;
+#felt{--side:clamp(88px,13vw,160px);isolation:isolate;--bk:calc(var(--cw)*.5);position:relative;min-height:0;display:grid;grid-template-columns:var(--side) minmax(0,1fr) var(--side);grid-template-rows:auto minmax(0,1fr) auto;
   grid-template-areas:"tl top tr" "left mid right" "me me me";gap:.6vh .6vw;padding:1.4vh 1vw;border-radius:clamp(28px,7vh,64px);border:clamp(7px,1.5vh,14px) solid #5d3420;
   background:radial-gradient(ellipse at 50% 45%,#4a2343 0%,#2b1330 80%);box-shadow:0 0 0 2px #8a5534 inset,0 0 0 2px #2c170d}
 .seat{display:flex;align-items:center;gap:.6vh}
@@ -40,6 +40,7 @@ button:disabled{opacity:.4;cursor:default}
 #s2 .say{justify-self:start}
 .who{display:flex;align-items:center;gap:.35em;font-weight:700;font-size:clamp(16px,2.8vh,26px);padding:.12em .55em;border-radius:999px;background:rgba(0,0,0,.35);max-width:100%}
 .who span.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who span.nm.long{font-size:.76em;line-height:1.05;white-space:normal;overflow-wrap:anywhere}
 .who.turn{box-shadow:0 0 0 3px var(--gold)}
 .who svg{width:.6em;display:block}
 .out .who,.out .backs{opacity:.45}
@@ -155,12 +156,36 @@ h1{font:700 min(14vw,clamp(44px,13vh,140px))/.95 Arial,Helvetica,sans-serif;colo
 #res li b{display:inline-block;min-width:1.8em;color:var(--gold)}
 #res li b.neg{color:#ff8f9b}
 #res p{font-size:clamp(17px,3vh,28px)}
+/* playing online */
+#net{z-index:6;background:radial-gradient(ellipse at 50% 30%,#4a2044 0%,#1a0f1c 70%)}
+#rules{z-index:7}
+#net h2{font-size:clamp(28px,6vh,56px);color:var(--cream);line-height:1.05;margin-top:40px}
+#net button.allg{box-shadow:none;font-size:clamp(15px,2.4vh,20px)}
+#net .sm{font-size:clamp(15px,2.4vh,21px);min-height:44px;padding:.3em .8em}
+#net input{font:700 clamp(20px,4vh,36px) Arial,Helvetica,sans-serif;border:0;border-radius:14px;padding:.35em .7em;width:min(72vw,11em);text-align:center;background:#fff;color:#1d1522;-webkit-user-select:text;user-select:text}
+#net #code{width:7em;text-transform:uppercase;letter-spacing:.12em}
+#net .code{font:700 clamp(48px,13vh,120px)/1 Arial,Helvetica,sans-serif;letter-spacing:.14em;margin-right:-.14em;color:var(--gold);-webkit-user-select:text;user-select:text}
+#net .err{color:#ffb0b8;font-weight:700;min-height:1.3em;font-size:clamp(16px,2.6vh,24px);overflow-wrap:anywhere}
+#net .fine{font-size:clamp(14px,2.2vh,20px);opacity:.85}
+.avs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:820px}
+.avs button{background:rgba(255,255,255,.14);box-shadow:none;font-size:clamp(22px,4vh,36px);padding:.1em .3em;min-width:46px}
+.avs button[aria-pressed=true]{background:var(--gold)}
+.btns.olds{gap:8px}
+.seats{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;font-weight:700;font-size:clamp(17px,3vh,28px)}
+.seats li{background:rgba(0,0,0,.35);border-radius:16px;padding:.35em .8em}
+.seats small{display:block;font-weight:500;font-size:.7em;opacity:.85}
+#ban{position:fixed;z-index:8;left:50%;top:max(6px,env(safe-area-inset-top));transform:translateX(-50%);max-width:92vw;background:var(--red);color:#fff;font-weight:700;border-radius:12px;padding:.4em 1em;text-align:center}
+#ban[hidden]{display:none}
+.tag.off{background:#fff;color:#8b1226}
 @media (orientation:portrait){
   :root{--cw:min(13.2vw,11vh,124px)}
   #game{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 28vh}
   #felt{--side:clamp(84px,19vw,170px)}
   .who{font-size:clamp(15px,3vw,26px)}
   .race{display:none}
+  #s2{grid-template-columns:1fr;justify-items:center;gap:.4vh}
+  #s2 .id{align-items:center}
+  #s2 .say{justify-self:center}
 }
 @media (orientation:landscape) and (max-height:480px){
   .who{font-size:13px;padding-left:.4em;padding-right:.4em}
@@ -197,7 +222,7 @@ h1{font:700 min(14vw,clamp(44px,13vh,140px))/.95 Arial,Helvetica,sans-serif;colo
     <div id="res" hidden></div>
   </main>
   <aside id="sheet" aria-label="Score sheet">
-    <h2><span>Score sheet</span><button id="pause" aria-label="Menu">&#9776;</button></h2>
+    <h2><span id="sht">Score sheet</span><button id="pause" aria-label="Menu">&#9776;</button></h2>
     <div class="race" id="race"></div>
     <div class="cols" id="cols"></div>
     <div id="rows"></div>
@@ -209,8 +234,11 @@ h1{font:700 min(14vw,clamp(44px,13vh,140px))/.95 Arial,Helvetica,sans-serif;colo
   <svg class="hour" viewBox="0 0 20 28" aria-hidden="true"><path d="M2 2h16L12 14l6 12H2l6-12z" fill="#d3263a"/></svg>
   <h1>Widowmaker Euchre</h1>
   <p>Three players, four hands. The fourth is the Widow. Take her if you dare.</p>
-  <div class="btns"><button id="cont" hidden>Keep playing</button><button id="new">New game</button><button id="how" class="alt">How to play</button></div>
+  <div class="btns"><button id="cont" hidden>Keep playing</button><button id="new">New game</button><button id="friends">Play with friends</button><button id="how" class="alt">How to play</button></div>
 </div>
+
+<div class="ov" id="net" hidden></div>
+<div id="ban" role="status" hidden></div>
 
 <div class="ov" id="rules" hidden>
   <h2>How to play</h2>
@@ -226,6 +254,7 @@ h1{font:700 min(14vw,clamp(44px,13vh,140px))/.95 Arial,Helvetica,sans-serif;colo
     <li>The others stay or fold, except that whoever took the Widow must stay. Stay and score a point for each trick, but lose 3 if you take none (5 if you took the Widow). Fold and score nothing. If everyone folds, the caller scores the call.</li>
     <li>Screw the dealer: if nobody has called or taken the Widow by the dealer's second turn, the dealer has to call. Nobody can fold, and anyone who takes no tricks loses 5. The dealer's way out is to take the Widow, then call with her hand. Then the others can fold.</li>
     <li>The jack of trump is the highest card, then the other jack of the same color, then A, K, Q, 10, 9. Follow suit if you can.</li>
+    <li>With friends, each person plays on their own device and sees only their own cards. One person starts the game and sends the link.</li>
     <li>First to 21 wins, if they're 2 ahead. Otherwise keep going.</li>
   </ul>
   <div class="btns"><button id="rback">Got it</button></div>
@@ -233,6 +262,7 @@ h1{font:700 min(14vw,clamp(44px,13vh,140px))/.95 Arial,Helvetica,sans-serif;colo
 
 <script src="../profiles.js"></script>
 <script src="engine.js"></script>
+<script src="net.js"></script>
 <script>
 {
 const $ = i => document.getElementById(i), E = WE;
@@ -246,14 +276,18 @@ const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } 
 const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} };
 const HOUR = '<svg viewBox="0 0 20 28" aria-hidden="true"><path d="M2 2h16L12 14l6 12H2l6-12z" fill="#d3263a"/></svg>';
 
-const meP = window.MG ? MG.players()[0] : null;
-const P = [
-  {name: meP?.name || 'You', av: meP?.avatar || '🙂'},
-  {name: 'Mabel', av: '👵', bot: E.BOTS.careful},
-  {name: 'Gus', av: '🤠', bot: E.BOTS.bold}
-];
+const newId = () => crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16));
+// seats 1 and 2 belong to the computer unless a friend is sitting there
+const COMP = [null, {name: 'Mabel', av: '👵', bot: E.BOTS.careful}, {name: 'Gus', av: '🤠', bot: E.BOTS.bold}];
+const P = [null, COMP[1], COMP[2]];
+let net = null;                            // the online game, or null when it's just you
+let meP, winKey;
+function setMe() {
+  meP = MG.players()[0]; winKey = meP?.id || 'guest';
+  P[0] = {name: meP?.name || 'You', av: meP?.avatar || '🙂'}; P[1] = COMP[1]; P[2] = COMP[2];
+}
+setMe();
 // wins are kept on this device, separately for each player profile
-const winKey = meP?.id || 'guest';
 const wins = () => get('widow-wins', {})[winKey] || [0, 0, 0];
 
 // G = the game: scores, the hand-by-hand sheet, whose deal. h = the hand being played.
@@ -294,6 +328,7 @@ function sorted(hand) {
 }
 function tags(p) {
   let s = '';
+  if (P[p].off) s += `<span class="tag off">${P[p].off === 2 ? 'Computer playing' : 'Offline'}</span>`;
   if (h.widowTaker === p) s += '<span class="tag wid">Widow</span>';
   if (h.caller === p) s += `<span class="tag call">Called ${h.n} ${MARK(h.trump)}</span>`;
   if (h.in[p] === false) s += '<span class="tag">Folded</span>';
@@ -303,7 +338,7 @@ function tags(p) {
 let drawnTrick = '';
 function draw() {
   const turn = p => h.phase !== 'done' && h.turn === p && !showTrick ? ' turn' : '';
-  const plate = p => `<div class="who${turn(p)}"><span>${P[p].av}</span><span class="nm">${esc(P[p].name)}</span></div>`;
+  const plate = p => `<div class="who${turn(p)}"><span>${P[p].av}</span><span class="nm${P[p].name.length > 6 ? ' long' : ''}">${esc(P[p].name)}</span></div>`;
   const backs = p => `<div class="hb${h.dealer === p ? ' deal' : ''}"><div class="backs">${back.repeat(h.hands[p].length)}</div></div>`, tg = p => `<div class="tags">${tags(p)}</div>`;
   for (const p of [1, 2]) $('s' + p).className = 'seat' + (h.in[p] === false ? ' out' : '');
   $('s1').innerHTML = plate(1) + tg(1) + backs(1) + `<div class="say">${say[1]}</div>`;
@@ -311,7 +346,7 @@ function draw() {
   $('s0').innerHTML = plate(0) + tags(0);
   const wt = h.widowTaker;
   $('wid').innerHTML = `<div class="who">${HOUR}<span class="nm">Widow</span></div>`
-    + (wt < 0 ? `<div class="backs">${back.repeat(5)}</div>` : `<div class="nohand"></div><b>${wt ? P[wt].name + ' took her' : 'You took her'}</b>`);
+    + (wt < 0 ? `<div class="backs">${back.repeat(5)}</div>` : `<div class="nohand"></div><b>${wt ? esc(P[wt].name) + ' took her' : 'You took her'}</b>`);
 
   const tk = showTrick ? showTrick.cards : h.trick, M = $('mid');
   M.className = '';
@@ -323,7 +358,7 @@ function draw() {
   else {
     // the four leftover cards, top one flipped
     const open = h.trump >= E.NT, down = open || h.round === 2;
-    M.innerHTML = `<div class="deck"><div class="stack">${back.repeat(3)}${h.pickedUp ? '' : down ? back : cardHTML(h.up)}</div>${h.pickedUp ? `${h.dealer ? P[h.dealer].name : 'You'} picked it up` : open ? 'Turned down' : down ? `Turned down: no ${SN[E.suit(h.up)]}` : 'Flipped card'}</div>`;
+    M.innerHTML = `<div class="deck"><div class="stack">${back.repeat(3)}${h.pickedUp ? '' : down ? back : cardHTML(h.up)}</div>${h.pickedUp ? `${h.dealer ? esc(P[h.dealer].name) : 'You'} picked it up` : open ? 'Turned down' : down ? `Turned down: no ${SN[E.suit(h.up)]}` : 'Flipped card'}</div>`;
   }
   $('trump').hidden = h.trump < 0;
   if (h.trump >= 0) { $('trump').className = h.trump < 4 ? col(h.trump) : 'b'; $('trump').innerHTML = h.trump < 4 ? `<b>${SU[h.trump]}</b>Trump` : h.trump === E.NT ? '<b>A</b>high<small>No trump</small>' : '<b>9</b>high<small>Reverse</small>' }
@@ -335,7 +370,8 @@ function draw() {
   sheet();
 }
 function sheet() {
-  const s = G.scores, w = wins(), tot = [0, 0, 0];
+  const s = G.scores, w = net ? G.w : wins(), tot = [0, 0, 0];
+  $('sht').textContent = net ? 'Game ' + net.code : 'Score sheet';
   $('race').innerHTML = P.map((p, i) => `<div><span>${p.av}</span><span class="bar"><i class="c${i}" style="width:${Math.max(0, Math.min(100, s[i] / 21 * 100))}%"></i></span><span class="n">${s[i]}</span></div>`).join('');
   $('cols').innerHTML = P.map((p, i) => `<div>${esc(p.name)}<small>Wins ${w[i]}</small></div>`).join('');
   let html = '<div class="row">' + '<div>0</div>'.repeat(3) + '</div>';
@@ -387,7 +423,9 @@ function controls() {
   }
 }
 $('act').onclick = e => {
-  const b = e.target.closest('button'); if (!b || !pick || b.disabled) return;
+  const b = e.target.closest('button');
+  if (b?.dataset.bot) { net.S[b.dataset.bot].away = true; seatNames(); hello(); return }
+  if (!b || !pick || b.disabled) return;
   audio();
   if (b.dataset.s) { pickSuit = +b.dataset.s; controls() }
   else if (b.dataset.n) pick({t: 'call', s: pickSuit, n: +b.dataset.n});
@@ -405,65 +443,92 @@ $('hand').onclick = e => {
 };
 
 /* ---------- playing ---------- */
-function speak(a) {
+function speak(a, round) {
   if (a.t === 'call' && a.s >= E.NT) return `${a.s === E.NT ? 'No trump' : 'Reverse'}! ${a.n} tricks.`;
-  if (a.t === 'call') return h.round === 1 ? `Pick it up! ${a.n} tricks.` : `${SU[a.s]} for ${a.n} tricks!`;
+  if (a.t === 'call') return round === 1 ? `Pick it up! ${a.n} tricks.` : `${SU[a.s]} for ${a.n} tricks!`;
   return {pass: 'Pass.', widow: "I'll take the Widow!", stay: "I'm in.", fold: 'Fold.'}[a.t] || '';
+}
+const spoke = (p, ph, a, round) => { if (p && (ph === 'bid' || ph === 'stay')) say[p] = speak(a, round) };
+function turnMsg(p) {
+  $('msg').textContent = h.phase === 'discard' ? `${P[p].name} picks it up and discards.` : E.stuck(h) ? `${P[p].name} has to call.` : `${P[p].name}'s turn.`;
+  draw();
 }
 async function playHand() {
   const tok = ++run, dead = () => tok !== run;
   h = E.deal(G.dealer); say = ['', '', '']; showTrick = null; drawnTrick = ''; speed = 1; pick = null;
+  if (net) { net.stage = 'hand'; net.w = -1; pub('deal') }
   $('res').hidden = true; $('act').innerHTML = ''; $('msg').textContent = G.dealer ? `${P[G.dealer].name} deals.` : 'Your deal.';
   draw();
   await wait(1000); if (dead()) return;
   while (h.phase !== 'done') {
-    const p = h.turn, ph = h.phase;
+    const p = h.turn, ph = h.phase, round = h.round, friend = p && net?.S[p] && !net.S[p].away;
     let a;
-    if (p === 0) {
-      if (ph === 'play' && h.hands[0].length === 1) { draw(); await wait(600); a = {t: 'play', c: h.hands[0][0]} }   // last card plays itself
-      else a = await ask();
-    } else {
-      $('msg').textContent = ph === 'discard' ? `${P[p].name} picks it up and discards.` : E.stuck(h) ? `${P[p].name} has to call.` : `${P[p].name}'s turn.`;
-      draw(); await wait(ph === 'play' ? 800 : 1200);
-      if (dead()) return;
-      a = E.think(h, G.scores, P[p].bot);
-    }
-    if (dead()) return;
-    if (p && (ph === 'bid' || ph === 'stay')) say[p] = speak(a);
-    E.apply(h, a);
-    if (a.t === 'widow') sfx.widow(); else if (a.t === 'play' || a.t === 'discard') sfx.card();
-    if ((ph === 'bid' || ph === 'discard') && (h.phase === 'stay' || h.phase === 'play')) {
-      // anyone already in at this point, besides the caller, had no choice
-      for (const q of [1, 2]) if (h.in[q] && q !== h.caller) say[q] = 'I have to stay.';
-      if (h.in[0] && h.caller) {
-        $('msg').textContent = h.widowTaker === 0 ? 'You took the Widow, so you have to stay.' : `Screw the dealer! ${P[h.caller].name} had to call, so you have to stay. No tricks costs 5.`;
-        draw(); await wait(h.forced ? 2800 : 2000); if (dead()) return;
+    if ((p === 0 || friend) && ph === 'play' && h.hands[p].length === 1) { draw(); await wait(600); a = {t: 'play', c: h.hands[p][0]} }   // last card plays itself
+    else if (p === 0) a = await ask();
+    else {
+      turnMsg(p);
+      if (friend) {
+        a = await friendMove(p, dead); if (dead()) return;
+        if (a) { if (!allowed(a)) continue; a = tidy(a) }
+      }
+      if (!a) {
+        await wait(ph === 'play' ? 800 : 1200); if (dead()) return;
+        a = E.think(h, G.scores, P[p].bot);
       }
     }
-    if (h.in[0] === false) speed = .65;                       // folded: don't make me wait
-    if (a.t === 'widow' && p === 0) { $('msg').textContent = 'Meet your new hand.' + (E.stuck(h) ? ' Now you have to call.' : ' If everyone else passes, the last call is yours.'); draw(); await wait(2600); if (dead()) return }
-    if (ph !== 'play' && h.phase === 'play') {
-      if (h.trump >= E.NT) $('msg').textContent = h.turn ? `${P[h.turn].name} leads.` : 'You lead.';
-      draw(); await wait(1200); if (dead()) return; say = ['', '', ''] }
-    if (h.last) {
-      showTrick = h.last; $('msg').textContent = h.last.winner ? `${P[h.last.winner].name} takes the trick.` : 'You take the trick!';
-      draw(); sfx.trick(); await wait(1300); if (dead()) return;
-      $('mid').className = 'to' + h.last.winner; await wait(420); if (dead()) return;
-      showTrick = null; $('msg').textContent = '';
-    }
-    draw();
+    if (dead()) return;
+    try { E.apply(h, a) } catch (e) { if (friend) continue; throw e }
+    spoke(p, ph, a, round);
+    pub('step', {p, ph, a, r: round});
+    await after(p, ph, a, dead); if (dead()) return;
   }
   await wait(800); if (dead()) return;
   endHand();
+}
+// show what a move did. h already holds the table after it.
+async function after(p, ph, a, dead) {
+  if (a.t === 'widow') sfx.widow(); else if (a.t === 'play' || a.t === 'discard') sfx.card();
+  if ((ph === 'bid' || ph === 'discard') && (h.phase === 'stay' || h.phase === 'play')) {
+    // anyone already in at this point, besides the caller, had no choice
+    for (const q of [1, 2]) if (h.in[q] && q !== h.caller) say[q] = 'I have to stay.';
+    if (h.in[0] && h.caller) {
+      $('msg').textContent = h.widowTaker === 0 ? 'You took the Widow, so you have to stay.' : `Screw the dealer! ${P[h.caller].name} had to call, so you have to stay. No tricks costs 5.`;
+      draw(); await wait(h.forced ? 2800 : 2000); if (dead()) return;
+    }
+  }
+  if (h.in[0] === false && !net) speed = .65;               // folded: don't make me wait
+  if (a.t === 'widow' && p === 0) { $('msg').textContent = 'Meet your new hand.' + (E.stuck(h) ? ' Now you have to call.' : ' If everyone else passes, the last call is yours.'); draw(); await wait(2600); if (dead()) return }
+  if (ph !== 'play' && h.phase === 'play') {
+    if (h.trump >= E.NT) $('msg').textContent = h.turn ? `${P[h.turn].name} leads.` : 'You lead.';
+    draw(); await wait(1200); if (dead()) return; say = ['', '', ''];
+  }
+  if (h.last) {
+    showTrick = h.last; $('msg').textContent = h.last.winner ? `${P[h.last.winner].name} takes the trick.` : 'You take the trick!';
+    draw(); sfx.trick(); await wait(1300); if (dead()) return;
+    $('mid').className = 'to' + h.last.winner; await wait(420); if (dead()) return;
+    showTrick = null; $('msg').textContent = '';
+  }
+  draw();
 }
 function endHand() {
   G.rows.push({d: h.dealer, pts: h.points});
   G.scores = G.scores.map((x, i) => x + h.points[i]);
   G.dealer = E.next(G.dealer);
-  const w = E.winner(G.scores), wt = h.widowTaker, made = wt >= 0 && h.points[wt] < 0, pts = h.points;
-  if (w >= 0) { const all = get('widow-wins', {}), mine = wins(); mine[w]++; all[winKey] = mine; put('widow-wins', all) }
-  put('widow-game', w >= 0 ? null : {...G, who: winKey});
-  draw();
+  const w = E.winner(G.scores);
+  if (w >= 0) {
+    if (net) G.w = G.w.map((x, i) => x + (i === w));
+    else { const all = get('widow-wins', {}), mine = wins(); mine[w]++; all[winKey] = mine; put('widow-wins', all) }
+    // the leaderboard counts games won by people, not by a computer sitting in for one
+    const s = net?.S[w], pid = w === 0 ? meP?.id : s && !s.away ? s.pid : null;
+    if (pid) MG.win('widowmaker', pid, 1 + (net ? net.S.filter(x => x && !x.away).length : 0), G.gid || newId());
+  }
+  if (net) { net.stage = 'end'; net.w = w; pub('end'); saveHost() }
+  else put('widow-game', w >= 0 ? null : {...G, who: winKey});
+  draw(); result(w);
+}
+// the end of a hand; w is the seat that won the game, or -1
+function result(w) {
+  const wt = h.widowTaker, made = wt >= 0 && h.points[wt] < 0, pts = h.points;
   const alone = h.in.filter(Boolean).length === 1;
   const line = p => {
     const t = h.tricks[p];
@@ -471,25 +536,296 @@ function endHand() {
     const why = h.in[p] === false ? 'folded'
       : p === h.caller ? (alone ? `called ${h.n}${kind} and everyone folded` : `called ${h.n}${kind} and took ${t}`)
       : `${p === wt ? 'took the Widow, had to stay,' : h.forced ? 'had to stay' : 'stayed'} and took ${t || 'nothing'}`;
-    return `<li><b class="${pts[p] < 0 ? 'neg' : ''}">${pts[p] > 0 ? '+' : ''}${pts[p]}</b> ${p ? P[p].name : 'You'} ${why}</li>`;
+    return `<li><b class="${pts[p] < 0 ? 'neg' : ''}">${pts[p] > 0 ? '+' : ''}${pts[p]}</b> ${p ? esc(P[p].name) : 'You'} ${why}</li>`;
   };
   const C = h.caller;
-  const title = w >= 0 ? (w ? `${P[w].name} wins the game` : 'You win the game!')
+  const title = w >= 0 ? (w ? `${esc(P[w].name)} wins the game` : 'You win the game!')
     : made ? 'Widow made!'
-    : pts[C] > 0 ? (C ? `${P[C].name} made it` : 'You made it!') : (C ? `${P[C].name} got set` : 'You got set');
+    : pts[C] > 0 ? (C ? `${esc(P[C].name)} made it` : 'You made it!') : (C ? `${esc(P[C].name)} got set` : 'You got set');
   const note = w < 0 && Math.max(...G.scores) >= 21 ? '<p>Past 21, but not 2 ahead. Play on!</p>' : '';
   $('res').innerHTML = `${made && w < 0 ? `<span class="hour">${HOUR}</span>` : ''}<h2>${title}</h2>`
     + `<ul>${[0, 1, 2].map(line).join('')}</ul>`
-    + `${note}<button id="go">${w >= 0 ? 'New game' : 'Next hand'}</button>`;
+    + note + (net?.role === 'guest' ? `<p>Waiting for ${esc(firstName())} to deal.</p>` : `<button id="go">${w >= 0 ? 'New game' : 'Next hand'}</button>`);
   $('res').hidden = false; $('msg').textContent = '';
-  $('go').onclick = () => { audio(); w >= 0 ? fresh() : playHand() };
-  $('go').focus({preventScroll: true});
+  if ($('go')) {
+    $('go').onclick = () => { audio(); if (w >= 0 && net) G = newGame(); w >= 0 && !net ? fresh() : playHand() };
+    $('go').focus({preventScroll: true});
+  }
   w === 0 || pts[0] > 0 ? sfx.good() : pts[0] < 0 ? sfx.bad() : sfx.card();
 }
+/* ---------- playing online ---------- */
+// One device hosts: it deals, runs the rules and the computer players, and sends each friend
+// what their seat may see, turned around so they are always at the bottom of their own table.
+// Every message holds the whole table, so a lost one is made up by the next.
+//   host to friend: hb (every 4 s: who's here), deal, step, end, sync (catch up), full, over
+//   friend to host: hi (every 4 s), act, bye
+const raw = ms => new Promise(r => setTimeout(r, ms));
+const GONE = 13000;                        // this long without a word and they've dropped off
+const myId = (() => { let i = get('widow-id', null); if (!i) put('widow-id', i = newId()); return i })();
+const okName = n => /^[A-Za-z0-9 _'.-]{1,16}$/.test(n) ? n : 'Player', okAv = a => MG.AVATARS.includes(a) ? a : '🙂';
+const firstName = () => P[net.role === 'host' ? 0 : net.hostSeat || 0].name;
+const shareURL = () => location.href.split(/[?#]/)[0] + '?g=' + net.code;
+let lock = null;
+async function stayAwake() { try { if (net && !document.hidden) lock = await navigator.wakeLock?.request('screen') } catch (e) {} }
+document.addEventListener('visibilitychange', stayAwake);
+
+function panel(html) { $('net').innerHTML = html; $('net').hidden = false; $('net').scrollTop = 0 }
+function banner(t) { $('ban').hidden = !t; if (t && $('ban').textContent !== t) $('ban').textContent = t }
+const asMe = () => meP ? `<p>Playing as <b>${meP.avatar} ${esc(meP.name)}</b> <button class="alt sm" data-n="name">Change</button></p>` : '';
+
+// first stop: start a game or type in a code
+function friends(err = '') {
+  if (!meP) return pickName(() => friends());
+  const s = get('widow-host', null), can = s && Date.now() - s.t < 864e5;
+  panel(`<button class="allg" data-n="menu">&larr; Back</button><h2>Play with friends</h2>${asMe()}
+    <p>Two or three people, each on their own device. The computer fills any empty seat.</p>
+    <div class="btns">${can ? `<button data-n="resume">Back to game ${s.code}</button>` : ''}<button data-n="host" ${can ? 'class="alt"' : ''}>Start a game</button></div>
+    <p>Have a code from a friend?</p>
+    <div class="btns"><input id="code" maxlength="5" size="6" placeholder="CODE" aria-label="Game code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button data-n="join">Join</button></div>
+    <div class="err" role="alert">${err}</div>`);
+}
+// name and picture: saved on the device and used for every game and the leaderboard
+let afterName = null, newAv = '🐱';
+function pickName(then) {
+  afterName = then;
+  panel(`<button class="allg" data-n="menu">&larr; Back</button><h2>Who are you?</h2>
+    <p>Pick a name once and it stays yours, on the leaderboard too. Everyone can see it, so kids should use a nickname.</p>
+    <div class="btns"><input id="nname" maxlength="16" placeholder="Your name" aria-label="Your name" autocomplete="off" autocapitalize="words" spellcheck="false"><button data-n="make">That's me</button></div>
+    <div class="avs">${MG.AVATARS.map(a => `<button data-av="${a}" aria-pressed="${a === newAv}" aria-label="picture ${a}">${a}</button>`).join('')}</div>
+    <div class="err" role="alert"></div><div id="old"></div>`);
+  const old = () => { if ($('old')) $('old').innerHTML = MG.profiles().length ? '<p>Played before? Tap your name.</p><div class="btns olds">' + MG.profiles().map(p => `<button class="alt sm" data-pid="${p.id}">${p.avatar} ${esc(p.name)}</button>`).join('') + '</div>' : '' };
+  old(); MG.refresh().then(old);
+}
+function named(id) { MG.setPlayer(0, id); setMe(); afterName() }
+function invited(code) {                   // came in on a friend's link
+  if (get('widow-host', null)?.code === code) return host(true);
+  if (!meP) return pickName(() => invited(code));
+  panel(`<button class="allg" data-n="menu">&larr; Menu</button><h2>You're invited!</h2><p>Widowmaker Euchre, game <b>${code}</b></p>${asMe()}<div class="btns"><button data-n="join" data-code="${code}">Join the game</button><button class="alt" data-n="how">How to play</button></div>`);
+}
+const seatList = () => `<ul class="seats">${P.map((p, i) => `<li><span>${p.av}</span> ${esc(p.name)}<small>${i === 0 ? 'you' : !p.human ? 'computer' : p.off ? 'not here yet' : 'ready'}</small></li>`).join('')}</ul>`;
+function lobby() {
+  if (net.role === 'host') {
+    const going = G.rows.length, n = P.filter(p => p.human).length;
+    panel(`<button class="allg" data-n="leave">&larr; Menu</button><h2>Invite your friends</h2><p>Send them the link, or have them go to moshergames.com and type in this code.</p>
+      <div class="code">${net.code}</div><div class="btns"><button class="${n ? 'alt' : ''}" data-n="share">Send the link</button><button class="${n ? '' : 'alt'}" data-n="start">${going ? 'Keep playing' : n ? 'Deal' : 'Deal without them'}</button></div>
+      ${seatList()}<p class="fine">Keep this page open: your device runs the game. Friends can still join after you deal.</p><div class="err" role="status"></div>`);
+  } else panel(`<button class="allg" data-n="leave">&larr; Leave</button><h2>You're in!</h2><p>Game <b>${net.code}</b>. Waiting for ${esc(firstName())} to deal.</p>${seatList()}<div class="btns"><button class="alt" data-n="how">How to play</button></div>`);
+}
+async function share() {
+  const url = shareURL(), note = t => { const e = $('net').querySelector('.err'); if (e) e.textContent = t };
+  if (navigator.share) { try { await navigator.share({title: 'Widowmaker Euchre', text: `Play Widowmaker Euchre with me. Game code ${net.code}.`, url}); return } catch (e) { if (e.name === 'AbortError') return } }
+  try { await navigator.clipboard.writeText(url); note('Link copied. Paste it in a text.') } catch (e) { note(url) }
+}
+function pauseNet() {
+  panel(`<h2>Game ${net.code}</h2><div class="btns"><button data-n="back">Back to the table</button><button class="alt" data-n="share">Send the link</button><button class="alt" data-n="how">How to play</button><button class="alt" data-n="leave">${net.role === 'host' ? 'End for everyone' : 'Leave the game'}</button></div>
+    <p class="fine">${net.role === 'host' ? 'The game goes on while this is open. If you end it, the score is kept, and you can pick it up again for a day.' : 'The game goes on while this is open. If you leave, the computer plays your hand, and you can come back with the same code.'}</p><div class="err" role="status"></div>`);
+}
+$('net').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  audio();
+  if (b.dataset.pid) return named(b.dataset.pid);
+  if (b.dataset.av) { newAv = b.dataset.av; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); return }
+  const err = t => { const x = $('net').querySelector('.err'); if (x) x.textContent = t };
+  switch (b.dataset.n) {
+    case 'menu': history.replaceState(null, '', location.pathname); return menu();
+    case 'name': { const g = $('net').querySelector('[data-code]')?.dataset.code; return pickName(() => g ? invited(g) : friends()) }
+    case 'make': {
+      b.disabled = true; const r = await MG.create($('nname').value, newAv); b.disabled = false;
+      return typeof r === 'string' ? err(r) : named(r.id);
+    }
+    case 'host': return host(false);
+    case 'resume': return host(true);
+    case 'join': {
+      const c = (b.dataset.code || $('code').value).trim().toUpperCase();
+      return /^[A-Z]{5}$/.test(c) ? get('widow-host', null)?.code === c ? host(true) : join(c) : err('The code is 5 letters.');
+    }
+    case 'share': return share();
+    case 'start': $('net').hidden = true; $('menu').hidden = true; $('game').hidden = false; return playHand();
+    case 'back': $('net').hidden = true; return;
+    case 'how': $('rules').hidden = false; $('rules').scrollTop = 0; return;
+    case 'leave': return leave();
+  }
+};
+$('net').onkeydown = e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.target.parentNode.querySelector('button').click() };
+function hangUp() {
+  if (!net) return;
+  clearInterval(net.tick); net.room.close(); net = null; run++; pick = null; banner('');
+  lock?.release?.().catch(() => {}); lock = null;
+}
+function leave(why) {
+  if (net.role === 'guest') net.room.send({k: 'bye', id: myId});
+  else for (const p of [1, 2]) if (net.S[p]) net.room.send({k: 'over', to: net.S[p].id, ep: net.ep});
+  hangUp(); history.replaceState(null, '', location.pathname);
+  menu();
+  if (why) friends(why);
+}
+
+/* ----- the host's side ----- */
+const newGame = () => ({scores: [0, 0, 0], rows: [], dealer: Math.random() * 3 | 0, w: net ? G?.w || [0, 0, 0] : undefined, gid: newId()});
+const saveHost = () => put('widow-host', {code: net.code, t: Date.now(), G, S: net.S.map(s => s && {id: s.id, pid: s.pid, name: s.name, av: s.av})});
+function host(again) {
+  if (!meP) return pickName(() => host(again));
+  const s = again ? get('widow-host', null) : null;
+  hangUp(); h = null; G = null;
+  net = {role: 'host', code: s?.code || WN.newCode(), ep: Date.now(), seq: 0, stage: 'lobby', w: -1, sent: 0, inbox: [], S: s ? s.S.map(x => x && {...x, seen: 0}) : [null, null, null]};
+  G = s?.G || newGame(); if (E.winner(G.scores) >= 0) G = newGame();
+  seatNames(); saveHost();
+  net.room = WN.room(MG.CONFIG, net.code, fromGuest, up => { banner(up ? '' : 'No connection. Trying again…'); if (up) hello() });
+  net.tick = setInterval(() => { seatNames(); hello() }, 4000);
+  stayAwake(); lobby();
+}
+// fill in who sits where; redraw if anything changed
+function seatNames() {
+  const was = JSON.stringify(P);
+  for (const p of [1, 2]) {
+    const s = net.S[p];
+    P[p] = s ? {name: s.name, av: s.av, human: true, off: s.away ? 2 : Date.now() - s.seen > GONE ? 1 : 0, bot: E.BOTS.careful} : COMP[p];
+  }
+  if (JSON.stringify(P) === was) return false;
+  if (net.stage === 'lobby') { if (!$('net').hidden && $('net').querySelector('.code')) lobby() } else if (h) draw();
+  return true;
+}
+const turned = (a, s) => [0, 1, 2].map(i => a[(i + s) % 3]);
+function view(s) {                         // the table as seat s may see it
+  const q = p => p < 0 ? p : (p - s + 3) % 3;
+  return {
+    P: turned(P, s).map(p => ({name: p.name, av: p.av, human: p.human || p === P[0], off: p.off || 0})), hostSeat: q(0), w: q(net.w),
+    G: {scores: turned(G.scores, s), rows: G.rows.map(r => ({d: q(r.d), pts: turned(r.pts, s)})), dealer: q(G.dealer), w: turned(G.w, s)},
+    h: h && {
+      dealer: q(h.dealer), turn: q(h.turn), caller: q(h.caller), widowTaker: q(h.widowTaker), queue: h.queue.map(q),
+      hands: turned(h.hands, s).map((c, i) => i ? c.map(() => -1) : c),
+      up: h.up, round: h.round, phase: h.phase, forced: h.forced, trump: h.trump, n: h.n, pickedUp: h.pickedUp,
+      in: turned(h.in, s), tricks: turned(h.tricks, s), points: h.points && turned(h.points, s),
+      trick: h.trick.map(x => ({p: q(x.p), c: x.c})), last: h.last && {winner: q(h.last.winner), cards: h.last.cards.map(x => ({p: q(x.p), c: x.c}))}
+    }
+  };
+}
+function tell(p, m) { const s = net.S[p]; if (s && !s.left) net.room.send({...m, to: s.id, ep: net.ep, seq: net.seq, stage: net.stage}) }
+function hello() { for (const p of [1, 2]) tell(p, {k: 'hb', P: view(p).P, hostSeat: (3 - p) % 3}) }
+function sync(p) { if (net.stage !== 'lobby') tell(p, {k: 'sync', v: view(p)}) }
+// a new moment in the game, sent to every friend
+function pub(k, x = {}) {
+  if (net?.role !== 'host') return;
+  net.seq++; net.sent = Date.now();
+  for (const p of [1, 2]) if (net.S[p]) {
+    const m = {k, v: view(p)};
+    if (k === 'step') Object.assign(m, {p: (x.p - p + 3) % 3, ph: x.ph, r: x.r, a: x.a.t === 'discard' && x.p !== p ? {t: 'discard'} : x.a});
+    tell(p, m);
+  }
+}
+function fromGuest(m) {
+  if (net?.role !== 'host' || !m) return;
+  if (m.k === 'hb') {                      // only a host sends these: the same game is open twice
+    if (m.ep > net.ep) { hangUp(); menu(); friends('That game is open in another tab or window.') }
+    return;
+  }
+  if (typeof m.id !== 'string' || m.id === myId) return;
+  let p = net.S.findIndex(s => s?.id === m.id);
+  if (m.k === 'hi') {
+    if (p < 0) {                           // someone new: an empty seat, or one a friend walked away from
+      p = [1, 2].find(i => !net.S[i]) || [1, 2].find(i => net.S[i].left);
+      if (!p) return net.room.send({k: 'full', to: m.id, ep: net.ep});
+      net.S[p] = {id: m.id}; net.inbox[p] = null;
+    }
+    const s = net.S[p];
+    s.pid = String(m.pid || ''); s.name = okName(m.name); s.av = okAv(m.av); s.seen = Date.now(); s.away = s.left = false;
+    if (seatNames()) { saveHost(); hello(); sfx.turn() }
+    else if (!m.ep) hello();
+    if (m.ep !== net.ep || m.seq !== net.seq && Date.now() - net.sent > 1500) sync(p);
+  } else if (p < 0) return;
+  else if (m.k === 'act') { net.S[p].seen = Date.now(); net.inbox[p] = m }
+  else if (m.k === 'bye') {
+    if (net.stage === 'lobby' && !G.rows.length) net.S[p] = null; else net.S[p].away = net.S[p].left = true;
+    seatNames(); saveHost(); hello();
+  }
+}
+// wait for a friend's move. Gives back null if the computer should move for them.
+async function friendMove(p, dead) {
+  let asked = false;
+  for (;;) {
+    const s = net.S[p], m = net.inbox[p];
+    if (m && m.ep === net.ep && m.seq === net.seq) { net.inbox[p] = null; if (asked) $('act').innerHTML = ''; return m.a }
+    if (!s || s.away) { if (asked) $('act').innerHTML = ''; return null }
+    const gone = Date.now() - s.seen > GONE;
+    if (gone !== asked) {
+      asked = gone;
+      $('msg').textContent = gone ? `${s.name} dropped off. Wait, or let the computer play until they're back.` : `${s.name}'s turn.`;
+      $('act').innerHTML = gone ? `<button class="alt" data-bot="${p}">Let the computer play</button>` : '';
+    }
+    await raw(100); if (dead()) return null;
+  }
+}
+const allowed = a => a && typeof a === 'object' && ({bid: ['call', 'pass', 'widow'], discard: ['discard'], stay: ['stay', 'fold'], play: ['play']}[h.phase] || []).includes(a.t);
+// only the parts of a move the rules know about
+const tidy = a => a.t === 'call' ? {t: 'call', s: a.s, n: a.n} : a.t === 'play' || a.t === 'discard' ? {t: a.t, c: a.c} : {t: a.t};
+
+/* ----- a friend's side ----- */
+function join(code) {
+  hangUp(); h = null; G = null;
+  net = {role: 'guest', code, ep: 0, got: 0, seen: 0, stage: '', q: [], pend: null, heard: 0, born: Date.now()};
+  history.replaceState(null, '', location.pathname + '?g=' + code);
+  const hi = () => net && net.room.send({k: 'hi', id: myId, pid: meP.id, name: meP.name, av: meP.avatar, ep: net.ep, seq: net.got});
+  net.room = WN.room(MG.CONFIG, code, fromHost, up => { if (up) hi() });
+  let n = 0;
+  net.tick = setInterval(() => {
+    if (net.pend) net.room.send(net.pend);
+    if (++n % 3 === 0) hi();
+    const quiet = Date.now() - (net.heard || net.born);
+    if (!net.heard) { if (quiet > 9000) { const e = $('net').querySelector('.err'); if (e) e.textContent = `No answer from game ${code} yet. Check the code, and that your friend has the game open.` } }
+    else banner(!net.room.up ? 'No connection. Trying again…' : quiet > GONE ? `Waiting for ${firstName()}'s device to come back…` : '');
+  }, 1300);
+  stayAwake();
+  panel(`<button class="allg" data-n="leave">&larr; Back</button><h2>Joining ${code}…</h2><div class="err" role="status"></div>`);
+  guestRun();
+}
+function seeNames(m) { m.P.forEach((p, i) => { P[i] = {name: okName(p.name), av: ['👵', '🤠'].includes(p.av) ? p.av : okAv(p.av), human: !!p.human, off: p.off} }); net.hostSeat = m.hostSeat }
+function fromHost(m) {
+  if (net?.role !== 'guest' || !m || m.to !== myId || !(m.ep >= net.ep)) return;
+  if (m.k === 'full') return leave('That game already has three players.');
+  if (m.k === 'over') return leave(`${esc(firstName())} ended the game.`);
+  if (m.ep > net.ep) { net.ep = m.ep; net.got = net.seen = 0; net.q = []; net.pend = null; pick = null }   // the host started up again
+  net.heard = Date.now();
+  if (m.k === 'hb') {
+    const was = JSON.stringify(P), stage = net.stage; net.stage = m.stage;
+    if (!net.q.length) seeNames(m);
+    if (m.stage === 'lobby') { if (stage !== 'lobby' || was !== JSON.stringify(P)) { $('game').hidden = true; $('menu').hidden = true; lobby() } }
+    else if (h && was !== JSON.stringify(P) && !net.q.length) draw();
+  } else if (m.v && m.seq > net.got) {
+    if (m.k === 'step' && m.seq !== net.got + 1) m.k = 'sync';      // missed some: skip straight to now
+    net.got = m.seq; net.stage = m.stage; net.q.push(m);
+  }
+}
+async function guestRun() {
+  const tok = ++run, dead = () => tok !== run;
+  const load = v => { h = v.h; G = v.G; seeNames(v) };
+  for (;;) {
+    const m = net.q.shift();
+    if (!m) { await raw(50); if (dead()) return; continue }
+    if ($('game').hidden) { $('menu').hidden = $('net').hidden = true; $('game').hidden = false }
+    pick = null; net.pend = null; net.seen = m.seq; $('act').innerHTML = '';
+    speed = net.q.length > 1 ? .35 : 1;    // fell behind: catch up
+    if (m.k === 'step' && h) { spoke(m.p, m.ph, m.a, m.r); load(m.v); await after(m.p, m.ph, m.a, dead) }
+    else {
+      load(m.v); say = ['', '', '']; showTrick = null; drawnTrick = ''; $('mid').className = '';
+      if (m.k === 'deal') { $('res').hidden = true; $('msg').textContent = G.dealer ? `${P[G.dealer].name} deals.` : 'Your deal.'; draw(); await wait(1000) }
+      else if (m.stage === 'end') { draw(); if (m.k === 'end') await wait(800); if (dead()) return; result(m.v.w) }
+      else { $('res').hidden = true; $('msg').textContent = ''; draw() }
+    }
+    if (dead()) return;
+    if (net.q.length || net.stage !== 'hand' || h.phase === 'done') continue;
+    if (h.turn) turnMsg(h.turn);
+    else if (h.phase === 'play' && h.hands[0].length === 1) draw();
+    else ask().then(a => {
+      if (dead()) return;
+      net.pend = {k: 'act', id: myId, ep: net.ep, seq: net.seen, a}; net.room.send(net.pend);
+    });
+  }
+}
+
 function open() { audio(); $('menu').hidden = true; $('game').hidden = false; playHand() }
-function fresh() { G = {scores: [0, 0, 0], rows: [], dealer: Math.random() * 3 | 0}; put('widow-game', null); open() }
+function fresh() { G = newGame(); put('widow-game', null); open() }
 function menu() {
-  run++; pick = null;
+  run++; pick = null; $('net').hidden = true; setMe();
   const s = get('widow-game', null), can = !!(s && s.who === winKey && s.rows.length);
   $('cont').hidden = !can;
   $('new').className = can ? 'alt' : '';
@@ -497,14 +833,17 @@ function menu() {
 }
 $('new').onclick = fresh;
 $('cont').onclick = () => { const {who, ...g} = get('widow-game', null); G = g; open() };
-$('pause').onclick = menu;      // the hand in progress is dealt again; the score is kept
+$('friends').onclick = () => { audio(); friends() };
+$('pause').onclick = () => net ? pauseNet() : menu();      // the hand in progress is dealt again; the score is kept
 $('how').onclick = () => { $('rules').hidden = false; $('rules').scrollTop = 0 };
 $('rback').onclick = () => { $('rules').hidden = true };
 menu();
+const inv = (new URLSearchParams(location.search).get('g') || '').toUpperCase();
+if (/^[A-Z]{5}$/.test(inv)) invited(inv);
 
 // test hook, only when served from this computer
 if (location.hostname === '127.0.0.1') window.WM = {
-  get h() { return h }, get G() { return G }, get waiting() { return !!pick },
+  get h() { return h }, get G() { return G }, get waiting() { return !!pick }, get net() { return net }, get P() { return P },
   auto() { if (pick) pick(E.think(h, G.scores, E.BOTS.careful)) }
 };
 }

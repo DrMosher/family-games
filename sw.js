@@ -1,11 +1,11 @@
 // Offline support: every file is kept on the device. The saved copy opens at once,
 // and a fresh copy is fetched in the background when there is a connection.
 // Bump VERSION when files are added or removed.
-const VERSION = 'games-v17';
+const VERSION = 'games-v18';
 const FILES = [
   '/', '/index.html', '/manifest.webmanifest',
   '/icons/icon-180.png', '/icons/icon-192.png', '/icons/icon-512.png',
-  '/profiles.js', '/super-armor-warrior/', '/widowmaker/', '/widowmaker/engine.js'
+  '/profiles.js', '/super-armor-warrior/', '/widowmaker/', '/widowmaker/engine.js', '/widowmaker/net.js'
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

@@ -8,7 +8,7 @@
   // only lets visitors read, add players, and add scores (no edits, no deletes).
   const CONFIG = {url: 'https://xnacjzeqclisxftlrfdm.supabase.co', key: 'sb_publishable_w7rO0TEJBgizYm8A6yrsOw_YfrEYGPm'};
 
-  const GAMES = {'super-armor-warrior': 'Super Armor Warrior'};   // games on the site with an online board; retired games' scores stay in the database
+  const GAMES = {'super-armor-warrior': 'Super Armor Warrior', 'widowmaker': 'Widowmaker Euchre'};   // games on the site with an online board; retired games' scores stay in the database
   const AVATARS = ['🐱', '🐶', '🦊', '🐼', '🐸', '🐵', '🦁', '🐯', '🐰', '🐻', '🐲', '🦄', '🐙', '🦖', '🤖', '👾', '🚀', '⭐', '🏈', '🏒'];
   const NAME_OK = /^[A-Za-z0-9 _'.-]{1,16}$/;
 
@@ -18,6 +18,7 @@
     : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : r & 3 | 8).toString(16) });
 
   const online = () => !!(CONFIG.url && CONFIG.key);
+  const TESTING = ['127.0.0.1', 'localhost'].includes(location.hostname);   // test copies never send players or scores
   async function api(path, opt = {}) {
     const r = await fetch(CONFIG.url + '/rest/v1/' + path, {
       ...opt,
@@ -99,14 +100,19 @@
     const p = players()[slot];
     score = Math.floor(score);
     if (!p || !GAMES[game] || !(score > 0)) return;
-    const s = {id: uuid(), profile_id: p.id, game, score, players: np, at: new Date().toISOString()};
+    keep({id: uuid(), profile_id: p.id, game, score, players: np, at: new Date().toISOString()});
+  }
+  // games that count wins: one row per game won. The id belongs to the game, so a win
+  // can't be counted twice. np = how many people played (1 = against the computer).
+  function win(game, profileId, np, id) { keep({id, profile_id: profileId, game, score: 1, players: np, at: new Date().toISOString()}) }
+  function keep(s) {
     const local = get('mg-scores', []); local.push(s); put('mg-scores', local.slice(-600));
     outbox({t: 'score', s});
     flush();
   }
   let flushing = null;
   function flush() {
-    if (!online() || !navigator.onLine) return Promise.resolve();
+    if (TESTING || !online() || !navigator.onLine) return Promise.resolve();
     return flushing = flushing || (async () => {
       let o = get('mg-outbox', []);
       while (o.length) {
@@ -149,7 +155,25 @@
       return {id, name: p.name, avatar: p.avatar, score, text: game ? about(game, score) : String(score)};
     }).sort((a, b) => b.score - a.score).slice(0, n);
   }
+  // a board of games won: total, then how many of those were with friends
+  function winsBoard(rows, n) {
+    return rows.filter(r => byId(r.profile_id)).map(r => {
+      const p = byId(r.profile_id);
+      return {id: p.id, name: p.name, avatar: p.avatar, score: r.wins, text: r.wins + (r.wins === 1 ? ' win' : ' wins') + (r.friend_wins ? ` · ${r.friend_wins} with friends` : '')};
+    }).sort((a, b) => b.score - a.score).slice(0, n);
+  }
+  function localWins(game) {
+    const t = {};
+    for (const r of get('mg-scores', [])) if (r.game === game) { const x = t[r.profile_id] = t[r.profile_id] || {profile_id: r.profile_id, wins: 0, friend_wins: 0}; x.wins++; if (r.players > 1) x.friend_wins++ }
+    return Object.values(t);
+  }
   async function board(game, n = 10) {
+    if (game === 'widowmaker') {
+      if (online() && navigator.onLine) {
+        try { await refresh(); return {rows: winsBoard(await api('win_counts?select=profile_id,wins,friend_wins&game=eq.' + game), n), live: true} } catch (e) {}
+      }
+      return {rows: winsBoard(localWins(game), n), live: false};
+    }
     if (online() && navigator.onLine) {
       try {
         await refresh();
@@ -160,6 +184,6 @@
     return {rows: boardFrom(get('mg-scores', []), game, n), live: false};
   }
 
-  window.MG = {about, GAMES, AVATARS, online, profiles, refresh, create, players, setPlayer, label, submit, flush, board};
+  window.MG = {CONFIG, win, about, GAMES, AVATARS, online, profiles, refresh, create, players, setPlayer, label, submit, flush, board};
   flush();
 })();
