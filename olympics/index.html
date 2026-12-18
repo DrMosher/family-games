@@ -76,13 +76,12 @@ a.btn{text-decoration:none;display:inline-block}
 <script>
 'use strict';
 /* ---------- data ---------- */
-// The names here are generic on purpose: this page is public. Names typed on the
-// Change names screen are kept on this device only and never sent anywhere.
+// Starting names. Names typed on the Change names screen are kept on this device only.
 const PLAYERS=[
  {id:'p1',name:'Dad',color:'#59769a',skin:'#f3bd96',pic:'cap'},
  {id:'p2',name:'Mom',color:'#a75982',skin:'#f3bd96',pic:'long'},
- {id:'p3',name:'Kid 1',color:'#438ac1',skin:'#f3bd96',pic:'blue'},
- {id:'p4',name:'Kid 2',color:'#258c85',skin:'#f3bd96',pic:'teal'}
+ {id:'p3',name:'Rex',color:'#438ac1',skin:'#f3bd96',pic:'blue'},
+ {id:'p4',name:'Jack',color:'#258c85',skin:'#f3bd96',pic:'teal'}
 ];
 PLAYERS.forEach(p=>p.first=p.name);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -299,7 +298,7 @@ function jog(p){const DUR=30,BEAT=.545,T0=1.2;let t=0,dist=0,foot=0,streak=0,stu
    if(act&&t>T0-BEAT){const r=50+(1-fr)*70;c.strokeStyle='#16264a';c.lineWidth=6;c.globalAlpha=.8;c.beginPath();c.arc(px,py,r,0,7);c.stroke();c.globalAlpha=1}}
   if(flash>0){c.fillStyle=fcol;c.globalAlpha=Math.min(.3,flash);c.fillRect(0,0,W,H);c.globalAlpha=1}
   if(msg)TD(c,msg,W/2,H*.5,H*.07,'#16264a','center');
-  hud(c,p,'River Jog on the Mississippi trail',this.fmt(dist),Math.max(0,Math.ceil(DUR-t))+' sec');
+  hud(c,p,'Joanna Jog on the Mississippi trail',this.fmt(dist),Math.max(0,Math.ceil(DUR-t))+' sec');
   if(t<T0)T(c,'Tap the glowing foot on every beat, left then right',W/2,H*.12,24,'#16264a','center')}}}
 
 const EVENTS=[
@@ -307,7 +306,7 @@ const EVENTS=[
  {id:'dells',name:'Boat Balance',place:'Wisconsin Dells',col:'#c78f4e',how:'Stay upright on the bow of the boat for 30 seconds. Tilt the iPad, or hold the left or right side of the screen to lean.',make:dellsBalance},
  {id:'snack',name:'Snack Catch',place:'The Heeler backyard',col:'#6dbb5a',how:'Slide your finger left and right to catch falling pancakes (+1) and cupcakes (+3). Socks cost you 2. 30 seconds.',make:pancakes},
  {id:'kick',name:'Field Goal',place:'U.S. Bank Stadium and Lambeau Field',col:'#7a4fc0',how:'Five kicks. Tap to stop the marker in the green. Closer to the middle scores more, up to 100 a kick.',make:fieldGoal},
- {id:'jog',name:'River Jog',place:'Mississippi River trail',col:'#e08a3c',how:'Tap the glowing foot on every beat, left then right. Stay on the beat to speed up. Miss and you stumble. 30 seconds.',make:jog}
+ {id:'jog',name:'Joanna Jog',place:'Mississippi River trail',col:'#e08a3c',how:'Tap the glowing foot on every beat, left then right. Stay on the beat to speed up. Miss and you stumble. 30 seconds.',make:jog}
 ];
 
 /* ---------- flow ---------- */
