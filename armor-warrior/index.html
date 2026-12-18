@@ -40,13 +40,13 @@ button:active{transform:translateY(.08em)}
 <div class="ov" id="menu">
   <a class="allg" href="../">&larr; All games</a>
   <h1>Armor Warrior</h1>
-  <p>Junk is falling from space and you're in your underwear! Catch armor, and fuse two of the same metal into the next one up. Wear all four pieces of the level's metal and the boss meteor comes: smash it to reach the next level. Press DIG before the junk piles up past the red line, but digging costs armor.</p>
+  <p>Junk is falling from space and you're in your underwear! Catch armor, and fuse two of the same metal into the next one up. Wear all four pieces of the level's metal and the boss meteor comes: smash it to reach the next level. Tap a junk pile to dig it out before it passes the red line, but digging costs armor.</p>
   <p class="ladder"><b>Leather</b> → <b>Iron</b> → <b>Gold</b> → <b>Diamond</b> → <b>Netherite</b> → <b>Bedrock</b></p>
   <div class="row">
     <button id="b1">1 Player</button>
     <button id="b2" class="p2">2 Players</button>
   </div>
-  <p class="small">Slide a finger to move. Tap to swing. Tap DIG to clear the pile you're standing at. Wear all four pieces in one style (Block Knight, Northland, Champion, Robo) for a bonus.</p>
+  <p class="small">Slide a finger to move. Tap to swing. Tap a junk pile to dig it. Bosses grab any junk they touch and get stronger. Wear all four pieces in one style (Block Knight, Northland, Champion, Robo) for a bonus.</p>
 </div>
 
 <div class="ov" id="over" hidden>
@@ -92,7 +92,7 @@ const SLOTS = ['head', 'chest', 'arms', 'legs'];
 const SLOTN = {head: 'helmet', chest: 'chest plate', arms: 'gauntlets', legs: 'greaves'};
 const MAXH = 3, FORGE = 4;
 // six levels, one per metal: wear a full set of that metal, then smash the boss meteor
-const TOP = LADDER.length, BOSS_HP = [3, 4, 5, 6, 7, 8];
+const TOP = LADDER.length, BOSS_HP = 5, BOSS_GRAB = 5;   // junk a boss bumps into sticks to it: +1 hit each, at most BOSS_GRAB pieces per boss
 const lvName = l => l >= TOP ? 'Champion' : `Level ${l + 1}, ${MATS[LADDER[l]].n}`;
 // junk that lands piles up; a pile taller than LIMIT (in hero-size units) buries you
 const LIMIT = 3.4, WEIGHT = {rock: 1, glint: 1, comet: 2, sat: 3}, HT = {rock: .46, glint: .46, comet: .42, sat: .52};
@@ -177,7 +177,7 @@ function sfx(k) {
 /* ---------- game flow ---------- */
 function newPlayer(i, x) {
   return {i, x, tx: x, kd: 0, lv: 0, lt: 0, at: 0, boss: null, ban: null, won: false, hearts: MAXH, metal: 0, arm: {head: null, chest: null, arms: null, legs: null},
-    inv: 0, ouch: 0, sw: -1, swn: 0, cd: 0, down: false, spawn: .8 + i * .3, pk: 2.5 + i * .4, set: null, bt: 0, pow: 0, warn: 0};
+    inv: 0, ouch: 0, sw: -1, swn: 0, cd: 0, down: false, digAt: null, spawn: .8 + i * .3, pk: 2.5 + i * .4, set: null, bt: 0, pow: 0, warn: 0};
 }
 function start(n) {
   np = n;
@@ -249,16 +249,20 @@ const ptr = new Map();
 cv.addEventListener('pointerdown', e => {
   if (mode !== 'play') return;
   const i = np === 2 && e.clientX >= W / 2 ? 1 : 0;
-  const [bx, by, br] = digBtn(i);
-  if (Math.hypot(e.clientX - bx, e.clientY - by) < br * 1.15) { dig(players[i]); e.preventDefault(); return }
+  const p = players[i], c = tapCol(i, e.clientX, e.clientY);
   ptr.set(e.pointerId, i);
-  players[i].tx = e.clientX;
-  swing(players[i]);
+  p.digAt = c;
+  // a tap on a pile sends the hero over to dig it; anywhere else moves and swings
+  if (c != null) p.tx = colX(i, c);
+  else { p.tx = e.clientX; swing(p) }
   e.preventDefault();
 });
 cv.addEventListener('pointermove', e => {
   const i = ptr.get(e.pointerId);
-  if (i != null && players[i]) players[i].tx = e.clientX;
+  const p = players[i];
+  if (i == null || !p) return;
+  if (p.digAt != null && colOf(i, e.clientX) === p.digAt) return;
+  p.digAt = null; p.tx = e.clientX;
 });
 for (const t of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(t, e => ptr.delete(e.pointerId));
 
@@ -334,7 +338,11 @@ const colW = i => { const [a, b] = lane(i); return (b - a) / piles[i].length };
 const colOf = (i, x) => Math.max(0, Math.min(piles[i].length - 1, Math.floor((x - lane(i)[0]) / colW(i))));
 const colX = (i, c) => lane(i)[0] + (c + .5) * colW(i);
 const colH = col => col.reduce((h, it) => h + HT[it.type], 0);
-function digBtn(i) { const [a, b] = lane(i), r = U * .72; return [np === 2 && i === 0 ? a + U * 1.0 : b - U * 1.0, H - U * 1.0, r] }
+// the pile under a tap, or null (with some room above it, for small fingers)
+function tapCol(i, x, y) {
+  const c = colOf(i, x), h = colH(piles[i][c]);
+  return h && y > GY - (h + .3) * U ? c : null;
+}
 // the pile the hero is standing at (or the one right beside him)
 function digCol(p) {
   const pl = piles[p.i]; if (!pl) return -1;
@@ -345,10 +353,10 @@ function digCol(p) {
 }
 const digPower = p => p.metal + SLOTS.reduce((n, k) => n + worth(p.arm[k]), 0);
 // clearing junk costs metal first, then armor hits from the weakest piece up: better armor clears more
-function dig(p) {
+function dig(p, at) {
   if (!p || p.down || p.won || p.cd > 0) return;
-  const c = digCol(p);
-  if (c < 0) { pop(p, 'No junk here', '#cfd6ff'); sfx('nope'); p.cd = .25; return }
+  const c = at ?? digCol(p);
+  if (c < 0 || !piles[p.i][c]?.length) { pop(p, 'No junk here', '#cfd6ff'); sfx('nope'); p.cd = .25; return }
   const col = piles[p.i][c], it = col[col.length - 1], cost = WEIGHT[it.type];
   if (digPower(p) < cost) { pop(p, `Need ${cost} armor to dig!`, '#ffb3a7'); sfx('nope'); p.cd = .3; npc(p, 'rex', 'Catch armor or metal, then dig!'); return }
   let left = cost; const paid = [];
@@ -417,7 +425,7 @@ function spawnDebris(p) {
   else if ((L > 0 || e > 45) && r < .4) type = 'comet';
   else if ((L > 1 || e > 60) && r < .56) type = 'sat';
   const ru = {rock: .38 + Math.random() * .12, glint: .42, comet: .36, sat: .5}[type];
-  const sp = H * .2 * (.8 + L * .13 + Math.min(1, e / 120) * .5) * {rock: 1, glint: .95, comet: 1.45, sat: .8}[type];
+  const sp = H * .2 * ((L ? .8 + L * .13 : .68) + Math.min(1, e / 120) * (L ? .5 : .3)) * {rock: 1, glint: .95, comet: 1.45, sat: .8}[type];
   objs.push({kind: 'debris', type, p: p.i, ru,
     x: a + m + Math.random() * (b - a - 2 * m), y: -U, vy: sp * (.88 + Math.random() * .24),
     rot: Math.random() * 6, vr: (Math.random() - .5) * (type === 'sat' ? 1.6 : 3),
@@ -545,8 +553,8 @@ function shout(p) {
 function banner(p, txt, sub, t = 3) { p.ban = {txt, sub, t} }
 const clearSide = p => { objs = objs.filter(o => o.p !== p.i); piles[p.i] = piles[p.i].map(() => []) };
 function bossIn(p) {
-  const hp = BOSS_HP[p.lv];
-  p.boss = {x: p.x, y: -U * 1.4, vx: 0, vy: H * .12, r: 1, hp, max: hp, hitBy: -1, rot: 0, fl: 0,
+  const hp = BOSS_HP;
+  p.boss = {x: p.x, y: -U * 1.4, vx: 0, vy: H * .12, r: 1, hp, max: hp, hitBy: -1, rot: 0, fl: 0, got: 0, stuck: [],
     sh: Array.from({length: 13}, () => .86 + Math.random() * .18)};
   banner(p, `Full ${MATS[LADDER[p.lv]].n} set!`, 'Boss meteor! Hit it back up!');
   npc(p, 'jack', 'Swing when it gets close!', 3.2);
@@ -560,9 +568,18 @@ function bossStep(p, dt) {
   b.x += b.vx * dt; b.y += b.vy * dt; b.rot += (b.vx / r) * dt;
   if (b.x < lo + r) { b.x = lo + r; b.vx = Math.abs(b.vx) }
   if (b.x > hi - r) { b.x = hi - r; b.vx = -Math.abs(b.vx) }
+  for (const o of objs) {
+    if (b.got >= BOSS_GRAB) break;
+    if (o.dead || o.kind !== 'debris' || o.p !== p.i || o.y < 0 || Math.hypot(o.x - b.x, o.y - b.y) > r + o.ru * U * .8) continue;
+    o.dead = true; b.got++; b.hp++; b.max = Math.max(b.max, b.hp); b.r = Math.min(1.4, b.r + .07);
+    b.stuck.push({type: o.type, sh: o.sh, rot: o.rot, a: Math.atan2(o.y - b.y, o.x - b.x) - b.rot});
+    burst(o.x, o.y, '#ff9a4a', 10, 1); pop(p, 'Boss got stronger!', '#ffb3a7'); sfx('thud');
+    if (b.stuck.length === 1) npc(p, 'rex', 'It grabs junk! Smash rocks first!');
+  }
   const ph = p.sw / SWING, reach = (p.set === 'block' ? 1.8 : 1.2) * U;
   if (p.sw >= 0 && b.hitBy !== p.swn && ph > .1 && ph < .8 && Math.hypot(b.x - p.x, b.y - (GY - 2.55 * U)) < reach + r * .8) {
     b.hitBy = p.swn; b.hp -= p.pow > 0 ? 2 : 1; b.fl = .2;
+    if (b.stuck.pop()) b.r = Math.max(1, b.r - .07);
     b.vy = -H * .5; b.vx = (Math.random() - .5) * Math.min(hi - lo, U * 10) * .7;
     burst(b.x, b.y + r * .6, MATS[LADDER[p.lv]].l, 20, 1); sfx('smash'); sfx('clang');
     if (b.hp <= 0) bossOut(p);
@@ -595,9 +612,11 @@ function bossOut(p) {
 function drawBoss(p, t) {
   const b = p.boss; if (!b) return;
   const M = MATS[LADDER[p.lv]], k = b.hp / b.max;
-  g.save(); g.translate(b.x, b.y); g.scale(U, U);
+  g.save(); g.translate(b.x, b.y); g.scale(U * b.r, U * b.r);
   glow(0, 0, 2, 'rgba(255,120,50,.5)');
   g.save(); g.rotate(b.rot);
+  // junk it has picked up, half buried around the edge
+  for (const it of b.stuck) { g.save(); g.rotate(it.a); g.translate(.98, 0); g.scale(1.25, 1.25); pileItem(it); g.restore() }
   draw(pPoly(b.sh.map((f, i) => { const a = i / b.sh.length * PI * 2; return [Math.cos(a) * f, Math.sin(a) * f] })), b.fl > 0 ? '#ffffff' : M.c, .08);
   g.fillStyle = M.d;
   for (const [x, y, r] of [[-.55, -.5, .16], [.6, .45, .13], [-.35, .68, .11], [.5, -.62, .1]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill() }
@@ -638,11 +657,15 @@ function update(dt) {
     p.x = Math.min(b - m, Math.max(a + m, p.x));
     p.lt += dt;
     if (p.ban && (p.ban.t -= dt) <= 0) p.ban = null;
+    if (p.digAt != null) {
+      if (p.kd || !piles[p.i][p.digAt]?.length) p.digAt = null;
+      else if (p.cd <= 0 && Math.abs(colX(p.i, p.digAt) - p.x) < U * .9) { dig(p, p.digAt); p.digAt = null }
+    }
     if (p.boss) bossStep(p, dt);
     else if (goalCount(p) === 4) bossIn(p);
     if (p.down || p.won) continue;
-    if ((p.spawn -= dt) <= 0) { spawnDebris(p); p.spawn = Math.max(.45, 1.6 - p.lv * .18 - p.lt * .005) * (p.boss ? 1.8 : 1) * (.75 + Math.random() * .5) }
-    if ((p.pk -= dt) <= 0) { spawnPickup(p); p.pk = 3.5 + Math.random() * 2.5 }
+    if ((p.spawn -= dt) <= 0) { spawnDebris(p); p.spawn = Math.max(.45, (p.lv ? 1.6 - p.lv * .18 : 2) - p.lt * .005) * (p.boss ? 1.8 : 1) * (.75 + Math.random() * .5) }
+    if ((p.pk -= dt) <= 0) { spawnPickup(p); p.pk = (p.lv ? 3.5 : 2.8) + Math.random() * 2.5 }
   }
   objs = objs.filter(o => {
     if (o.dead) return false;
@@ -1309,18 +1332,22 @@ function drawPiles(t) {
     });
   });
 }
-function digButton(p, t) {
-  const [x, y, r] = digBtn(p.i), c = p.down ? -1 : digCol(p);
-  const cost = c < 0 ? 0 : WEIGHT[piles[p.i][c].at(-1).type], ok = c >= 0 && digPower(p) >= cost;
-  g.save();
-  g.globalAlpha = ok ? 1 : .5;
-  if (ok) glow(x, y, r * 1.6, `rgba(140,255,160,${.3 + .15 * Math.sin(t * 6)})`);
-  g.fillStyle = ok ? '#4ccf6a' : '#5a5f78'; g.strokeStyle = INK; g.lineWidth = U * .06;
-  g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke();
-  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = `700 ${Math.round(U * .42)}px Fredoka, system-ui, sans-serif`; g.fillText('DIG', x, y - (cost ? U * .12 : 0));
-  if (cost) { g.font = `700 ${Math.round(U * .24)}px Fredoka, system-ui, sans-serif`; g.fillText(`costs ${cost}`, x, y + U * .24) }
-  g.restore();
+// what each pile costs to dig: shown on the one beside the hero and on any getting tall
+function digTags(p, t) {
+  if (p.down || p.won) return;
+  const near = digCol(p);
+  piles[p.i].forEach((col, c) => {
+    const h = colH(col);
+    if (!h || (c !== near && h < LIMIT * .5)) return;
+    const cost = WEIGHT[col.at(-1).type], ok = digPower(p) >= cost, x = colX(p.i, c), y = GY - h * U - U * .32;
+    g.save(); g.globalAlpha = ok ? .85 + .15 * Math.sin(t * 6) : .6;
+    g.font = `700 ${Math.round(U * .27)}px Fredoka, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const txt = `Tap: ${cost}`, w = g.measureText(txt).width + U * .3;
+    g.fillStyle = ok ? '#4ccf6a' : '#5a5f78'; g.strokeStyle = INK; g.lineWidth = U * .05;
+    const q = pRR(x - w / 2, y - U * .2, w, U * .4, U * .2); g.fill(q); g.stroke(q);
+    g.fillStyle = ok ? '#06260f' : '#fff'; g.fillText(txt, x, y + U * .02);
+    g.restore();
+  });
 }
 
 /* ---------- heads-up display ---------- */
@@ -1391,7 +1418,7 @@ function hud() {
     const dpl = `Dig power ${digPower(p)}`;
     g.lineWidth = U * .08; g.strokeStyle = 'rgba(10,6,30,.85)'; g.strokeText(dpl, mx - U * .25, my + U * (fav ? .9 : .48));
     g.fillStyle = '#9dffb0'; g.fillText(dpl, mx - U * .25, my + U * (fav ? .9 : .48));
-    digButton(p, T);
+    if (mode === 'play') digTags(p, T);
     if (p.down && mode === 'play') {
       g.font = `700 ${Math.round(U * .7)}px Fredoka, system-ui, sans-serif`; g.textAlign = 'center';
       g.fillStyle = 'rgba(255,255,255,.8)'; g.fillText('Knocked out', (a + b) / 2, H * .42);
