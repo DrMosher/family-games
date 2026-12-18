@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Armor Warrior</title>
-<meta name="claude:search" content="Armor Warrior is a cartoon arcade survival game for one or two players. A hero in his underwear, armed with a shovel, dodges rocks, comets and satellites falling through a laser-lit space full of floating cats. He catches helmets, chest plates, gauntlets and greaves in leather, iron, gold, diamond, netherite and bedrock; two of the same material fuse into the next one up. Six levels, one per metal: complete the set, then smash the boss meteor. Four armor styles, Block Knight, Northland, Champion and Robo, each give a bonus for a full set. Touch, keyboard or controller; two players split the screen.">
+<meta name="claude:search" content="Armor Warrior is a cartoon arcade survival game for one or two players. A hero in his underwear, armed with a shovel, dodges rocks, comets, satellites and black goo falling through a laser-lit space full of floating cats. Six levels, each with its own armor: football pads, hockey pads, leather, iron, diamond, netherite. Catch the helmet, chest, gauntlets, leggings and boots, then smash the boss meteor. Every hit knocks a piece off, and every level starts over in your underwear. Touch, keyboard or controller; two players split the screen.">
 <link href="../fonts/fonts.css" rel="stylesheet">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../icons/icon-180.png">
@@ -29,7 +29,7 @@ button:active{transform:translateY(.08em)}
 .res{font-size:clamp(24px,5.6vh,56px);font-weight:700;white-space:pre-line}
 .small{font-size:clamp(14px,2.3vh,21px);opacity:.88}
 .ladder{font-weight:700;font-size:clamp(15px,2.5vh,23px)}
-.ladder b:nth-child(1){color:#c08955}.ladder b:nth-child(2){color:#dfe6ef}.ladder b:nth-child(3){color:#f2c230}.ladder b:nth-child(4){color:#7ff0ec}.ladder b:nth-child(5){color:#b394e6}.ladder b:nth-child(6){color:#a8a8a8}
+.ladder b:nth-child(1){color:#e8b923}.ladder b:nth-child(2){color:#8fb6ff}.ladder b:nth-child(3){color:#c08955}.ladder b:nth-child(4){color:#dfe6ef}.ladder b:nth-child(5){color:#7ff0ec}.ladder b:nth-child(6){color:#b394e6}
 @media (prefers-reduced-motion:reduce){button:active{transform:none}}
 .allg{position:fixed;top:max(2vh,env(safe-area-inset-top));left:max(2vw,env(safe-area-inset-left));font:700 clamp(16px,2.8vh,26px) Fredoka,system-ui,sans-serif;color:#fff;text-decoration:none;background:rgba(255,255,255,.14);border-radius:999px;padding:.35em .9em;min-height:44px;display:inline-flex;align-items:center}
 </style>
@@ -40,13 +40,13 @@ button:active{transform:translateY(.08em)}
 <div class="ov" id="menu">
   <a class="allg" href="../">&larr; All games</a>
   <h1>Armor Warrior</h1>
-  <p>Junk is falling from space and you're in your underwear! Catch armor, and fuse two of the same metal into the next one up. Wear all four pieces of the level's metal and the boss meteor comes: smash it to reach the next level. Tap a junk pile to dig it out before it passes the red line, but digging costs armor.</p>
-  <p class="ladder"><b>Leather</b> → <b>Iron</b> → <b>Gold</b> → <b>Diamond</b> → <b>Netherite</b> → <b>Bedrock</b></p>
+  <p>Junk is falling from space and you're in your underwear! Catch all five pieces of the level's armor: helmet, chest, gauntlets, leggings and boots. One hit knocks a piece off. Wear the full set and the boss meteor comes: smash it to reach the next level, back in your underwear, with faster junk.</p>
+  <p class="ladder"><b>Football pads</b> → <b>Hockey pads</b> → <b>Leather</b> → <b>Iron</b> → <b>Diamond</b> → <b>Netherite</b></p>
   <div class="row">
     <button id="b1">1 Player</button>
     <button id="b2" class="p2">2 Players</button>
   </div>
-  <p class="small">Slide a finger to move. Tap to swing. Tap a junk pile to dig it. Bosses grab any junk they touch and get stronger. Black goo slows you down. Wear all four pieces in one style (Block Knight, Northland, Champion, Robo) for a bonus.</p>
+  <p class="small">Slide a finger to move. Tap to swing. Tap a junk pile to dig it before it passes the red line; digging costs metal or armor. Four metal forges a missing piece. Bosses grab any junk they touch and get stronger. Black goo slows you down.</p>
 </div>
 
 <div class="ov" id="over" hidden>
@@ -72,39 +72,37 @@ const COLORS = [
   {name: 'Ember', main: '#ff7a33', dark: '#8a2c0a'},
   {name: 'Frost', main: '#58c8ff', dark: '#14507a'}
 ];
-// materials: t = hits a piece can take before it is knocked down to the metal below
+// one armor type per level. n = short name, f = full name; s = the look, which also sets the full-set bonus
 const MATS = {
-  leather:   {k: 'leather',   t: 1,  n: 'Leather',   c: '#8a5a33', d: '#4f2e15', l: '#c08955'},
-  iron:      {k: 'iron',      t: 2,  n: 'Iron',      c: '#c3ccd8', d: '#66728a', l: '#f6f9fc'},
-  gold:      {k: 'gold',      t: 2,  n: 'Gold',      c: '#f2c230', d: '#9a6a0a', l: '#fff4b0'},
-  diamond:   {k: 'diamond',   t: 3,  n: 'Diamond',   c: '#5fe3e0', d: '#1a8794', l: '#e4ffff'},
-  netherite: {k: 'netherite', t: 3,  n: 'Netherite', c: '#4a4452', d: '#1d1a22', l: '#a47ee0'},
-  bedrock:   {k: 'bedrock',   t: 4,  n: 'Bedrock',   c: '#4c4c4c', d: '#161616', l: '#9a9a9a'},
-  football:  {k: 'football',  t: 3,  n: 'Football',  c: '#6b1d2f', d: '#3a0c18', l: '#e8b923'},
-  hockey:    {k: 'hockey',    t: 3,  n: 'Hockey',    c: '#1f4e9c', d: '#0f2a57', l: '#f2f4f8'}
+  football:  {k: 'football',  n: 'Football',  f: 'Football pads', s: 'pads',  c: '#6b1d2f', d: '#3a0c18', l: '#e8b923'},
+  hockey:    {k: 'hockey',    n: 'Hockey',    f: 'Hockey pads',   s: 'pads',  c: '#1f4e9c', d: '#0f2a57', l: '#f2f4f8'},
+  leather:   {k: 'leather',   n: 'Leather',   f: 'Leather',       s: 'champ', c: '#8a5a33', d: '#4f2e15', l: '#c08955'},
+  iron:      {k: 'iron',      n: 'Iron',      f: 'Iron',          s: 'north', c: '#c3ccd8', d: '#66728a', l: '#f6f9fc'},
+  diamond:   {k: 'diamond',   n: 'Diamond',   f: 'Diamond',       s: 'block', c: '#5fe3e0', d: '#1a8794', l: '#e4ffff'},
+  netherite: {k: 'netherite', n: 'Netherite', f: 'Netherite',     s: 'robo',  c: '#4a4452', d: '#1d1a22', l: '#a47ee0'}
 };
-// two of one material fuse into the next; bedrock never falls, it can only be fused
-const LADDER = ['leather', 'iron', 'gold', 'diamond', 'netherite', 'bedrock'];
-const STYLES = ['block', 'north', 'champ', 'robo'];
-const STYN = {block: 'Block Knight', north: 'Northland', champ: 'Champion', robo: 'Robo'};
+// six levels: wear all five pieces of the level's armor, then smash the boss meteor.
+// Every level starts over in your underwear. Keep the order in step with ARMOR in profiles.js
+const LADDER = ['football', 'hockey', 'leather', 'iron', 'diamond', 'netherite'];
 const BONUS = {block: 'Long reach', north: 'Power shout', champ: 'Power-up', robo: 'Dash speed'};
-const SLOTS = ['head', 'chest', 'arms', 'legs'];
-const SLOTN = {head: 'helmet', chest: 'chest plate', arms: 'gauntlets', legs: 'greaves'};
+const SLOTS = ['head', 'chest', 'arms', 'legs', 'feet'];
+const SLOTN = {head: 'helmet', chest: 'chest', arms: 'gauntlets', legs: 'leggings', feet: 'boots'};
 const MAXH = 3, FORGE = 4;
-// six levels, one per metal: wear a full set of that metal, then smash the boss meteor
+const HARDER = 1.1;   // each level, junk falls this much faster and this much more often
 const TOP = LADDER.length, BOSS_HP = 5, BOSS_GRAB = 5;   // junk a boss bumps into sticks to it: +1 hit each, at most BOSS_GRAB pieces per boss
-const lvName = l => l >= TOP ? 'Champion' : `Level ${l + 1}, ${MATS[LADDER[l]].n}`;
+const matOf = p => MATS[LADDER[p.lv]];
+const bare = () => ({head: null, chest: null, arms: null, legs: null, feet: null});
+const lvName = l => l >= TOP ? 'Champion' : `Level ${l + 1}, ${MATS[LADDER[l]].f}`;
 // junk that lands piles up; a pile taller than LIMIT (in hero-size units) buries you
 const LIMIT = 3.4, WEIGHT = {rock: 1, glint: 1, comet: 2, sat: 3}, HT = {rock: .46, glint: .46, comet: .42, sat: .52};
-
 // black goo: one junk drop in ten brings a blob too. It splats into a puddle three heroes wide
-const GOO = {chance: .1, half: 1.65, stay: 4, slow: 3, speed: 3};   // half-width and speed in hero-size units, times in seconds
+const GOO = {chance: .1, half: 1.65, stay: 10, slow: 3, speed: 3};   // half-width and speed in hero-size units, times in seconds
 
 let DPR = 1, W = 0, H = 0, U = 0, GY = 0, bg = null, beams = [], twinkles = [], kittens = [];
 let piles = [], mode = 'menu', np = 1, players = [], objs = [], parts = [], pops = [], rings = [], npcs = [], puddles = [];
 let elapsed = 0, T = 0, endT = 0, last = performance.now();
 let best = 0;
-try { best = +localStorage.getItem('armor-warrior-best2') || 0 } catch (e) {}
+try { best = +localStorage.getItem('armor-warrior-best3') || 0 } catch (e) {}
 
 // keep the best score through a page update
 const hot = window.claude?.hot;
@@ -180,7 +178,7 @@ function sfx(k) {
 
 /* ---------- game flow ---------- */
 function newPlayer(i, x) {
-  return {i, x, tx: x, kd: 0, lv: 0, lt: 0, at: 0, boss: null, ban: null, won: false, hearts: MAXH, metal: 0, arm: {head: null, chest: null, arms: null, legs: null},
+  return {i, x, tx: x, kd: 0, lv: 0, lt: 0, at: 0, boss: null, ban: null, won: false, hearts: MAXH, metal: 0, arm: bare(),
     inv: 0, ouch: 0, sw: -1, swn: 0, cd: 0, down: false, digAt: null, spawn: .8 + i * .3, pk: 2.5 + i * .4, set: null, bt: 0, pow: 0, warn: 0, slow: 0, gooed: false};
 }
 function start(n) {
@@ -196,12 +194,9 @@ function start(n) {
   ptr.clear();
   $('menu').hidden = $('over').hidden = true;
   audio(); sfx('go');
-  // a good best level earns a small head start: up to three leather pieces
-  const head = Math.min(3, Math.max(0, levelOf(best) - 1));
   players.forEach(p => {
-    SLOTS.slice(0, head).forEach(s => equip(p, s, 'leather', STYLES[Math.floor(Math.random() * 4)]));
-    banner(p, 'Level 1: Leather', 'Wear all 4 pieces, then smash the boss!');
-    npc(p, 'rex', head ? `Head start: ${head} leather piece${head > 1 ? 's' : ''}!` : 'Catch two the same, I fuse them!', 3.4);
+    banner(p, 'Level 1: Football pads', 'Catch all 5 pieces, then smash the boss!');
+    npc(p, 'rex', 'One hit knocks a piece off!', 3.4);
   });
 }
 // one number the leaderboard can sort: level first, then time.
@@ -217,7 +212,7 @@ function end() {
   if (window.MG) players.forEach(p => MG.submit('armor-warrior', p.i, scoreOf(p), np));
   let title, res, sub = '';
   const top = Math.max(...players.map(scoreOf)), rec = top > best;
-  if (rec) { best = top; try { localStorage.setItem('armor-warrior-best2', best) } catch (e) {} }
+  if (rec) { best = top; try { localStorage.setItem('armor-warrior-best3', best) } catch (e) {} }
   if (np === 1) {
     const p = players[0];
     title = p.won ? 'You beat the game!' : rec ? 'New record!' : 'Knocked out!';
@@ -228,7 +223,7 @@ function end() {
     res = players.map((p, i) => `${COLORS[i].name}: ${resultOf(p)}`).join('\n');
   }
   const bl = levelOf(best) - 1;
-  sub = `Best on this device: ${lvName(bl)}` + (bl > 0 ? `. Next run starts with ${Math.min(3, bl)} leather piece${bl > 1 ? 's' : ''}.` : '');
+  sub = `Best on this device: ${lvName(levelOf(best) - 1)}`;
   $('otitle').textContent = title;
   $('ores').textContent = res;
   $('obest').textContent = sub;
@@ -324,19 +319,10 @@ function swing(p) {
   if (!p || p.down || p.won || p.cd > 0) return;
   p.sw = 0; p.swn++; p.cd = .38; sfx('swing');
 }
-// rank of a piece: bare 0, sports pads a half, then the ladder
-const tierOf = pc => pc ? LADDER.indexOf(pc.m) + 1 || .5 : 0;
-// every hit left in a piece, counting the metals it would be knocked down through
-const worth = pc => pc ? pc.hp + LADDER.slice(0, Math.max(0, LADDER.indexOf(pc.m))).reduce((n, m) => n + MATS[m].t, 0) : 0;
-const goalCount = p => SLOTS.filter(s => tierOf(p.arm[s]) >= p.lv + 1).length;
-// take one hit off a piece; at zero it drops to the metal below (leather and pads break)
-function chip(p, s) {
-  const pc = p.arm[s];
-  if (--pc.hp > 0) return '';
-  const lo = LADDER[LADDER.indexOf(pc.m) - 1];
-  p.arm[s] = lo ? {m: lo, s: pc.s, hp: MATS[lo].t} : null;
-  return lo ? 'down' : 'broke';
-}
+const worn = p => SLOTS.filter(s => p.arm[s]);
+const any = a => a[Math.floor(Math.random() * a.length)];
+// one hit takes one whole piece off; returns which
+function lose(p) { const s = any(worn(p)); p.arm[s] = null; return s }
 const ncol = i => { const [a, b] = lane(i); return Math.max(4, Math.floor((b - a) / (U * 1.15))) };
 const colW = i => { const [a, b] = lane(i); return (b - a) / piles[i].length };
 const colOf = (i, x) => Math.max(0, Math.min(piles[i].length - 1, Math.floor((x - lane(i)[0]) / colW(i))));
@@ -355,8 +341,8 @@ function digCol(p) {
   const n = [c - 1, c + 1].filter(k => pl[k]?.length && Math.abs(colX(p.i, k) - p.x) < U * 1.1).sort((x, y) => Math.abs(colX(p.i, x) - p.x) - Math.abs(colX(p.i, y) - p.x));
   return n.length ? n[0] : -1;
 }
-const digPower = p => p.metal + SLOTS.reduce((n, k) => n + worth(p.arm[k]), 0);
-// clearing junk costs metal first, then armor hits from the weakest piece up: better armor clears more
+const digPower = p => p.metal + worn(p).length;
+// clearing junk costs metal first, then pieces of armor
 function dig(p, at) {
   if (!p || p.down || p.won || p.cd > 0) return;
   const c = at ?? digCol(p);
@@ -366,7 +352,7 @@ function dig(p, at) {
   let left = cost; const paid = [];
   const m = Math.min(p.metal, left); if (m) { p.metal -= m; left -= m; paid.push(`${m} metal`) }
   if (left) paid.push(`${left} armor`);
-  while (left-- > 0) chip(p, [...SLOTS].filter(k => p.arm[k]).sort((x, y) => tierOf(p.arm[x]) - tierOf(p.arm[y]))[0]);
+  while (left-- > 0) lose(p);
   col.pop();
   const y = GY - colH(col) * U;
   burst(colX(p.i, c), y - U * .2, it.type === 'comet' ? '#ff9a4a' : it.type === 'sat' ? '#d4a83a' : '#9a8f8a', 16, 2);
@@ -392,34 +378,12 @@ function pop(p, txt, c = '#fff') { pops.push({x: p.x, y: GY - 3 * U, txt, c, t: 
 // Rex and Jack pop in at the top of a player's side with a short line
 function npc(p, who, txt, dur = 2.8) { npcs[p.i] = {who, txt, t: 0, dur} }
 
-function favStyle(p) {
-  const n = {};
-  for (const s of SLOTS) { const st = p.arm[s]?.s; if (st && st !== 'pads') n[st] = (n[st] || 0) + 1 }
-  let bestS = null;
-  for (const st in n) if (!bestS || n[st] > n[bestS]) bestS = st;
-  return bestS;
-}
-function styleCount(p, st) { return SLOTS.filter(s => p.arm[s]?.s === st).length }
+// all five pieces on: the set's bonus switches on (pads have none)
 function checkSet(p) {
-  const ss = SLOTS.map(s => p.arm[s]?.s);
-  const st = ss[0] && ss[0] !== 'pads' && ss.every(x => x === ss[0]) ? ss[0] : null;
-  if (st === p.set) return;
-  p.set = st; p.pow = 0; p.bt = st === 'north' ? 3 : st === 'champ' ? 4 : 0;
-  if (st) {
-    npc(p, 'jack', `Full ${STYN[st]} set! ${BONUS[st]}!`, 3.2);
-    pop(p, `${BONUS[st]}!`, '#ffd84a');
-    sfx('set');
-  }
-}
-
-// drops come mostly one metal below the level's, so the set has to be fused;
-// a few are lower still (repairs) and a few are the real thing (never bedrock)
-function pickMat(p) {
-  if (!p.lv) return 'leather';
-  const r = Math.random();
-  if (r < .1 && p.lv < TOP - 1) return LADDER[p.lv];
-  if (r < .25 && p.lv > 1) return LADDER[p.lv - 2];
-  return LADDER[p.lv - 1];
+  const M = matOf(p), full = worn(p).length === SLOTS.length ? M.s : null;
+  if (full === p.set) return;
+  p.set = full; p.pow = 0; p.bt = full === 'north' ? 3 : full === 'champ' ? 4 : 0;
+  if (full && BONUS[full]) { pop(p, `${BONUS[full]}!`, '#ffd84a'); sfx('set') }
 }
 
 function spawnDebris(p) {
@@ -429,7 +393,7 @@ function spawnDebris(p) {
   else if ((L > 0 || e > 45) && r < .4) type = 'comet';
   else if ((L > 1 || e > 60) && r < .56) type = 'sat';
   const ru = {rock: .38 + Math.random() * .12, glint: .42, comet: .36, sat: .5}[type];
-  const sp = H * .2 * ((L ? .8 + L * .13 : .68) + Math.min(1, e / 120) * (L ? .5 : .3)) * {rock: 1, glint: .95, comet: 1.45, sat: .8}[type];
+  const sp = H * .2 * (.72 + Math.min(1, e / 120) * .3) * HARDER ** L * {rock: 1, glint: .95, comet: 1.45, sat: .8}[type];
   objs.push({kind: 'debris', type, p: p.i, ru,
     x: a + m + Math.random() * (b - a - 2 * m), y: -U, vy: sp * (.88 + Math.random() * .24),
     rot: Math.random() * 6, vr: (Math.random() - .5) * (type === 'sat' ? 1.6 : 3),
@@ -442,33 +406,28 @@ function spawnGoo(p) {
 }
 function splat(o) {
   const [a, b] = lane(o.p), h = GOO.half * U;
-  puddles.push({p: o.p, x: Math.min(b - h, Math.max(a + h, o.x)), t: 0, hit: false});
+  puddles.push({p: o.p, x: Math.min(b - h, Math.max(a + h, o.x)), t: 0, on: false});
   burst(o.x, Math.min(o.y, GY - U * .2), '#3b2357', 18, 2); sfx('goo');
 }
-// each puddle slows the hero once, for GOO.slow seconds from the moment he touches it
+// stepping into a puddle slows the hero for GOO.slow seconds; stepping out and back in does it again
 function gooStep(dt) {
   puddles = puddles.filter(q => (q.t += dt) < GOO.stay);
   for (const q of puddles) {
-    const p = players[q.p];
-    if (q.hit || !p || p.down || p.won || Math.abs(p.x - q.x) > (GOO.half + .25) * U) continue;
-    q.hit = true; p.slow = GOO.slow;
-    pop(p, 'Stuck in goo!', '#c9a2ff');
+    const p = players[q.p]; if (!p || p.down || p.won) continue;
+    const on = Math.abs(p.x - q.x) < (GOO.half + .25) * U;
+    if (on && !q.on) { p.slow = GOO.slow; pop(p, 'Stuck in goo!', '#c9a2ff') }
+    q.on = on;
   }
 }
 function spawnPickup(p) {
   const [a, b] = lane(p.i), m = U, r = Math.random();
   const o = {kind: 'pick', p: p.i, ru: .6, x: a + m + Math.random() * (b - a - 2 * m), y: -U, vy: H * .15, ph: Math.random() * 6};
   if (r < .12 && p.hearts < MAXH) o.type = 'heart';
-  else if (r < .18 && p.lv > 0) { o.type = 'crate'; o.m = Math.random() < .5 ? 'football' : 'hockey' }
   else {
-    o.type = 'armor';
-    // lean toward the pieces still missing from this level's set
-    const need = SLOTS.filter(s => tierOf(p.arm[s]) < p.lv + 1), from = need.length && Math.random() < .6 ? need : SLOTS;
-    o.slot = from[Math.floor(Math.random() * from.length)];
-    o.m = pickMat(p);
-    const fav = favStyle(p);
-    o.s = fav && Math.random() < .55 ? fav : STYLES[Math.floor(Math.random() * 4)];
-    if (p.lv && o.m === LADDER[p.lv]) npc(p, 'jack', `${MATS[o.m].n} coming! Catch it!`);
+    o.type = 'armor'; o.m = LADDER[p.lv]; o.s = MATS[o.m].s;
+    // lean toward the pieces still missing
+    const need = SLOTS.filter(s => !p.arm[s]);
+    o.slot = any(need.length && Math.random() < .7 ? need : SLOTS);
   }
   o.x0 = o.x;
   objs.push(o);
@@ -484,18 +443,11 @@ function burst(x, y, c, n, up = 2) {
 function hurt(p, o) {
   burst(o.x, o.y, o.type === 'comet' ? '#ffb347' : '#9a8f8a', 12);
   if (p.inv > 0 || p.pow > 0) return;
-  const worn = SLOTS.filter(s => p.arm[s]);
-  if (worn.length) {
-    // from Diamond up, junk hits harder: a second piece takes a hit too
-    if (p.lv > 2 && worn.length > 1) chip(p, worn.splice(Math.floor(Math.random() * worn.length), 1)[0]);
-    const s = worn[Math.floor(Math.random() * worn.length)], pc = p.arm[s], M = MATS[pc.m];
-    const was = chip(p, s);
-    burst(p.x, GY - 1.5 * U, M.l, 14);
+  if (worn(p).length) {
+    const s = lose(p), M = matOf(p);
+    burst(p.x, GY - 1.5 * U, M.l, 18);
     p.inv = 1.1; p.ouch = .3;
-    if (was) {
-      pop(p, was === 'down' ? `${SLOTN[s]} knocked down to ${MATS[p.arm[s].m].n}!` : `${M.n} ${SLOTN[s]} broke!`, '#ffb3a7'); sfx('break'); checkSet(p);
-    }
-    else sfx('clang');
+    pop(p, `Lost your ${SLOTN[s]}!`, '#ffb3a7'); sfx('break'); checkSet(p);
   } else {
     p.hearts--; p.inv = 1.8; p.ouch = .8;
     sfx('hurt');
@@ -504,62 +456,32 @@ function hurt(p, o) {
   }
 }
 
-function equip(p, slot, m, s) { p.arm[slot] = {m, s, hp: MATS[m].t} }
-
-// two of the same material fuse into the next one up
-function fuse(p, slot) {
-  const pc = p.arm[slot], nx = LADDER[LADDER.indexOf(pc.m) + 1];
-  if (!nx) { pc.hp = MATS[pc.m].t; pop(p, 'Bedrock!', '#ffd84a'); sfx('gear'); return }
-  const old = MATS[pc.m].n;
-  equip(p, slot, nx, pc.s);
-  burst(p.x, GY - 1.6 * U, MATS[nx].l, 22, 2.5);
-  pop(p, `${MATS[nx].n} ${SLOTN[slot]}!`, MATS[nx].l);
-  npc(p, 'rex', `${old} + ${old} = ${MATS[nx].n}!`);
-  sfx('fuse');
-}
+function equip(p, slot) { const m = LADDER[p.lv]; p.arm[slot] = {m, s: MATS[m].s} }
 
 function collect(p, o) {
   burst(o.x, o.y, '#ffe9a8', 14);
   if (o.type === 'heart') { p.hearts = Math.min(MAXH, p.hearts + 1); pop(p, '+1 heart', '#ff8fa3'); sfx('heart'); return }
-  if (o.type === 'crate') {
-    // pads cover bare spots and fix up what you already wear
-    for (const s of SLOTS) p.arm[s] ? p.arm[s].hp = MATS[p.arm[s].m].t : equip(p, s, o.m, 'pads');
-    pop(p, `${MATS[o.m].n} pads!`, MATS[o.m].l); sfx('gear'); checkSet(p); return;
-  }
-  const cur = p.arm[o.slot], M = MATS[o.m];
-  if (tierOf({m: o.m}) > tierOf(cur)) { equip(p, o.slot, o.m, o.s); pop(p, `${M.n} ${SLOTN[o.slot]}!`, M.l); sfx('gear') }
-  else if (cur.m === o.m) fuse(p, o.slot);
-  else {
-    const other = SLOTS.find(s => p.arm[s]?.m === o.m);
-    if (other) fuse(p, other);
-    else if (cur.hp < MATS[cur.m].t) { cur.hp = MATS[cur.m].t; pop(p, 'Fixed it!', '#c8f7c5'); sfx('gear') }
-    else { p.metal = Math.min(FORGE - 1, p.metal + 1); pop(p, '+1 metal', '#f0c75a'); sfx('metal') }
-  }
+  if (p.arm[o.slot]) { addMetal(p); return }   // already wearing one: melt it down
+  equip(p, o.slot); pop(p, `${MATS[o.m].n} ${SLOTN[o.slot]}!`, MATS[o.m].l); sfx('gear');
   checkSet(p);
 }
 
-// four metal from sparkly rocks forges the weakest piece one step up
-function forge(p) {
-  const s = [...SLOTS].sort((a, b) => tierOf(p.arm[a]) - tierOf(p.arm[b]))[0], cur = p.arm[s];
-  const nx = LADDER.find(m => tierOf({m}) > tierOf(cur));
-  if (!nx) { p.hearts = Math.min(MAXH, p.hearts + 1); pop(p, '+1 heart', '#ff8fa3') }
-  else {
-    const st = cur && cur.s !== 'pads' ? cur.s : favStyle(p) || STYLES[Math.floor(Math.random() * 4)];
-    equip(p, s, nx, st);
-    pop(p, `Forged ${MATS[nx].n} ${SLOTN[s]}!`, '#f0b43c');
-    npc(p, 'rex', `Forged you ${MATS[nx].n}!`);
-    checkSet(p);
-  }
-  sfx('forge');
+// four metal forges a missing piece; with a full set it heals a heart instead
+function addMetal(p) {
+  if (++p.metal < FORGE) { pop(p, '+1 metal', '#f0c75a'); sfx('metal'); return }
+  p.metal = 0; sfx('forge');
+  const need = SLOTS.filter(s => !p.arm[s]);
+  if (!need.length) { p.hearts = Math.min(MAXH, p.hearts + 1); pop(p, '+1 heart', '#ff8fa3'); return }
+  const s = any(need);
+  equip(p, s); pop(p, `Forged ${matOf(p).n} ${SLOTN[s]}!`, '#f0b43c'); npc(p, 'rex', `Forged you ${SLOTN[s]}!`);
+  checkSet(p);
 }
 
 function smash(p, o) {
   burst(o.x, o.y, '#8a7d76', 14, 1);
   if (o.type === 'glint') {
     burst(o.x, o.y, '#f0c75a', 18, 1);
-    p.metal++;
-    if (p.metal >= FORGE) { p.metal = 0; forge(p) }
-    else { pop(p, '+1 metal', '#f0c75a'); sfx('metal') }
+    addMetal(p);
   } else if (o.type === 'rock') sfx('smash');
   else { burst(o.x, o.y, '#ffd84a', 12, 1); sfx('smash') }
 }
@@ -580,7 +502,7 @@ function bossIn(p) {
   const hp = BOSS_HP;
   p.boss = {x: p.x, y: -U * 1.4, vx: 0, vy: H * .12, r: 1, hp, max: hp, hitBy: -1, rot: 0, fl: 0, got: 0, stuck: [],
     sh: Array.from({length: 13}, () => .86 + Math.random() * .18)};
-  banner(p, `Full ${MATS[LADDER[p.lv]].n} set!`, 'Boss meteor! Hit it back up!');
+  banner(p, `Full ${matOf(p).n} set!`, 'Boss meteor! Hit it back up!');
   npc(p, 'jack', 'Swing when it gets close!', 3.2);
   sfx('set');
 }
@@ -625,13 +547,14 @@ function bossOut(p) {
   clearSide(p);
   sfx('fuse'); sfx('power');
   if (p.lv >= TOP) {
-    p.won = true; p.sw = -1; banner(p, 'You beat the game!', 'Bedrock champion!', 99);
+    p.won = true; p.sw = -1; banner(p, 'You beat the game!', 'Netherite champion!', 99);
     npc(p, 'jack', 'CHAMPION!', 6);
     return;
   }
-  const N = MATS[LADDER[p.lv]].n;
-  banner(p, `Level ${p.lv + 1}: ${N}`, `Fuse ${M.n} pieces into a full ${N} set!`);
-  npc(p, 'rex', `${M.n} + ${M.n} = ${N}!`);
+  // a new level starts over in your underwear
+  p.arm = bare(); p.set = null; p.pow = 0;
+  banner(p, `Level ${p.lv + 1}: ${matOf(p).f}`, 'Back to your underwear! Catch all 5 pieces!');
+  npc(p, 'rex', 'Faster junk now. Watch out!');
 }
 function drawBoss(p, t) {
   const b = p.boss; if (!b) return;
@@ -688,10 +611,10 @@ function update(dt) {
       else if (p.cd <= 0 && Math.abs(colX(p.i, p.digAt) - p.x) < U * .9) { dig(p, p.digAt); p.digAt = null }
     }
     if (p.boss) bossStep(p, dt);
-    else if (goalCount(p) === 4) bossIn(p);
+    else if (worn(p).length === SLOTS.length) bossIn(p);
     if (p.down || p.won) continue;
-    if ((p.spawn -= dt) <= 0) { spawnDebris(p); if (Math.random() < GOO.chance) spawnGoo(p); p.spawn = Math.max(.45, (p.lv ? 1.6 - p.lv * .18 : 2) - p.lt * .005) * (p.boss ? 1.8 : 1) * (.75 + Math.random() * .5) }
-    if ((p.pk -= dt) <= 0) { spawnPickup(p); p.pk = (p.lv ? 3.5 : 2.8) + Math.random() * 2.5 }
+    if ((p.spawn -= dt) <= 0) { spawnDebris(p); if (Math.random() < GOO.chance) spawnGoo(p); p.spawn = Math.max(1.1, 1.9 - p.lt * .005) / HARDER ** p.lv * (p.boss ? 1.8 : 1) * (.75 + Math.random() * .5) }
+    if ((p.pk -= dt) <= 0) { spawnPickup(p); p.pk = 2.6 + Math.random() * 2.2 }
   }
   objs = objs.filter(o => {
     if (o.dead) return false;
@@ -745,7 +668,7 @@ function fur(blobs) {
   for (const [x, y, r] of blobs) { g.beginPath(); g.arc(x - r * .25, y - r * .3, r * .4, 0, 7); g.fill() }
 }
 // fill a piece of armor with its material's texture, then outline it
-function armorFill(q, M, x, y, w, h, hp, st) {
+function armorFill(q, M, x, y, w, h, st) {
   g.fillStyle = M.c; g.fill(q);
   g.save(); g.clip(q); tex(M, x, y, w, h);
   if (st === 'block') {
@@ -754,20 +677,17 @@ function armorFill(q, M, x, y, w, h, hp, st) {
     for (let yy = y; yy < y + h; yy += .14) line([[x, yy], [x + w, yy]], M.d, .018);
     g.globalAlpha = 1;
   }
-  if (hp != null && hp < M.t) line([[x + w * .3, y], [x + w * .45, y + h * .35], [x + w * .32, y + h * .55], [x + w * .5, y + h * .9]], INK, .035);
   g.restore();
   g.strokeStyle = INK; g.lineWidth = OL; g.lineJoin = 'round'; g.stroke(q);
 }
-const SPOTS = [[.2, .25, .09], [.65, .18, .07], [.45, .55, .1], [.8, .7, .08], [.15, .8, .07], [.55, .9, .06], [.9, .35, .05]];
 function tex(M, x, y, w, h) {
   g.lineWidth = .02;
   if (M.k === 'leather') {
     g.setLineDash([.05, .04]); g.strokeStyle = M.l; g.lineWidth = .025;
     g.strokeRect(x + .06, y + .06, w - .12, h - .12); g.setLineDash([]);
-  } else if (M.k === 'iron' || M.k === 'gold') {
+  } else if (M.k === 'iron') {
     g.fillStyle = M.l; g.globalAlpha = .75;
     g.beginPath(); g.moveTo(x + w * .15, y); g.lineTo(x + w * .35, y); g.lineTo(x + w * .15, y + h); g.lineTo(x - w * .05, y + h); g.fill();
-    if (M.k === 'gold') { g.beginPath(); g.moveTo(x + w * .45, y); g.lineTo(x + w * .52, y); g.lineTo(x + w * .32, y + h); g.lineTo(x + w * .25, y + h); g.fill() }
     g.globalAlpha = 1; g.fillStyle = M.d;
     for (const [a, b] of [[.12, .15], [.88, .15], [.12, .85], [.88, .85]]) { g.beginPath(); g.arc(x + w * a, y + h * b, .03, 0, 7); g.fill() }
   } else if (M.k === 'diamond') {
@@ -782,9 +702,6 @@ function tex(M, x, y, w, h) {
     g.globalAlpha = .9;
     line([[x + w * .2, y + h * .3], [x + w * .35, y + h * .45], [x + w * .3, y + h * .6]], M.l, .03);
     line([[x + w * .7, y + h * .2], [x + w * .62, y + h * .5]], M.l, .03);
-    g.globalAlpha = 1;
-  } else if (M.k === 'bedrock') {
-    SPOTS.forEach(([a, b, r], k) => { g.fillStyle = k % 2 ? M.d : M.l; g.globalAlpha = k % 2 ? .8 : .55; g.beginPath(); g.ellipse(x + w * a, y + h * b, r, r * .8, k, 0, 7); g.fill() });
     g.globalAlpha = 1;
   } else if (M.k === 'football') {
     g.fillStyle = M.l; g.fillRect(x + w / 2 - .06, y, .12, h);
@@ -804,31 +721,31 @@ const covers = pc => pc && pc.s !== 'champ';   // every helmet but the Champion 
 function helm(pc, col) {
   const M = MATS[pc.m], st = pc.s, box = [-.55, -2.55, 1.1, .9];
   if (st === 'block') {
-    armorFill(pPoly([[-.52, -2.5], [.52, -2.5], [.52, -1.68], [.36, -1.68], [.36, -2.08], [-.36, -2.08], [-.36, -1.68], [-.52, -1.68]]), M, ...box, pc.hp, 'block');
+    armorFill(pPoly([[-.52, -2.5], [.52, -2.5], [.52, -1.68], [.36, -1.68], [.36, -2.08], [-.36, -2.08], [-.36, -1.68], [-.52, -1.68]]), M, ...box, 'block');
   } else if (st === 'north') {
     for (const s of [-1, 1]) {
       const q = new Path2D(); q.moveTo(s * .4, -2.18); q.quadraticCurveTo(s * .9, -2.2, s * .84, -2.74); q.quadraticCurveTo(s * .7, -2.36, s * .34, -2.38); q.closePath();
       draw(q, '#efe3c4');
     }
     const q = new Path2D(); q.moveTo(-.5, -1.84); q.lineTo(-.5, -2.02); q.arc(0, -2.02, .5, PI, 0); q.lineTo(.5, -1.84); q.lineTo(.37, -1.84); q.lineTo(.37, -2.07); q.lineTo(-.37, -2.07); q.lineTo(-.37, -1.84); q.closePath();
-    armorFill(q, M, ...box, pc.hp);
+    armorFill(q, M, ...box);
     armorFill(pRR(-.045, -2.1, .09, .26, .03), M, -.05, -2.1, .1, .26);
   } else if (st === 'champ') {
     for (const s of [-1, 1]) draw(pPoly([[s * .42, -2.24], [s * .72, -2.46], [s * .64, -2.3], [s * .78, -2.3], [s * .62, -2.18], [s * .44, -2.12]]), M.l);
-    armorFill(pRR(-.47, -2.27, .94, .15, .07), M, -.47, -2.27, .94, .15, pc.hp);
+    armorFill(pRR(-.47, -2.27, .94, .15, .07), M, -.47, -2.27, .94, .15);
     glow(0, -2.2, .2, 'rgba(255,80,100,.5)');
     draw(pEl(0, -2.2, .08, .09), '#e8344a', .03);
   } else if (st === 'robo') {
     line([[0, -2.47], [0, -2.68]], INK, .05);
     draw(pEl(0, -2.7, .06, .06), '#ff5a5a', .03);
     for (const s of [-1, 1]) draw(pPoly([[s * .45, -2.14], [s * .7, -2.36], [s * .66, -1.88], [s * .47, -1.78]]), col.main);
-    armorFill(helmPath(), M, ...box, pc.hp);
+    armorFill(helmPath(), M, ...box);
     armorFill(pRR(-.34, -2.08, .68, .42, .1), M, -.34, -2.08, .68, .42);
     glow(0, -1.97, .45, 'rgba(120,230,255,.35)');
     draw(pRR(-.3, -2.04, .6, .13, .06), '#7fe8ff', .03);
     for (const y of [-1.84, -1.77]) line([[-.14, y], [.14, y]], INK, .025);
   } else {  // football and hockey pads
-    armorFill(helmPath(), M, ...box, pc.hp);
+    armorFill(helmPath(), M, ...box);
     if (M.k === 'football') {
       line([[-.42, -1.82], [.42, -1.82]], '#d5d8de', .05);
       line([[-.38, -1.7], [.38, -1.7]], '#d5d8de', .05);
@@ -841,18 +758,18 @@ function helm(pc, col) {
 }
 function chest(pc) {
   const M = MATS[pc.m], st = pc.s;
-  if (st === 'block') armorFill(pRR(-.48, -1.62, .96, .8, .02), M, -.48, -1.62, .96, .8, pc.hp, 'block');
+  if (st === 'block') armorFill(pRR(-.48, -1.62, .96, .8, .02), M, -.48, -1.62, .96, .8, 'block');
   else if (st === 'north') {
-    armorFill(pRR(-.47, -1.62, .94, .8, .24), M, -.47, -1.62, .94, .8, pc.hp);
+    armorFill(pRR(-.47, -1.62, .94, .8, .24), M, -.47, -1.62, .94, .8);
     line([[-.42, -.98], [.42, -.98]], M.d, .05);
     fur([-.4, -.27, -.13, 0, .13, .27, .4].map((x, k) => [x, -1.58 + (k % 2) * .03, .1]));
   } else if (st === 'champ') {
     limb(-.38, -1.56, .3, -.94, .12, M.c); limb(.38, -1.56, -.3, -.94, .12, M.c);
-    armorFill(pRR(-.46, -1.0, .92, .15, .06), M, -.46, -1.0, .92, .15, pc.hp);
+    armorFill(pRR(-.46, -1.0, .92, .15, .06), M, -.46, -1.0, .92, .15);
     draw(pEl(0, -1.25, .16, .16), M.l);
     line([[-.08, -1.25], [.08, -1.25]], M.d, .04); line([[0, -1.33], [0, -1.17]], M.d, .04);
   } else if (st === 'robo') {
-    armorFill(pRR(-.48, -1.62, .96, .8, .06), M, -.48, -1.62, .96, .8, pc.hp);
+    armorFill(pRR(-.48, -1.62, .96, .8, .06), M, -.48, -1.62, .96, .8);
     for (const s of [-1, 1]) {
       draw(pPoly([[s * .04, -1.52], [s * .38, -1.52], [s * .42, -1.28], [s * .04, -1.28]]), '#8fd8ff', .03);
       line([[s * .3, -1.48], [s * .16, -1.33]], 'rgba(255,255,255,.8)', .03);
@@ -860,14 +777,14 @@ function chest(pc) {
     draw(pRR(-.2, -1.08, .4, .16, .03), M.d, .03);
     for (let x = -.14; x <= .15; x += .07) line([[x, -1.06], [x, -.94]], M.l, .02);
   } else {
-    armorFill(pRR(-.47, -1.62, .94, .8, .24), M, -.47, -1.62, .94, .8, pc.hp);
+    armorFill(pRR(-.47, -1.62, .94, .8, .24), M, -.47, -1.62, .94, .8);
     if (M.k === 'football') { g.fillStyle = M.l; g.font = '700 .34px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('8', 0, -1.2) }
   }
 }
 function pauldrons(pc) {
   const M = MATS[pc.m], st = pc.s;
   for (const s of [-1, 1]) {
-    if (st === 'block') armorFill(pRR(s * .5 - .2, -1.7, .4, .3, .02), M, s * .5 - .2, -1.7, .4, .3, null, 'block');
+    if (st === 'block') armorFill(pRR(s * .5 - .2, -1.7, .4, .3, .02), M, s * .5 - .2, -1.7, .4, .3, 'block');
     else if (st === 'north') { armorFill(pEl(s * .5, -1.52, .22, .15), M, s * .5 - .3, -1.7, .6, .36); fur([[s * .42, -1.64, .07], [s * .52, -1.66, .07], [s * .62, -1.62, .07]]) }
     else if (st === 'champ') armorFill(pEl(s * .48, -1.54, .15, .1), M, s * .48 - .2, -1.66, .4, .24);
     else if (st === 'robo') armorFill(pPoly([[s * .3, -1.74], [s * .8, -1.68], [s * .76, -1.38], [s * .34, -1.42]]), M, s * .55 - .3, -1.76, .6, .4);
@@ -877,34 +794,41 @@ function pauldrons(pc) {
 function gauntlet(pc, x, y, hx, hy) {
   const M = MATS[pc.m], st = pc.s;
   if (st === 'block') {
-    armorFill(pRR(x - .16, y, .32, .3, .01), M, x - .16, y, .32, .3, pc.hp, 'block');
-    armorFill(pRR(hx - .15, hy - .14, .3, .28, .01), M, hx - .15, hy - .14, .3, .28, null, 'block');
+    armorFill(pRR(x - .16, y, .32, .3, .01), M, x - .16, y, .32, .3, 'block');
+    armorFill(pRR(hx - .15, hy - .14, .3, .28, .01), M, hx - .15, hy - .14, .3, .28, 'block');
   } else if (st === 'champ') {
-    armorFill(pRR(x - .15, y + .04, .3, .22, .05), M, x - .15, y + .04, .3, .22, pc.hp);
+    armorFill(pRR(x - .15, y + .04, .3, .22, .05), M, x - .15, y + .04, .3, .22);
     line([[x - .12, y + .15], [x + .12, y + .15]], M.l, .03);
   } else if (st === 'robo') {
-    armorFill(pRR(x - .16, y, .32, .3, .03), M, x - .16, y, .32, .3, pc.hp);
+    armorFill(pRR(x - .16, y, .32, .3, .03), M, x - .16, y, .32, .3);
     armorFill(pRR(hx - .14, hy - .13, .28, .26, .05), M, hx - .14, hy - .13, .28, .26);
     draw(pEl(x, y + .15, .09, .09), '#26262c', .03); draw(pEl(x, y + .15, .035, .035), M.l, .02);
   } else {
-    armorFill(pRR(x - .15, y, .3, .3, .08), M, x - .15, y, .3, .3, pc.hp);
+    armorFill(pRR(x - .15, y, .3, .3, .08), M, x - .15, y, .3, .3);
     armorFill(pEl(hx, hy, .15, .14), M, hx - .15, hy - .14, .3, .28);
     if (st === 'north') fur([[x - .1, y + .02, .07], [x, y + .01, .07], [x + .1, y + .02, .07]]);
   }
 }
-function greave(pc, sx) {
+function leggings(pc) {
   const M = MATS[pc.m], st = pc.s;
-  if (st === 'block') armorFill(pRR(sx - .18, -.52, .36, .46, .01), M, sx - .18, -.52, .36, .46, pc.hp, 'block');
-  else if (st === 'champ') {
-    fur([[sx - .1, -.4, .1], [sx + .1, -.4, .1], [sx - .1, -.24, .1], [sx + .1, -.24, .1], [sx, -.12, .11]]);
-    armorFill(pRR(sx - .19, -.54, .38, .11, .04), M, sx - .19, -.54, .38, .11, pc.hp);
-  } else if (st === 'robo') {
-    armorFill(pRR(sx - .18, -.52, .36, .44, .04), M, sx - .18, -.52, .36, .44, pc.hp);
-    draw(pEl(sx, -.3, .1, .1), '#26262c', .03); draw(pEl(sx, -.3, .04, .04), M.l, .02);
-  } else {
-    armorFill(pRR(sx - .17, -.5, .34, .42, .08), M, sx - .17, -.5, .34, .42, pc.hp);
-    if (st === 'north') fur([[sx - .1, -.52, .07], [sx, -.53, .07], [sx + .1, -.52, .07]]);
-    else armorFill(pEl(sx, -.52, .14, .11), {...M, c: M.l}, sx - .14, -.63, .28, .22);
+  armorFill(pPoly([[-.47, -.9], [.47, -.9], [.41, -.27], [.04, -.27], [0, -.5], [-.04, -.27], [-.41, -.27]]), M, -.47, -.9, .94, .63, st);
+  if (st === 'north') fur([-.4, -.24, -.08, .08, .24, .4].map((x, k) => [x, -.86 + (k % 2) * .03, .08]));
+  else if (st === 'champ') { for (const x of [-.3, -.15, 0, .15, .3]) draw(pRR(x - .065, -.8, .13, .3, .03), M.l, .025); armorFill(pRR(-.48, -.92, .96, .15, .05), M, -.48, -.92, .96, .15) }
+  else if (st === 'robo') for (const s of [-1, 1]) { draw(pEl(s * .23, -.42, .1, .1), '#26262c', .03); draw(pEl(s * .23, -.42, .045, .045), M.l, .02) }
+  else if (st === 'pads') for (const s of [-1, 1]) draw(pEl(s * .23, -.42, .13, .12), M.l, .04);
+}
+function boots(pc) {
+  const M = MATS[pc.m], st = pc.s;
+  for (const s of [-1, 1]) {
+    if (M.k === 'hockey') { line([[s * .08, .08], [s * .52, .08]], INK, .09); line([[s * .08, .08], [s * .52, .08]], '#dfe5ec', .045) }
+    if (M.k === 'football') for (const x of [.14, .3, .46]) draw(pRR(s * x - .035, .01, .07, .08, .01), '#f4efe6', .025);
+    const q = st === 'block' ? pPoly([[s * .05, -.34], [s * .39, -.34], [s * .39, -.18], [s * .52, -.18], [s * .52, .03], [s * .05, .03]])
+      : (() => { const b = new Path2D(); b.moveTo(s * .07, -.36); b.lineTo(s * .38, -.36); b.lineTo(s * .37, -.2); b.quadraticCurveTo(s * .55, -.17, s * .54, .03); b.lineTo(s * .06, .03); b.closePath(); return b })();
+    armorFill(q, M, s > 0 ? .05 : -.54, -.36, .49, .39, st);
+    if (st === 'north') fur([[s * .1, -.35, .07], [s * .22, -.37, .07], [s * .35, -.35, .07]]);
+    else if (st === 'robo') line([[s * .14, -.08], [s * .44, -.08]], M.l, .035);
+    else if (st === 'pads') for (const y of [-.28, -.2]) line([[s * .15, y], [s * .3, y]], '#fff', .03);
+    else if (st === 'champ') armorFill(pRR(s * .22 - .17, -.4, .34, .1, .04), {...M, c: M.l}, s * .22 - .17, -.4, .34, .1);
   }
 }
 
@@ -941,12 +865,13 @@ function hero(p, t) {
   // legs and feet
   limb(-.2, -.62, -.22, -.14, .24, SKIN); limb(.2, -.62, .22, -.14, .24, SKIN);
   draw(pEl(-.27, -.07, .2, .1), SKIN); draw(pEl(.27, -.07, .2, .1), SKIN);
-  if (A.legs) { greave(A.legs, -.21); greave(A.legs, .21) }
   // underwear
   draw(pPoly([[-.44, -.86], [.44, -.86], [.44, -.66], [.13, -.5], [-.13, -.5], [-.44, -.66]]), col.main);
   g.fillStyle = 'rgba(255,255,255,.75)';
   for (const [x, y] of [[-.28, -.7], [0, -.62], [.28, -.7], [-.13, -.77], [.15, -.77]]) { g.beginPath(); g.arc(x, y, .035, 0, 7); g.fill() }
   draw(pRR(-.45, -.9, .9, .1, .04), '#f4efe6');
+  if (A.legs) leggings(A.legs);
+  if (A.feet) boots(A.feet);
   // body
   draw(pEl(0, -1.22, .47, .46), SKIN);
   if (!A.chest || A.chest.s === 'champ') {
@@ -1205,31 +1130,17 @@ function drawObj(o, t) {
       glow(0, 0, .9, 'rgba(255,90,120,.4)');
       const q = new Path2D(); q.moveTo(0, .3); q.bezierCurveTo(-.55, -.05, -.35, -.5, 0, -.22); q.bezierCurveTo(.35, -.5, .55, -.05, 0, .3);
       draw(q, '#ff4d6d');
-    } else if (o.type === 'crate') {
-      const M = MATS[o.m];
-      glow(0, 0, 1.1, 'rgba(255,220,140,.35)');
-      draw(pRR(-.5, -.45, 1, .9, .08), '#7a4a24');
-      line([[-.5, -.15], [.5, -.15]], '#4a2a12', .03); line([[-.5, .15], [.5, .15]], '#4a2a12', .03);
-      draw(pEl(0, 0, .38, .3), M.c, .04);
-      if (o.m === 'football') {
-        draw(pEl(0, 0, .26, .16), '#8b4513', .035);
-        line([[-.1, 0], [.1, 0]], '#fff', .03);
-        for (const x of [-.06, 0, .06]) line([[x, -.04], [x, .04]], '#fff', .025);
-      } else {
-        line([[-.22, -.18], [.08, .12], [.25, .12]], '#d9b37a', .07);
-        draw(pEl(-.1, .12, .12, .05), INK, .02);
-      }
-      label(M.n, M.l, .78);
     } else {
       const M = MATS[o.m], rare = M.k === 'diamond' || M.k === 'netherite';
       glow(0, 0, rare ? 1.4 : 1, rare ? `rgba(${M.k === 'diamond' ? '120,255,250' : '180,130,255'},${.45 + .2 * Math.sin(t * 6)})` : 'rgba(220,235,255,.3)');
       draw(pEl(0, 0, .6, .6), 'rgba(88,78,160,.92)', .05);
       g.save(); g.scale(.85, .85);
-      const pc = {m: o.m, s: o.s, hp: M.t};
+      const pc = {m: o.m, s: o.s};
       if (o.slot === 'head') { g.translate(0, 2.05); g.fillStyle = '#b8aee0'; g.beginPath(); g.arc(0, -1.98, .42, 0, 7); g.fill(); helm(pc, COLORS[o.p]) }
       else if (o.slot === 'chest') { g.scale(.8, .8); g.translate(0, 1.22); if (o.s === 'champ') { g.fillStyle = '#b8aee0'; g.beginPath(); g.ellipse(0, -1.22, .47, .46, 0, 0, 7); g.fill() } chest(pc); pauldrons(pc) }
       else if (o.slot === 'arms') { g.scale(1.25, 1.25); gauntlet(pc, -.18, -.25, -.18, .15); gauntlet(pc, .18, -.25, .18, .15) }
-      else { g.translate(0, .29); greave(pc, -.19); greave(pc, .19) }
+      else if (o.slot === 'legs') { g.translate(0, .6); leggings(pc) }
+      else { g.scale(.95, .95); g.translate(0, .16); boots(pc) }
       g.restore();
       label(M.n, M.l, .86);
     }
@@ -1444,13 +1355,13 @@ function hud() {
     g.fillStyle = c.main; g.fillText(lab, x, y);
     // this level's goal: one box per piece, lit when it is good enough
     if (!p.won) {
-      const M = MATS[LADDER[p.lv]], gy = y + U * .62, gt = `${np === 2 ? `Level ${p.lv + 1}: ` : ''}${M.n} set`;
+      const M = MATS[LADDER[p.lv]], gy = y + U * .62, gt = `${np === 2 ? `Lv ${p.lv + 1}: ` : ''}${M.f}`;
       g.font = `700 ${Math.round(U * .36)}px Fredoka, system-ui, sans-serif`;
       g.lineWidth = U * .08; g.strokeStyle = 'rgba(10,6,30,.85)'; g.strokeText(gt, a + U * .2, gy);
       g.fillStyle = M.l; g.fillText(gt, a + U * .2, gy);
       const gx = a + U * .45 + g.measureText(gt).width;
       SLOTS.forEach((s, k) => {
-        const on = tierOf(p.arm[s]) >= p.lv + 1;
+        const on = !!p.arm[s];
         g.fillStyle = on ? M.l : 'rgba(255,255,255,.12)'; g.strokeStyle = INK; g.lineWidth = U * .05;
         const q = pRR(gx + k * U * .4, gy - U * .15, U * .3, U * .3, U * .06); g.fill(q); g.stroke(q);
       });
@@ -1475,19 +1386,17 @@ function hud() {
       g.strokeStyle = INK; g.lineWidth = U * .05;
       g.beginPath(); g.moveTo(ix - U * .2, my + U * .12); g.lineTo(ix - U * .12, my - U * .12); g.lineTo(ix + U * .12, my - U * .12); g.lineTo(ix + U * .2, my + U * .12); g.closePath(); g.fill(); g.stroke();
     }
-    // set progress: how many pieces of your main style you wear
-    const fav = favStyle(p);
-    if (fav) {
-      const n = styleCount(p, fav), done = p.set === fav;
+    // a full set's bonus
+    const bonus = p.set && BONUS[p.set];
+    if (bonus) {
       g.font = `700 ${Math.round(U * .3)}px Fredoka, system-ui, sans-serif`;
-      g.lineWidth = U * .08; g.strokeStyle = 'rgba(10,6,30,.85)'; g.strokeText(done ? `${STYN[fav]} set: ${BONUS[fav]}!` : `${STYN[fav]} ${n}/4`, mx - U * .25, my + U * .48);
-      g.fillStyle = done ? '#ffd84a' : 'rgba(255,255,255,.9)';
-      g.fillText(done ? `${STYN[fav]} set: ${BONUS[fav]}!` : `${STYN[fav]} ${n}/4`, mx - U * .25, my + U * .48);
+      g.lineWidth = U * .08; g.strokeStyle = 'rgba(10,6,30,.85)'; g.strokeText(`Full set: ${bonus}!`, mx - U * .25, my + U * .48);
+      g.fillStyle = '#ffd84a'; g.fillText(`Full set: ${bonus}!`, mx - U * .25, my + U * .48);
     }
     g.font = `700 ${Math.round(U * .3)}px Fredoka, system-ui, sans-serif`; g.textAlign = 'left';
     const dpl = `Dig power ${digPower(p)}`;
-    g.lineWidth = U * .08; g.strokeStyle = 'rgba(10,6,30,.85)'; g.strokeText(dpl, mx - U * .25, my + U * (fav ? .9 : .48));
-    g.fillStyle = '#9dffb0'; g.fillText(dpl, mx - U * .25, my + U * (fav ? .9 : .48));
+    g.lineWidth = U * .08; g.strokeStyle = 'rgba(10,6,30,.85)'; g.strokeText(dpl, mx - U * .25, my + U * (bonus ? .9 : .48));
+    g.fillStyle = '#9dffb0'; g.fillText(dpl, mx - U * .25, my + U * (bonus ? .9 : .48));
     if (mode === 'play') digTags(p, T);
     if (p.down && mode === 'play') {
       g.font = `700 ${Math.round(U * .7)}px Fredoka, system-ui, sans-serif`; g.textAlign = 'center';
@@ -1503,7 +1412,7 @@ function hud() {
 /* ---------- main loop ---------- */
 const demo = [
   {...newPlayer(0, 0)},
-  {...newPlayer(1, 0), arm: {head: {m: 'diamond', s: 'north', hp: 3}, chest: {m: 'gold', s: 'champ', hp: 2}, arms: {m: 'netherite', s: 'robo', hp: 3}, legs: {m: 'iron', s: 'block', hp: 2}}}
+  {...newPlayer(1, 0), arm: Object.fromEntries(SLOTS.map((s, k) => { const m = LADDER[[4, 3, 5, 2, 1][k]]; return [s, {m, s: MATS[m].s}] }))}
 ];
 demo[1].i = 0;
 function loop(now) {
@@ -1513,7 +1422,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 // test hook, only when served from this computer
-if (location.hostname === '127.0.0.1') window.AW = {step: dt => { update(dt); parts.length = pops.length = 0 }, swing, digCol, colH, scoreOf, resultOf, bossIn, get mode() { return mode }, get elapsed() { return elapsed }, get players() { return players }, get objs() { return objs }, get npcs() { return npcs }, frame, spawnPickup, spawnDebris, spawnGoo, get puddles() { return puddles }, forge, fuse, equip, collect, checkSet, start, npc, dig, get piles() { return piles }, face(who, x, y, s, cx) { const k = g; g = cx || main; g.save(); g.translate(x, y); g.scale(s, s); kidFace(who, 1); g.restore(); g = k }};
+if (location.hostname === '127.0.0.1') window.AW = {step: dt => { update(dt); parts.length = pops.length = 0 }, swing, digCol, colH, scoreOf, resultOf, bossIn, get mode() { return mode }, get elapsed() { return elapsed }, get players() { return players }, get objs() { return objs }, get npcs() { return npcs }, frame, spawnPickup, spawnDebris, spawnGoo, get puddles() { return puddles }, bossOut, equip, collect, checkSet, start, npc, dig, get piles() { return piles }, face(who, x, y, s, cx) { const k = g; g = cx || main; g.save(); g.translate(x, y); g.scale(s, s); kidFace(who, 1); g.restore(); g = k }};
 function frame(dt) {
   T += dt;
   g = main; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalAlpha = 1;

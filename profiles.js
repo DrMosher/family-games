@@ -80,13 +80,13 @@
   // level * 100000, plus 99999 minus the seconds taken to reach it (on level 1, the
   // seconds survived). Level 7 means the game was beaten. Scores under 100000 are from
   // the old points version and are left off the boards.
-  const METALS = ['Leather', 'Iron', 'Gold', 'Diamond', 'Netherite', 'Bedrock'];
+  const ARMOR = ['Football pads', 'Hockey pads', 'Leather', 'Iron', 'Diamond', 'Netherite'];   // LADDER in the game
   const counts = r => r.game !== 'armor-warrior' || r.score >= 1e5;
   const clock = t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
   function about(game, score) {
     if (game !== 'armor-warrior') return String(score);
     const lv = Math.floor(score / 1e5), rest = score % 1e5, t = clock(lv > 1 ? 99999 - rest : rest);
-    return (lv > 6 ? 'Champion' : `Level ${lv}, ${METALS[lv - 1]}`) + ' · ' + t;
+    return (lv > 6 ? 'Champion' : `Level ${lv}, ${ARMOR[lv - 1]}`) + ' · ' + t;
   }
   // on the overall board an Armor Warrior level is worth 10, so it sits fairly beside Starfall
   const worth = r => r.game === 'armor-warrior' ? Math.floor(r.score / 1e5) * 10 : r.score;
