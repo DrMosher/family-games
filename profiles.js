@@ -80,7 +80,7 @@
   // level * 100000, plus 99999 minus the seconds taken to reach it (on level 1, the
   // seconds survived). Level 7 means the game was beaten. Scores under 100000 are from
   // the old points version and are left off the boards.
-  const ARMOR = ['Football pads', 'Hockey pads', 'Leather', 'Iron', 'Diamond', 'Netherite'];   // LADDER in the game
+  const ARMOR = ['Football pads', "Micah's goalie gear", 'Leather', 'Iron', 'Diamond', 'Netherite'];   // LADDER in the game
   const counts = r => r.game !== 'armor-warrior' || r.score >= 1e5;
   const clock = t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
   function about(game, score) {

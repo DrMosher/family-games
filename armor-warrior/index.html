@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Armor Warrior</title>
-<meta name="claude:search" content="Armor Warrior is a cartoon arcade survival game for one or two players. A hero in his underwear, armed with a shovel, dodges rocks, comets, satellites and black goo falling through a laser-lit space full of floating cats. Six levels, each with its own armor: football pads, hockey pads, leather, iron, diamond, netherite. Catch the helmet, chest, gauntlets, leggings and boots, then smash the boss meteor. Every hit knocks a piece off, and every level starts over in your underwear. Touch, keyboard or controller; two players split the screen.">
+<meta name="claude:search" content="Armor Warrior is a cartoon arcade survival game for one or two players. A hero in his underwear, armed with a shovel, dodges rocks, comets, satellites and black goo falling through a laser-lit space full of floating cats. Six levels, each with its own armor: football pads, Micah's goalie gear, leather, iron, diamond, netherite. Catch the helmet, chest, gauntlets, leggings and boots, then smash the boss meteor. Every hit knocks a piece off, and every level starts over in your underwear. Touch, keyboard or controller; two players split the screen.">
 <link href="../fonts/fonts.css" rel="stylesheet">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../icons/icon-180.png">
@@ -41,12 +41,12 @@ button:active{transform:translateY(.08em)}
   <a class="allg" href="../">&larr; All games</a>
   <h1>Armor Warrior</h1>
   <p>Junk is falling from space and you're in your underwear! Catch all five pieces of the level's armor: helmet, chest, gauntlets, leggings and boots. One hit knocks a piece off. Wear the full set and the boss meteor comes: smash it to reach the next level, back in your underwear, with faster junk.</p>
-  <p class="ladder"><b>Football pads</b> → <b>Hockey pads</b> → <b>Leather</b> → <b>Iron</b> → <b>Diamond</b> → <b>Netherite</b></p>
+  <p class="ladder"><b>Football pads</b> → <b>Micah's goalie gear</b> → <b>Leather</b> → <b>Iron</b> → <b>Diamond</b> → <b>Netherite</b></p>
   <div class="row">
     <button id="b1">1 Player</button>
     <button id="b2" class="p2">2 Players</button>
   </div>
-  <p class="small">Slide a finger to move. Tap to swing. Tap a junk pile to dig it before it passes the red line; digging costs metal or armor. Four metal forges a missing piece. Bosses grab any junk they touch and get stronger. Black goo slows you down.</p>
+  <p class="small">Slide a finger to move. Tap to swing. Tap a junk pile to dig it before it passes the red line; digging costs metal or armor. Four metal forges a missing piece. Bosses grab junk and get stronger, and if one hits the ground it steals a piece of armor and gains health. Black goo slows you down.</p>
 </div>
 
 <div class="ov" id="over" hidden>
@@ -75,7 +75,7 @@ const COLORS = [
 // one armor type per level. n = short name, f = full name; s = the look, which also sets the full-set bonus
 const MATS = {
   football:  {k: 'football',  n: 'Football',  f: 'Football pads', s: 'pads',  c: '#6b1d2f', d: '#3a0c18', l: '#e8b923'},
-  hockey:    {k: 'hockey',    n: 'Hockey',    f: 'Hockey pads',   s: 'pads',  c: '#1f4e9c', d: '#0f2a57', l: '#f2f4f8'},
+  hockey:    {k: 'hockey',    n: 'Goalie',    f: "Micah's goalie gear", s: 'pads',  c: '#1f4e9c', d: '#0f2a57', l: '#f2f4f8'},
   leather:   {k: 'leather',   n: 'Leather',   f: 'Leather',       s: 'champ', c: '#8a5a33', d: '#4f2e15', l: '#c08955'},
   iron:      {k: 'iron',      n: 'Iron',      f: 'Iron',          s: 'north', c: '#c3ccd8', d: '#66728a', l: '#f6f9fc'},
   diamond:   {k: 'diamond',   n: 'Diamond',   f: 'Diamond',       s: 'block', c: '#5fe3e0', d: '#1a8794', l: '#e4ffff'},
@@ -89,7 +89,7 @@ const SLOTS = ['head', 'chest', 'arms', 'legs', 'feet'];
 const SLOTN = {head: 'helmet', chest: 'chest', arms: 'gauntlets', legs: 'leggings', feet: 'boots'};
 const MAXH = 3, FORGE = 4;
 const HARDER = 1.1;   // each level, junk falls this much faster and this much more often
-const TOP = LADDER.length, BOSS_HP = 5, BOSS_GRAB = 5;   // junk a boss bumps into sticks to it: +1 hit each, at most BOSS_GRAB pieces per boss
+const TOP = LADDER.length, BOSS_HP = 5, BOSS_GRAB = 5, BOSS_HEAL = 2;   // junk a boss bumps into sticks to it: +1 hit each, at most BOSS_GRAB pieces per boss
 const matOf = p => MATS[LADDER[p.lv]];
 const bare = () => ({head: null, chest: null, arms: null, legs: null, feet: null});
 const lvName = l => l >= TOP ? 'Champion' : `Level ${l + 1}, ${MATS[LADDER[l]].f}`;
@@ -537,7 +537,18 @@ function bossStep(p, dt) {
   b.vy = -H * .42; b.vx = (Math.random() - .5) * U * 5;
   burst(b.x, b.y + r, '#ff9a4a', 22, 1); sfx('thud');
   if (onHero) hurt(p, {x: b.x, y: b.y + r, type: 'comet'});
-  else land({p: p.i, x: b.x, y: GY, ru: 1, type: 'rock', sh: Array.from({length: 9}, () => .78 + Math.random() * .27)});
+  else bossSlam(p);
+}
+// it hit the ground: it steals a piece of armor and powers up, even past the health it started with
+function bossSlam(p) {
+  const b = p.boss;
+  b.hp += BOSS_HEAL; b.max = Math.max(b.max, b.hp); b.pw = (b.pw || 0) + 1; b.r = Math.min(1.6, b.r + .06); b.fl = .15;
+  rings.push({x: b.x, y: GY - U * .5, t: 0}); sfx('power');
+  if (worn(p).length) {
+    const s = lose(p); burst(p.x, GY - 1.5 * U, matOf(p).l, 18); p.ouch = .3;
+    pop(p, `Boss stole your ${SLOTN[s]}! +${BOSS_HEAL} health`, '#ffb3a7'); sfx('break'); checkSet(p);
+  } else pop(p, `Boss powered up! +${BOSS_HEAL} health`, '#ffb3a7');
+  if (b.pw === 1) npc(p, 'jack', "Don't let it hit the ground!");
 }
 function bossOut(p) {
   const b = p.boss, M = MATS[LADDER[p.lv]];
@@ -561,6 +572,11 @@ function drawBoss(p, t) {
   const M = MATS[LADDER[p.lv]], k = b.hp / b.max;
   g.save(); g.translate(b.x, b.y); g.scale(U * b.r, U * b.r);
   glow(0, 0, 2, 'rgba(255,120,50,.5)');
+  // each power-up adds flames
+  for (let i = 0, n = Math.min(12, (b.pw || 0) * 3); i < n; i++) {
+    const a = i / n * PI * 2 + t * 1.5, f = 1.35 + .22 * Math.sin(t * 11 + i * 2);
+    g.fillStyle = i % 2 ? '#ffd84a' : '#ff5a2a'; g.beginPath(); g.moveTo(Math.cos(a - .2) * .9, Math.sin(a - .2) * .9); g.lineTo(Math.cos(a) * f, Math.sin(a) * f); g.lineTo(Math.cos(a + .2) * .9, Math.sin(a + .2) * .9); g.fill();
+  }
   g.save(); g.rotate(b.rot);
   // junk it has picked up, half buried around the edge
   for (const it of b.stuck) { g.save(); g.rotate(it.a); g.translate(.98, 0); g.scale(1.25, 1.25); pileItem(it); g.restore() }
@@ -579,7 +595,8 @@ function drawBoss(p, t) {
   draw(pRR(-.34, .3, .68, .24, .08), '#3a0c18', .05);
   for (const x of [-.22, 0, .22]) draw(pPoly([[x - .08, .31], [x + .08, .31], [x, .45]]), '#fff', .02);
   // health
-  for (let i = 0; i < b.max; i++) { g.fillStyle = i < b.hp ? '#ff4d6d' : 'rgba(20,10,40,.8)'; g.strokeStyle = INK; g.lineWidth = .04; g.beginPath(); g.arc((i - (b.max - 1) / 2) * .28, -1.3, .11, 0, 7); g.fill(); g.stroke() }
+  const gap = Math.min(.28, 3.2 / b.max);
+  for (let i = 0; i < b.max; i++) { g.fillStyle = i < b.hp ? '#ff4d6d' : 'rgba(20,10,40,.8)'; g.strokeStyle = INK; g.lineWidth = .04; g.beginPath(); g.arc((i - (b.max - 1) / 2) * gap, -1.3, Math.min(.11, gap * .42), 0, 7); g.fill(); g.stroke() }
   g.restore();
 }
 
@@ -815,6 +832,11 @@ function leggings(pc) {
   if (st === 'north') fur([-.4, -.24, -.08, .08, .24, .4].map((x, k) => [x, -.86 + (k % 2) * .03, .08]));
   else if (st === 'champ') { for (const x of [-.3, -.15, 0, .15, .3]) draw(pRR(x - .065, -.8, .13, .3, .03), M.l, .025); armorFill(pRR(-.48, -.92, .96, .15, .05), M, -.48, -.92, .96, .15) }
   else if (st === 'robo') for (const s of [-1, 1]) { draw(pEl(s * .23, -.42, .1, .1), '#26262c', .03); draw(pEl(s * .23, -.42, .045, .045), M.l, .02) }
+  else if (M.k === 'hockey') for (const s of [-1, 1]) {
+    // big goalie leg pads
+    draw(pRR(s * .25 - .2, -.68, .4, .5, .08), '#f2f4f8', .04);
+    for (const y of [-.55, -.43, -.31]) line([[s * .25 - .13, y], [s * .25 + .13, y]], M.c, .045);
+  }
   else if (st === 'pads') for (const s of [-1, 1]) draw(pEl(s * .23, -.42, .13, .12), M.l, .04);
 }
 function boots(pc) {
@@ -1356,7 +1378,7 @@ function hud() {
     // this level's goal: one box per piece, lit when it is good enough
     if (!p.won) {
       const M = MATS[LADDER[p.lv]], gy = y + U * .62, gt = `${np === 2 ? `Lv ${p.lv + 1}: ` : ''}${M.f}`;
-      g.font = `700 ${Math.round(U * .36)}px Fredoka, system-ui, sans-serif`;
+      g.font = `700 ${fitFont(gt, Math.round(U * .36), b - a - U * 2.9)}px Fredoka, system-ui, sans-serif`;
       g.lineWidth = U * .08; g.strokeStyle = 'rgba(10,6,30,.85)'; g.strokeText(gt, a + U * .2, gy);
       g.fillStyle = M.l; g.fillText(gt, a + U * .2, gy);
       const gx = a + U * .45 + g.measureText(gt).width;
