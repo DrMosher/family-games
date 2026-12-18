@@ -46,7 +46,7 @@ button:active{transform:translateY(.08em)}
     <button id="b1">1 Player</button>
     <button id="b2" class="p2">2 Players</button>
   </div>
-  <p class="small">Slide a finger to move. Tap to swing. Tap a junk pile to dig it. Bosses grab any junk they touch and get stronger. Wear all four pieces in one style (Block Knight, Northland, Champion, Robo) for a bonus.</p>
+  <p class="small">Slide a finger to move. Tap to swing. Tap a junk pile to dig it. Bosses grab any junk they touch and get stronger. Black goo slows you down. Wear all four pieces in one style (Block Knight, Northland, Champion, Robo) for a bonus.</p>
 </div>
 
 <div class="ov" id="over" hidden>
@@ -97,8 +97,11 @@ const lvName = l => l >= TOP ? 'Champion' : `Level ${l + 1}, ${MATS[LADDER[l]].n
 // junk that lands piles up; a pile taller than LIMIT (in hero-size units) buries you
 const LIMIT = 3.4, WEIGHT = {rock: 1, glint: 1, comet: 2, sat: 3}, HT = {rock: .46, glint: .46, comet: .42, sat: .52};
 
+// black goo: one junk drop in ten brings a blob too. It splats into a puddle three heroes wide
+const GOO = {chance: .1, half: 1.65, stay: 4, slow: 3, speed: 3};   // half-width and speed in hero-size units, times in seconds
+
 let DPR = 1, W = 0, H = 0, U = 0, GY = 0, bg = null, beams = [], twinkles = [], kittens = [];
-let piles = [], mode = 'menu', np = 1, players = [], objs = [], parts = [], pops = [], rings = [], npcs = [];
+let piles = [], mode = 'menu', np = 1, players = [], objs = [], parts = [], pops = [], rings = [], npcs = [], puddles = [];
 let elapsed = 0, T = 0, endT = 0, last = performance.now();
 let best = 0;
 try { best = +localStorage.getItem('armor-warrior-best2') || 0 } catch (e) {}
@@ -163,6 +166,7 @@ function sfx(k) {
   else if (k === 'set') [1, 1.5, 2, 1.5, 2, 3].forEach((m, j) => tone(392 * m, .16, 'square', .06, 1, j * .09));
   else if (k === 'shout') { tone(160, .5, 'sawtooth', .09, .5); tone(240, .4, 'square', .05, .6, .03) }
   else if (k === 'power') [1, 1.33, 1.78, 2.37].forEach((m, j) => tone(330 * m, .3, 'sawtooth', .05, 1.02, j * .07));
+  else if (k === 'goo') { tone(190, .3, 'sine', .12, .35); tone(95, .22, 'triangle', .09, 1.6, .1) }
   else if (k === 'thud') tone(90, .16, 'square', .05, .7);
   else if (k === 'dig') { tone(200, .12, 'square', .06, .6); tone(520, .12, 'triangle', .07, 1.3, .05) }
   else if (k === 'nope') tone(180, .2, 'triangle', .07, .8);
@@ -177,7 +181,7 @@ function sfx(k) {
 /* ---------- game flow ---------- */
 function newPlayer(i, x) {
   return {i, x, tx: x, kd: 0, lv: 0, lt: 0, at: 0, boss: null, ban: null, won: false, hearts: MAXH, metal: 0, arm: {head: null, chest: null, arms: null, legs: null},
-    inv: 0, ouch: 0, sw: -1, swn: 0, cd: 0, down: false, digAt: null, spawn: .8 + i * .3, pk: 2.5 + i * .4, set: null, bt: 0, pow: 0, warn: 0};
+    inv: 0, ouch: 0, sw: -1, swn: 0, cd: 0, down: false, digAt: null, spawn: .8 + i * .3, pk: 2.5 + i * .4, set: null, bt: 0, pow: 0, warn: 0, slow: 0, gooed: false};
 }
 function start(n) {
   np = n;
@@ -187,7 +191,7 @@ function start(n) {
   // player 1 is Rex or Jack at random; player 2 gets the other brother
   const kids = Math.random() < .5 ? ['rex', 'jack'] : ['jack', 'rex'];
   for (let i = 0; i < np; i++) { const [a, b] = lane(i); players.push(newPlayer(i, (a + b) / 2)); players[i].who = kids[i] }
-  objs = []; parts = []; pops = []; rings = []; npcs = []; elapsed = 0; endT = 0; mode = 'play';
+  objs = []; parts = []; pops = []; rings = []; npcs = []; puddles = []; elapsed = 0; endT = 0; mode = 'play';
   piles = players.map(p => Array.from({length: ncol(p.i)}, () => []));
   ptr.clear();
   $('menu').hidden = $('over').hidden = true;
@@ -234,7 +238,7 @@ function end() {
 }
 
 function toMenu() {
-  mode = 'menu'; players = []; piles = []; objs = []; parts = []; pops = []; rings = []; npcs = [];
+  mode = 'menu'; players = []; piles = []; objs = []; parts = []; pops = []; rings = []; npcs = []; puddles = [];
   $('over').hidden = true; $('menu').hidden = false;
   $('b1').focus();
 }
@@ -431,6 +435,26 @@ function spawnDebris(p) {
     rot: Math.random() * 6, vr: (Math.random() - .5) * (type === 'sat' ? 1.6 : 3),
     sh: Array.from({length: 9}, () => .78 + Math.random() * .27)});
 }
+function spawnGoo(p) {
+  const [a, b] = lane(p.i), m = U * .9;
+  objs.push({kind: 'goo', type: 'goo', p: p.i, ru: .45, x: a + m + Math.random() * (b - a - 2 * m), y: -U, vy: H * .2 * (.9 + Math.random() * .2), rot: 0, vr: 0});
+  if (!p.gooed) { p.gooed = true; npc(p, 'rex', "Black goo! Don't step in it!") }
+}
+function splat(o) {
+  const [a, b] = lane(o.p), h = GOO.half * U;
+  puddles.push({p: o.p, x: Math.min(b - h, Math.max(a + h, o.x)), t: 0, hit: false});
+  burst(o.x, Math.min(o.y, GY - U * .2), '#3b2357', 18, 2); sfx('goo');
+}
+// each puddle slows the hero once, for GOO.slow seconds from the moment he touches it
+function gooStep(dt) {
+  puddles = puddles.filter(q => (q.t += dt) < GOO.stay);
+  for (const q of puddles) {
+    const p = players[q.p];
+    if (q.hit || !p || p.down || p.won || Math.abs(p.x - q.x) > (GOO.half + .25) * U) continue;
+    q.hit = true; p.slow = GOO.slow;
+    pop(p, 'Stuck in goo!', '#c9a2ff');
+  }
+}
 function spawnPickup(p) {
   const [a, b] = lane(p.i), m = U, r = Math.random();
   const o = {kind: 'pick', p: p.i, ru: .6, x: a + m + Math.random() * (b - a - 2 * m), y: -U, vy: H * .15, ph: Math.random() * 6};
@@ -551,7 +575,7 @@ function shout(p) {
 
 /* ---------- levels and the boss meteor ---------- */
 function banner(p, txt, sub, t = 3) { p.ban = {txt, sub, t} }
-const clearSide = p => { objs = objs.filter(o => o.p !== p.i); piles[p.i] = piles[p.i].map(() => []) };
+const clearSide = p => { p.slow = 0; puddles = puddles.filter(q => q.p !== p.i); objs = objs.filter(o => o.p !== p.i); piles[p.i] = piles[p.i].map(() => []) };
 function bossIn(p) {
   const hp = BOSS_HP;
   p.boss = {x: p.x, y: -U * 1.4, vx: 0, vy: H * .12, r: 1, hp, max: hp, hitBy: -1, rot: 0, fl: 0, got: 0, stuck: [],
@@ -638,10 +662,12 @@ function drawBoss(p, t) {
 
 function update(dt) {
   elapsed += dt;
+  gooStep(dt);
   for (const p of players) {
     p.inv = Math.max(0, p.inv - dt); p.ouch = Math.max(0, p.ouch - dt); p.cd = Math.max(0, p.cd - dt);
     if (p.sw >= 0) { p.sw += dt; if (p.sw > SWING) p.sw = -1 }
     p.warn = Math.max(0, p.warn - dt);
+    const stuck = p.slow > 0; p.slow = Math.max(0, p.slow - dt);
     if (p.down || p.won) continue;
     if (p.set === 'north' && (p.bt -= dt) <= 0) { p.bt = 7; shout(p) }
     if (p.set === 'champ') {
@@ -652,7 +678,7 @@ function update(dt) {
     const [a, b] = lane(p.i), m = U * .8;
     if (p.kd) p.tx = p.x + p.kd * (b - a) * .9 * fast * dt;
     p.tx = Math.min(b - m, Math.max(a + m, p.tx));
-    const d = p.tx - p.x, mx = W * 1.6 * fast * dt;
+    const d = p.tx - p.x, mx = (stuck ? U * GOO.speed : W * 1.6) * fast * dt;
     p.x += Math.abs(d) < mx ? d : Math.sign(d) * mx;
     p.x = Math.min(b - m, Math.max(a + m, p.x));
     p.lt += dt;
@@ -664,7 +690,7 @@ function update(dt) {
     if (p.boss) bossStep(p, dt);
     else if (goalCount(p) === 4) bossIn(p);
     if (p.down || p.won) continue;
-    if ((p.spawn -= dt) <= 0) { spawnDebris(p); p.spawn = Math.max(.45, (p.lv ? 1.6 - p.lv * .18 : 2) - p.lt * .005) * (p.boss ? 1.8 : 1) * (.75 + Math.random() * .5) }
+    if ((p.spawn -= dt) <= 0) { spawnDebris(p); if (Math.random() < GOO.chance) spawnGoo(p); p.spawn = Math.max(.45, (p.lv ? 1.6 - p.lv * .18 : 2) - p.lt * .005) * (p.boss ? 1.8 : 1) * (.75 + Math.random() * .5) }
     if ((p.pk -= dt) <= 0) { spawnPickup(p); p.pk = (p.lv ? 3.5 : 2.8) + Math.random() * 2.5 }
   }
   objs = objs.filter(o => {
@@ -685,11 +711,12 @@ function update(dt) {
       const cx = Math.max(p.x - U * .5 - pad, Math.min(o.x, p.x + U * .5 + pad));
       const cy = Math.max(GY - 2.45 * U - pad, Math.min(o.y, GY));
       if (Math.hypot(o.x - cx, o.y - cy) < r * .85) {
-        if (o.kind === 'pick') collect(p, o); else hurt(p, o);
+        if (o.kind === 'pick') collect(p, o); else if (o.kind === 'goo') splat(o); else hurt(p, o);
         return false;
       }
     }
     if (o.kind === 'debris' && land(o)) return false;
+    if (o.kind === 'goo' && o.y > GY - r * .4) { splat(o); return false }
     if (o.y > GY + r * .3) return false;
     return true;
   });
@@ -1086,7 +1113,50 @@ function drawNpcs(dt) {
 }
 
 /* ---------- falling things ---------- */
+function drawGoo(o, t) {
+  const w = Math.sin(t * 9 + o.x) * .05;
+  g.save(); g.translate(o.x, o.y); g.scale(U, U);
+  glow(0, 0, .95, 'rgba(170,90,255,.45)');
+  const q = new Path2D();
+  q.moveTo(0, -.85); q.bezierCurveTo(.1, -.45, .48 + w, -.25, .46 + w, .1); q.bezierCurveTo(.44, .58, -.44, .58, -.46 - w, .1); q.bezierCurveTo(-.48 - w, -.25, -.1, -.45, 0, -.85); q.closePath();
+  g.fillStyle = '#0d0714'; g.fill(q); g.strokeStyle = '#a56bff'; g.lineWidth = .05; g.stroke(q);
+  g.fillStyle = 'rgba(230,210,255,.8)'; g.beginPath(); g.ellipse(-.17, -.02, .07, .13, .4, 0, 7); g.fill();
+  g.restore();
+}
+function drawPuddles(t) {
+  for (const q of puddles) {
+    const k = Math.min(1, q.t / .18), fade = Math.min(1, (GOO.stay - q.t) / .6);
+    g.save(); g.translate(q.x, GY + U * .04); g.scale(U * k, U); g.globalAlpha = fade;
+    const s = new Path2D(), n = 28;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * PI * 2, f = 1 - .07 * (1 + Math.sin(i * 2.6 + q.x)) + .015 * Math.sin(t * 4 + i);
+      s.lineTo(Math.cos(a) * GOO.half * f, Math.sin(a) * .27 * f);
+    }
+    s.closePath();
+    g.fillStyle = '#0d0714'; g.fill(s); g.strokeStyle = '#a56bff'; g.lineWidth = .06; g.stroke(s);
+    g.fillStyle = 'rgba(230,210,255,.55)'; g.beginPath(); g.ellipse(-.7, -.1, .32, .035, 0, 0, 7); g.fill();
+    for (let i = 0; i < 4; i++) {
+      const c = (t * .8 + i * .37) % 1;
+      g.strokeStyle = `rgba(190,140,255,${1 - c})`; g.lineWidth = .035;
+      g.beginPath(); g.arc(-1.05 + i * .7, .04 - c * .12, .04 + c * .09, 0, 7); g.stroke();
+    }
+    g.restore();
+  }
+}
+// goo on the boots while it slows you, with a bar that runs out
+function drawStuck(p, t) {
+  if (!(p.slow > 0) || p.down || p.won) return;
+  g.save(); g.translate(p.x, GY); g.scale(U, U);
+  for (const s of [-1, 1]) {
+    const q = pEl(s * .26, -.1, .25, .17 + .015 * Math.sin(t * 8 + s));
+    g.fillStyle = '#0d0714'; g.fill(q); g.strokeStyle = '#a56bff'; g.lineWidth = .045; g.stroke(q);
+  }
+  draw(pRR(-.5, .2, 1, .16, .08), '#1b1030', .04);
+  g.fillStyle = '#b77dff'; g.fill(pRR(-.46, .24, .92 * p.slow / GOO.slow, .08, .04));
+  g.restore();
+}
 function drawObj(o, t) {
+  if (o.kind === 'goo') { drawGoo(o, t); return }
   g.save(); g.translate(o.x, o.y); g.scale(U, U);
   const r = o.ru;
   if (o.kind === 'debris') {
@@ -1443,7 +1513,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 // test hook, only when served from this computer
-if (location.hostname === '127.0.0.1') window.AW = {step: dt => { update(dt); parts.length = pops.length = 0 }, swing, digCol, colH, scoreOf, resultOf, bossIn, get mode() { return mode }, get elapsed() { return elapsed }, get players() { return players }, get objs() { return objs }, get npcs() { return npcs }, frame, spawnPickup, spawnDebris, forge, fuse, equip, collect, checkSet, start, npc, dig, get piles() { return piles }, face(who, x, y, s, cx) { const k = g; g = cx || main; g.save(); g.translate(x, y); g.scale(s, s); kidFace(who, 1); g.restore(); g = k }};
+if (location.hostname === '127.0.0.1') window.AW = {step: dt => { update(dt); parts.length = pops.length = 0 }, swing, digCol, colH, scoreOf, resultOf, bossIn, get mode() { return mode }, get elapsed() { return elapsed }, get players() { return players }, get objs() { return objs }, get npcs() { return npcs }, frame, spawnPickup, spawnDebris, spawnGoo, get puddles() { return puddles }, forge, fuse, equip, collect, checkSet, start, npc, dig, get piles() { return piles }, face(who, x, y, s, cx) { const k = g; g = cx || main; g.save(); g.translate(x, y); g.scale(s, s); kidFace(who, 1); g.restore(); g = k }};
 function frame(dt) {
   T += dt;
   g = main; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalAlpha = 1;
@@ -1462,9 +1532,9 @@ function frame(dt) {
       hero(d, T);
     });
   }
-  drawPiles(T);
+  drawPiles(T); drawPuddles(T);
   for (const o of objs) { if (o.ph0 == null) o.ph0 = Math.random() * 6; drawObj(o, T) }
-  players.forEach(p => { hero(p, T); drawBoss(p, T) });
+  players.forEach(p => { hero(p, T); drawStuck(p, T); drawBoss(p, T) });
   for (const r of rings) {
     g.strokeStyle = `rgba(190,232,255,${1 - r.t / .6})`; g.lineWidth = U * .18;
     g.beginPath(); g.arc(r.x, r.y, U * 4.5 * r.t / .6, 0, 7); g.stroke();
