@@ -14,7 +14,7 @@ create unique index profiles_name_unique on public.profiles (lower(name));
 create table public.scores (
   id uuid primary key,
   profile_id uuid not null references public.profiles (id),
-  game text not null check (game in ('starfall', 'armor-warrior')),
+  game text not null check (game in ('starfall', 'armor-warrior', 'super-armor-warrior')),
   score integer not null check (score between 1 and 1000000),
   players smallint not null check (players in (1, 2)),
   created_at timestamptz not null default now()

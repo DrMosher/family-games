@@ -8,7 +8,7 @@
   // only lets visitors read, add players, and add scores (no edits, no deletes).
   const CONFIG = {url: 'https://xnacjzeqclisxftlrfdm.supabase.co', key: 'sb_publishable_w7rO0TEJBgizYm8A6yrsOw_YfrEYGPm'};
 
-  const GAMES = {starfall: 'Starfall', 'armor-warrior': 'Armor Warrior'};
+  const GAMES = {starfall: 'Starfall', 'armor-warrior': 'Armor Warrior', 'super-armor-warrior': 'Super Armor Warrior'};
   const AVATARS = ['🐱', '🐶', '🦊', '🐼', '🐸', '🐵', '🦁', '🐯', '🐰', '🐻', '🐲', '🦄', '🐙', '🦖', '🤖', '👾', '🚀', '⭐', '🏈', '🏒'];
   const NAME_OK = /^[A-Za-z0-9 _'.-]{1,16}$/;
 
@@ -84,12 +84,15 @@
   const counts = r => r.game !== 'armor-warrior' || r.score >= 1e5;
   const clock = t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
   function about(game, score) {
+    if (game === 'super-armor-warrior') return score.toLocaleString();
     if (game !== 'armor-warrior') return String(score);
     const lv = Math.floor(score / 1e5), rest = score % 1e5, t = clock(lv > 1 ? 99999 - rest : rest);
     return (lv > 6 ? 'Champion' : `Level ${lv}, ${ARMOR[lv - 1]}`) + ' · ' + t;
   }
   // on the overall board an Armor Warrior level is worth 10, so it sits fairly beside Starfall
-  const worth = r => r.game === 'armor-warrior' ? Math.floor(r.score / 1e5) * 10 : r.score;
+  // Super Armor Warrior scores run to the hundreds of thousands, so they are squeezed to 0-100
+  const worth = r => r.game === 'armor-warrior' ? Math.floor(r.score / 1e5) * 10
+    : r.game === 'super-armor-warrior' ? Math.min(100, Math.round(Math.sqrt(r.score) / 6)) : r.score;
 
   function outbox(item) { const o = get('mg-outbox', []); o.push(item); put('mg-outbox', o) }
   function submit(game, slot, score, np) {
