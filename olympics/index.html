@@ -42,7 +42,9 @@ h1{font-size:clamp(34px,6vw,72px)}
 .row{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:2px solid rgba(255,255,255,.15)}
 .row:first-of-type{border-top:0}
 .row img{width:52px;height:52px;border-radius:50%;background:#fff}
-.row .nm{flex:1;font-size:20px;font-weight:900}
+.row .nm{flex:1;min-width:0;font-size:18px;font-weight:900;overflow-wrap:anywhere}
+.row .m{margin-left:0}
+.row{gap:9px}
 .m{display:inline-flex;align-items:center;gap:4px;font-weight:900;font-size:18px;margin-left:8px}
 .m b{width:20px;height:20px;border-radius:50%;display:block;border:3px solid rgba(0,0,0,.25)}
 .g{background:var(--gold)}.s{background:var(--silver)}.b{background:var(--bronze)}
@@ -60,10 +62,20 @@ h1{font-size:clamp(34px,6vw,72px)}
 .foot{font-size:14px;opacity:.7}
 .top{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 a.btn{text-decoration:none;display:inline-block}
-.names{display:grid;gap:12px;width:min(520px,100%)}
-.names label{display:flex;align-items:center;gap:14px}
-.names img{width:64px;height:64px;border-radius:50%;background:#fff}
-.names input{flex:1;min-width:0;font:inherit;font-size:24px;color:var(--ink);border:4px solid var(--ink);border-radius:16px;padding:10px 14px;-webkit-user-select:text;user-select:text}
+.who{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px;font-size:20px}
+.chip{display:inline-flex;align-items:center;gap:8px;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:4px 14px 4px 5px;font-weight:700}
+.chip img{width:40px;height:40px;border-radius:50%}
+.grid{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:960px}
+button.pl{font:inherit;font-size:22px;color:var(--ink);background:#fff;border:4px solid var(--ink);border-radius:20px;padding:8px 18px 8px 10px;display:flex;align-items:center;gap:12px;cursor:pointer;min-height:72px}
+button.pl img{width:56px;height:56px;border-radius:50%}
+button.pl i{font-style:normal;width:34px;height:34px;line-height:34px;border-radius:50%;background:#dfe7ee;text-align:center;font-size:19px}
+button.pl[aria-pressed=true]{background:var(--gold)}
+button.pl[aria-pressed=true] i{background:var(--ink);color:#fff}
+.avs button{font-size:34px;line-height:1;background:#fff;border:4px solid transparent;border-radius:16px;padding:6px 8px;min-width:60px;min-height:60px;cursor:pointer}
+.avs button[aria-pressed=true]{border-color:var(--ink);background:var(--gold)}
+.avs .pic{height:46px;width:auto;display:block;margin:auto}
+#pname{font:inherit;font-size:24px;color:var(--ink);border:4px solid var(--ink);border-radius:16px;padding:10px 14px;width:min(80vw,360px);-webkit-user-select:text;user-select:text}
+.err{color:#b3203f;font-size:20px;min-height:1.3em}
 </style>
 </head>
 <body>
@@ -72,24 +84,19 @@ a.btn{text-decoration:none;display:inline-block}
 <div id="s-ready" class="screen"></div>
 <div id="s-turn" class="screen"></div>
 <div id="s-medals" class="screen"></div>
-<div id="s-names" class="screen"></div>
+<div id="s-pick" class="screen"></div>
+<script src="../profiles.js"></script>
 <script>
 'use strict';
 /* ---------- data ---------- */
-// Starting names. Names typed on the Change names screen are kept on this device only.
-const PLAYERS=[
- {id:'p1',name:'Dad',color:'#59769a',skin:'#f3bd96',pic:'cap'},
- {id:'p2',name:'Mom',color:'#a75982',skin:'#f3bd96',pic:'long'},
- {id:'p3',name:'Rex',color:'#438ac1',skin:'#f3bd96',pic:'blue'},
- {id:'p4',name:'Jack',color:'#258c85',skin:'#f3bd96',pic:'teal'}
-];
-PLAYERS.forEach(p=>p.first=p.name);
+// Players are the Mosher Games profiles (../profiles.js), the same names as on the
+// leaderboard. Each game picks who is there. Medals and records are kept on this device.
+const MAXP=8;
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const KEY='mosher-olympics-v1';
-let store={tally:{},hs:{},names:{}};
-try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r&&r.tally)store=r}catch(e){}
-store.hs=store.hs||{};store.names=store.names||{};
-PLAYERS.forEach(p=>{p.name=store.names[p.id]||p.first;store.tally[p.id]=store.tally[p.id]||{g:0,s:0,b:0}});
+const KEY='mosher-olympics-v2';
+let store={tally:{},hs:{},who:{},roster:[]};   // who = last known name and picture, roster = ids in turn order
+try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r&&r.tally)store=Object.assign(store,r)}catch(e){}
+const tallyOf=id=>store.tally[id]=store.tally[id]||{g:0,s:0,b:0};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
 
 /* ---------- canvas ---------- */
@@ -104,8 +111,19 @@ function circ(c,x,y,r,f){c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=f;c.fill()}
 
 /* ---------- players: the family portraits from ../avatars, on a small drawn body ---------- */
 const HW=210,HH=172;   // the head and neck part of a 210 x 238 portrait
-PLAYERS.forEach(p=>{p.img=new Image();p.img.onload=()=>{const o=document.createElement('canvas');o.width=HW*2;o.height=HH*2;
-  o.getContext('2d').drawImage(p.img,0,0,HW*2,476);p.head=o};p.img.src='../avatars/'+p.pic+'.svg'});
+const LOOK={'pic-cap':'#59769a','pic-long':'#a75982','pic-blue':'#438ac1','pic-teal':'#258c85'},SHIRTS=['#2f6fdb','#2fa36b','#f08a24','#8a4fd6','#e2506b','#2b8fbf'];
+const made={};
+function person(id){   // a profile, ready to draw
+ const q=MG.profiles().find(p=>p.id===id)||store.who[id];if(!q)return null;
+ store.who[id]={name:q.name,avatar:q.avatar};
+ const key=id+q.avatar;let p=made[key];
+ if(!p){p=made[key]={id,skin:'#f3bd96',color:LOOK[q.avatar]||SHIRTS[[...id].reduce((n,c)=>n+c.charCodeAt(0),0)%SHIRTS.length]};
+  const cvs=(w,h)=>{const o=document.createElement('canvas');o.width=w;o.height=h;return o};
+  if(MG.PICS[q.avatar]){p.url=MG.picURL(q.avatar);const im=new Image();im.onload=()=>{const o=cvs(HW*2,HH*2);o.getContext('2d').drawImage(im,0,0,HW*2,476);p.head=o;p.face=im};im.src=p.url}
+  else{const draw=(w,h,z,d=.54)=>{const o=cvs(w,h),c=o.getContext('2d');c.font=z+'px Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#16264a';c.fillText(q.avatar,w/2,h*d);return o};
+   p.head=draw(HW*2,HH*2,270,.62);p.face=draw(210,238,160);p.url=draw(240,240,170).toDataURL()}}
+ p.name=q.name;return p}
+const roster=()=>store.roster.map(person).filter(Boolean);
 function avatar(c,p,x,y,s,o){o=o||{};
  c.save();c.translate(x,y);c.rotate(o.lean||0);c.lineCap='round';c.lineJoin='round';
  const ph=o.run||0;
@@ -121,7 +139,7 @@ function avatar(c,p,x,y,s,o){o=o||{};
  const hh=s*.38,hw=hh*HW/HH;
  if(p.head)c.drawImage(p.head,-hw/2,-s*.62-hh,hw,hh);else circ(c,0,-s*.8,s*.15,p.skin);
  c.restore()}
-const avURL=p=>'../avatars/'+p.pic+'.svg';
+const avURL=p=>p.url;
 
 /* ---------- mini-games ---------- */
 const sine=t=>Math.sin(t);
@@ -133,7 +151,7 @@ function skyline(c,y,h,col){ // Minneapolis-ish silhouette
  c.fillRect(22.8*u,y-h*.82,3.4*u,h*.14);c.fillRect(27.8*u,y-h*1.15,1.4*u,h*.15);c.fillRect(28.2*u,y-h*1.3,.6*u,h*.15);
  c.beginPath();c.moveTo(65*u,y-h*.9);c.lineTo(68*u,y-h*1.12);c.lineTo(71*u,y-h*.9);c.fill()}
 function hud(c,p,ev,right,sub){
- if(p.img.complete)c.drawImage(p.img,16,14,66,75);
+ if(p.face)c.drawImage(p.face,16,14,66,75);
  T(c,p.name,92,36,30,'#16264a');T(c,ev,92,64,16,'rgba(22,38,74,.7)','left','800');
  T(c,right,W-28,38,40,'#16264a','right');if(sub)T(c,sub,W-28,70,16,'rgba(22,38,74,.7)','right','800')}
 
@@ -264,7 +282,7 @@ function fieldGoal(p){const N=5;let k=0,tot=0,st='aim',m=0,pos=0,ft=0,res='',pts
   if(st==='fly'&&ft>1.2)TD(c,res,W/2,H*.5,H*.1,res==='GOOD!'?'#ffc62f':'#fff','center');
   if(st==='fly'&&ft>1.2)T(c,'+'+pts,W/2,H*.6,44,'#fff','center');
   c.save();c.fillStyle='rgba(255,255,255,.9)';rr(c,0,0,W,100,0);c.fill();c.restore();
-  if(p.img.complete)c.drawImage(p.img,16,14,66,75);T(c,p.name,92,36,30,'#16264a');T(c,ven+' field goals',92,64,16,'rgba(22,38,74,.7)','left','800');
+  if(p.face)c.drawImage(p.face,16,14,66,75);T(c,p.name,92,36,30,'#16264a');T(c,ven+' field goals',92,64,16,'rgba(22,38,74,.7)','left','800');
   T(c,tot+' pts',W-28,38,40,'#16264a','right');T(c,'Kick '+Math.min(N,k+1)+' of '+N,W-28,70,16,'rgba(22,38,74,.7)','right','800');
   if(k===0&&st==='aim')T(c,'Tap when the marker is in the green',W/2,H*.8,22,'#fff','center')}}}
 
@@ -314,45 +332,62 @@ const $=id=>document.getElementById(id);
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));cv.style.display='none';play=null;if(id)$(id).classList.add('on')}
 let run=null,play=null,cd=0,game=null,pressed=false;
 const medalCls=['g','s','b'],medalName=['Gold','Silver','Bronze'];
-function tallyHTML(){return PLAYERS.slice().sort((a,b)=>{const A=store.tally[a.id],B=store.tally[b.id];return B.g-A.g||B.s-A.s||B.b-A.b}).map(p=>{const t=store.tally[p.id];
+function tallyHTML(){const ids=[...new Set([...(run?run.ps.map(p=>p.id):store.roster),...Object.keys(store.tally).filter(i=>{const t=store.tally[i];return t.g+t.s+t.b>0})])];
+ const ps=ids.map(person).filter(Boolean);if(!ps.length)return '<div class="row"><span class="nm">No medals yet</span></div>';
+ return ps.sort((a,b)=>{const A=tallyOf(a.id),B=tallyOf(b.id);return B.g-A.g||B.s-A.s||B.b-A.b}).map(p=>{const t=tallyOf(p.id);
  return `<div class="row"><img src="${avURL(p)}" alt=""><span class="nm">${esc(p.name)}</span><span class="m"><b class="g"></b>${t.g}</span><span class="m"><b class="s"></b>${t.s}</span><span class="m"><b class="b"></b>${t.b}</span></div>`}).join('')}
-const nameOf=h=>esc((PLAYERS.find(p=>p.id===h.id)||{name:'?'}).name);
-function home(){
+const nameOf=h=>esc((person(h.id)||{name:'?'}).name);
+function home(){run=null;const ps=roster();
  const cards=EVENTS.map((e,i)=>{const h=store.hs[e.id];
-  return `<button class="ev" data-i="${i}"><div class="sw" style="background:${e.col}"></div><h3>${e.name}</h3><div class="pl">${e.place}</div><div class="rec">${h?'Record: '+e.make(PLAYERS[0]).fmt(h.score)+' by '+nameOf(h):'No record yet'}</div></button>`}).join('');
- $('s-home').innerHTML=`<div class="home"><div><div class="top"><a class="btn ghost" href="../">&larr; All games</a><button class="btn ghost" id="names">Change names</button></div><h1>Mosher Olympics<span class="dots"><i style="background:#2b8fbf"></i><i style="background:#c78f4e"></i><i style="background:#6dbb5a"></i><i style="background:#7a4fc0"></i><i style="background:#e08a3c"></i></span></h1>
- <p class="sub">Five quick events. Pass the iPad, one turn each. Best score wins gold.</p></div>
- <div class="main"><div><div style="margin-bottom:16px"><button class="btn gold" id="all">Start the Games</button></div><div class="events">${cards}</div></div>
+  return `<button class="ev" data-i="${i}"><div class="sw" style="background:${e.col}"></div><h3>${e.name}</h3><div class="pl">${e.place}</div><div class="rec">${h?'Record: '+e.make({}).fmt(h.score)+' by '+nameOf(h):'No record yet'}</div></button>`}).join('');
+ $('s-home').innerHTML=`<div class="home"><div><div class="top"><a class="btn ghost" href="../">&larr; All games</a></div><h1>Mosher Olympics<span class="dots"><i style="background:#2b8fbf"></i><i style="background:#c78f4e"></i><i style="background:#6dbb5a"></i><i style="background:#7a4fc0"></i><i style="background:#e08a3c"></i></span></h1>
+ <p class="sub">Five quick events. Pick who's here, pass the iPad, one turn each. Best score wins gold.</p></div>
+ <div class="main"><div><div class="who">${ps.length?'Playing: '+ps.map(p=>`<span class="chip"><img src="${avURL(p)}" alt="">${esc(p.name)}</span>`).join(''):''}<button class="btn ghost" id="who">${ps.length?'Change players':'Choose players'}</button></div><div style="margin-bottom:16px"><button class="btn gold" id="all">Start the Games</button></div><div class="events">${cards}</div></div>
  <div class="board"><h3>Medal tally</h3>${tallyHTML()}<div style="margin-top:12px"><button class="btn ghost" style="color:#fff;border-color:#fff" id="reset">Erase all medals and records</button></div></div></div>
- <div class="foot">Tap an event card to play just that one. Names, medals and records stay on this iPad.</div></div>`;
+ <div class="foot">Tap an event card to play just that one. Medals and records stay on this iPad.</div></div>`;
  $('s-home').querySelectorAll('.ev').forEach(b=>b.onclick=()=>start(+b.dataset.i,false));
  $('all').onclick=()=>start(0,true);
- $('names').onclick=names;
- $('reset').onclick=()=>{if($('reset').dataset.s){PLAYERS.forEach(p=>store.tally[p.id]={g:0,s:0,b:0});store.hs={};save();home()}else{$('reset').dataset.s=1;$('reset').textContent='Sure? Tap again to erase everything'}};
+ $('who').onclick=()=>pick(home);
+ $('reset').onclick=()=>{if($('reset').dataset.s){store.tally={};store.hs={};save();home()}else{$('reset').dataset.s=1;$('reset').textContent='Sure? Tap again to erase everything'}};
  show('s-home')}
-function names(){
- $('s-names').innerHTML=`<div class="center"><h2>Who's playing?</h2><div class="names">${PLAYERS.map(p=>`<label><img src="${avURL(p)}" alt=""><input data-id="${p.id}" maxlength="12" value="${esc(p.name)}" aria-label="Name for ${esc(p.first)}" autocomplete="off" autocorrect="off" spellcheck="false"></label>`).join('')}</div><p class="where">Names stay on this iPad.</p><button class="btn gold" id="nsave">Save names</button></div>`;
- $('nsave').onclick=()=>{$('s-names').querySelectorAll('input').forEach(b=>{const p=PLAYERS.find(q=>q.id===b.dataset.id),v=b.value.trim();p.name=v||p.first;if(v&&v!==p.first)store.names[p.id]=v;else delete store.names[p.id]});save();home()};
- show('s-names')}
-function start(i,all){run={i,all,pi:0,res:[]};ready()}
-function ready(){const p=PLAYERS[run.pi],e=EVENTS[run.i];
- $('s-ready').innerHTML=`<div class="center"><div class="where">${e.name} at ${e.place}</div><img class="big" src="${avURL(p)}" alt=""><h2>Pass the iPad to ${esc(p.name)}</h2><p class="how">${e.how}</p><button class="btn gold" id="go">${esc(p.name)} is ready</button></div>`;
+function pick(then){   // choose from the Mosher Games players; tap order is turn order
+ let sel=roster().map(p=>p.id),av=MG.AVATARS[0];
+ $('s-pick').innerHTML=`<div class="center"><h2>Who's playing?</h2><p class="where">Tap everyone who is here, in the order you'll take turns.</p><div class="grid" id="plist"></div><div class="err" id="perr" role="status"></div>
+ <div class="top" style="justify-content:center"><button class="btn gold" id="pgo"></button><button class="btn ghost" id="pnew">Add a new player</button><button class="btn ghost" id="pback">Back</button></div>
+ <div id="pform" hidden><div class="grid avs" id="avs" style="margin-bottom:14px">${MG.AVATARS.map(a=>`<button data-a="${a}" aria-pressed="${a===av}" aria-label="picture: ${MG.PICS[a]||a}">${MG.pic(a)}</button>`).join('')}</div><div class="top" style="justify-content:center"><input id="pname" maxlength="16" placeholder="Name" aria-label="Name" autocomplete="off" autocorrect="off" spellcheck="false"><button class="btn" id="pmake">Add</button></div></div></div>`;
+ const err=t=>$('perr').textContent=t||'';
+ const list=()=>{const all=MG.profiles();
+  $('plist').innerHTML=all.length?all.map(q=>{const p=person(q.id),n=sel.indexOf(q.id);return `<button class="pl" data-id="${q.id}" aria-pressed="${n>=0}"><i>${n>=0?n+1:'+'}</i><img src="${avURL(p)}" alt="">${esc(q.name)}</button>`}).join(''):'<p class="how">No players yet. Add the first one.</p>';
+  $('pgo').textContent=sel.length?(sel.length===1?'Play with 1 player':`Play with ${sel.length} players`):'Nobody picked yet'};
+ const add=id=>{if(sel.length>=MAXP){err(`Up to ${MAXP} players at a time.`);return}sel.push(id)};
+ $('plist').onclick=e=>{const b=e.target.closest('button');if(!b)return;err();const id=b.dataset.id;if(sel.includes(id))sel=sel.filter(i=>i!==id);else add(id);list()};
+ $('avs').onclick=e=>{const b=e.target.closest('button');if(!b)return;av=b.dataset.a;$('avs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+ $('pnew').onclick=()=>{$('pform').hidden=!$('pform').hidden;if(!$('pform').hidden)$('pform').scrollIntoView({block:'end'})};
+ $('pmake').onclick=async()=>{$('pmake').disabled=true;const r=await MG.create($('pname').value,av);$('pmake').disabled=false;if(typeof r==='string'){err(r);return}err();$('pname').value='';$('pform').hidden=true;add(r.id);list()};
+ $('pname').onkeydown=e=>{if(e.key==='Enter')$('pmake').click()};
+ $('pback').onclick=home;
+ $('pgo').onclick=()=>{if(!sel.length){err('Tap at least one player.');return}store.roster=sel;save();then()};
+ list();show('s-pick');MG.refresh().then(()=>{if($('s-pick').classList.contains('on'))list()})}
+function start(i,all){const ps=roster();if(!ps.length){pick(()=>start(i,all));return}run={i,all,pi:0,res:[],ps};ready()}
+function ready(){const p=run.ps[run.pi],e=EVENTS[run.i];
+ $('s-ready').innerHTML=`<div class="center"><div class="where">${e.name} at ${e.place}</div><img class="big" src="${avURL(p)}" alt=""><h2>${run.ps.length>1?'Pass the iPad to '+esc(p.name):esc(p.name)+', get set'}</h2><p class="how">${e.how}</p><button class="btn gold" id="go">${esc(p.name)} is ready</button></div>`;
  $('go').onclick=()=>{askTilt();begin()};show('s-ready')}
 function askTilt(){try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{})}catch(e){}}
 let gammaHandler=null;
-function begin(){const p=PLAYERS[run.pi],e=EVENTS[run.i];show(null);cv.style.display='block';resize();
+function begin(){const p=run.ps[run.pi],e=EVENTS[run.i];show(null);cv.style.display='block';resize();
  game=e.make(p);game.done=false;cd=3;play={p,e};
  if(game.setTilt){let got=false;gammaHandler=ev=>{if(ev.gamma!=null&&Math.abs(ev.gamma)>1.5||got){got=true;const o=(screen.orientation&&screen.orientation.angle)||0;let g=ev.gamma;if(o===90)g=ev.beta;else if(o===270||o===-90)g=-ev.beta;game.setTilt(Math.max(-1,Math.min(1,g/22)))}};
   try{addEventListener('deviceorientation',gammaHandler)}catch(err){}}}
 function endTurn(){if(gammaHandler){removeEventListener('deviceorientation',gammaHandler);gammaHandler=null}
  const p=play.p,e=play.e,s=game.score(),f=game.fmt(s);run.res.push({p,s,f});
  const h=store.hs[e.id];let rec=false;if(!h||s>h.score){store.hs[e.id]={score:s,id:p.id};rec=true}save();
- const last=run.pi===PLAYERS.length-1,nxt=PLAYERS[run.pi+1];
- $('s-turn').innerHTML=`<div class="center"><img class="big" src="${avURL(p)}" alt=""><h2>${esc(p.name)}: ${f}</h2>${rec&&s>0?'<span class="badge">New record!</span>':''}<button class="btn gold" id="nx">${last?'See the medals':'Pass to '+esc(nxt.name)}</button></div>`;
+ const last=run.pi===run.ps.length-1,nxt=run.ps[run.pi+1];
+ $('s-turn').innerHTML=`<div class="center"><img class="big" src="${avURL(p)}" alt=""><h2>${esc(p.name)}: ${f}</h2>${rec&&s>0?'<span class="badge">New record!</span>':''}<button class="btn gold" id="nx">${last?(run.ps.length>1?'See the medals':'See the result'):'Pass to '+esc(nxt.name)}</button></div>`;
  $('nx').onclick=()=>{if(last)medals();else{run.pi++;ready()}};show('s-turn')}
 function medals(){const e=EVENTS[run.i],r=run.res.slice().sort((a,b)=>b.s-a.s);
  let rank=0;r.forEach((x,i)=>{if(i>0&&x.s===r[i-1].s)x.rank=r[i-1].rank;else x.rank=i});
- r.forEach(x=>{if(x.rank<3){store.tally[x.p.id][['g','s','b'][x.rank]]++}});save();
+ if(r.length<2)r[0].rank=9;
+ r.forEach(x=>{if(x.rank<3){tallyOf(x.p.id)[['g','s','b'][x.rank]]++}});save();
  const lastEv=run.i===EVENTS.length-1,more=run.all&&!lastEv;
  $('s-medals').innerHTML=`<div class="center"><h2>${e.name} results</h2><div class="rank">${r.map(x=>`<div class="rk"><img src="${avURL(x.p)}" alt=""><span class="nm">${esc(x.p.name)}</span><span>${x.f}</span>${x.rank<3?`<span class="md ${medalCls[x.rank]}" title="${medalName[x.rank]}"></span>`:'<span class="md" style="visibility:hidden"></span>'}</div>`).join('')}</div>
  <div class="board" style="width:min(640px,100%);text-align:left"><h3>Medal tally</h3>${tallyHTML()}</div>
@@ -372,9 +407,10 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();if(!game||cd>0)return;p
 cv.addEventListener('pointermove',e=>{if(!game||cd>0||!pressed)return;const[x,y]=pt(e);game.move?game.move(x,y):(game.down&&game.setTilt&&0)});
 addEventListener('pointerup',()=>{pressed=false;game&&game.up&&game.up()});
 addEventListener('pointercancel',()=>{pressed=false;game&&game.up&&game.up()});
-addEventListener('keydown',e=>{if(!game)return;if(e.key==='ArrowLeft'&&'key'in game)game.key=-1;if(e.key==='ArrowRight'&&'key'in game)game.key=1;if(e.key===' '||e.key==='Enter'){if(cd<=0)game.down&&game.down(W*.3,0)}});
+addEventListener('keydown',e=>{if(!game||!play)return;if(e.key==='ArrowLeft'&&'key'in game)game.key=-1;if(e.key==='ArrowRight'&&'key'in game)game.key=1;if(e.key===' '||e.key==='Enter'){if(cd<=0)game.down&&game.down(W*.3,0)}});
 addEventListener('keyup',e=>{if(game&&'key'in game&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))game.key=0});
 home();
+MG.refresh().then(()=>{if($('s-home').classList.contains('on'))home()});
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('../sw.js')</script>
 </body>
