@@ -48,11 +48,22 @@ button.pants.on{background:#1f7a55;box-shadow:0 5px 0 #0b3a27}button.pants.no{ba
 .pants canvas{width:min(15vw,20vh);height:auto}.pn{font-size:clamp(14px,2.7vh,24px)}.pd{font-size:clamp(12px,2vh,18px);font-weight:500;line-height:1.15}.pc{font-size:clamp(14px,2.5vh,22px);color:#ffd84a}
 .corner{position:fixed;top:max(2vh,env(safe-area-inset-top));font:700 clamp(16px,2.8vh,26px) Arial,Helvetica,sans-serif;color:#fff;text-decoration:none;background:rgba(255,255,255,.14);border-radius:999px;padding:.35em .9em;min-height:44px;display:inline-flex;align-items:center;box-shadow:none}
 .allg{left:max(2vw,env(safe-area-inset-left))}.mute{right:max(2vw,env(safe-area-inset-right))}
+#pz{top:calc(min(10vh,11.1vw)*2.25);left:max(1.2vw,env(safe-area-inset-left));width:60px;height:60px;padding:0;justify-content:center;gap:8px}
+#pz i{width:8px;height:24px;border-radius:3px;background:#fff}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<button class="corner" id="pz" tabindex="-1" aria-label="Pause" hidden><i></i><i></i></button>
+
+<div class="ov" id="pause" hidden>
+  <button class="corner mute">🔊</button>
+  <h2>Paused</h2>
+  <button id="resume">Keep playing</button>
+  <button id="quit" class="alt">End this run</button>
+  <p class="small">Ending keeps your score and coins.</p>
+</div>
 
 <div class="ov" id="menu">
   <a class="corner allg" href="../">&larr; All games</a>
@@ -141,15 +152,16 @@ const CARDS = {
   boots:  {i: '🥾', n: 'Rubber Boots',  max: 1, d: ['Goo cannot slow you down.']}
 };
 const SNACK = {i: '🐟', n: 'Fish Snack', d: ['Heal one heart and grab 25 coins.']};
+// each pair suits a way of playing. Owned pairs are saved by position, so keep the order
 const UNDIES = [
   {n: 'Polka Dots',       cost: 0,    d: 'Classic. No powers.', c: null},
-  {n: 'Heart Boxers',     cost: 120,  d: 'Start with one more heart.', c: '#ff6b8a', heart: 1},
-  {n: 'Lightning Briefs', cost: 220,  d: 'Start with the Lightning Jar.', c: '#3b3fb8', card: 'zap'},
-  {n: 'Leopard Print',    cost: 340,  d: 'Start with Quick Hands.', c: '#d9a045', card: 'hands'},
-  {n: 'Cannon Camo',      cost: 480,  d: 'Start with the Black Cannon.', c: '#5f7a3c', card: 'cannon'},
-  {n: 'Cat Pajamas',      cost: 650,  d: 'Start with a Space Kitten.', c: '#b79be8', card: 'kitten'},
-  {n: 'Rocket Pants',     cost: 850,  d: 'Supers last 4 seconds longer.', c: '#d83a3a', sup: 4},
-  {n: 'Golden Undies',    cost: 1300, d: 'Twice the coins after every run.', c: '#ffcf3a', rich: 2}
+  {n: 'Heart Boxers',     cost: 2400,  d: 'Tough guy: 1 more heart, and hits never break your combo.', c: '#ff6b8a', heart: 1, calm: 1},
+  {n: 'Lightning Briefs', cost: 600,  d: 'Combo king: combos last longer, and every 10 calls lightning.', c: '#3b3fb8', long: 1.6, storm: 1},
+  {n: 'Leopard Print',    cost: 1000, d: 'Fast hands: rapid swings that hit 4 things. Home runs charge slowly.', c: '#d9a045', many: 4, cd: .22, charge: 1.6},
+  {n: 'Cannon Camo',      cost: 1600, d: 'Slugger: home runs explode and crush bosses. Quick swings hit 1 thing.', c: '#5f7a3c', many: 1, slug: 1},
+  {n: 'Cat Pajamas',      cost: 3200, d: 'Cat boss: start with a kitten, and kittens throw twice as fast.', c: '#b79be8', card: 'kitten', cats: .5},
+  {n: 'Rocket Pants',     cost: 4000, d: 'Armor hunter: 4 pieces make you SUPER, and it lasts 4 seconds longer.', c: '#d83a3a', sup: 4, need: 4},
+  {n: 'Golden Undies',    cost: 5500, d: 'Daredevil: twice the coins after a run, but one less heart.', c: '#ffcf3a', rich: 2, heart: -1}
 ];
 const DARES = [
   ['duck', 8, 'Whack 8 rubber ducks'], ['piano', 2, 'Smash 2 pianos'], ['combo', 30, 'Get a 30 combo'], ['homer', 20, 'Hit 20 home runs'],
@@ -162,6 +174,8 @@ const KIND = {   // hits to smash, size, speed, points, coins
 };
 const SUPT = 8, SWING = .3, REST = .45, MAXH = 3;
 const GOO = {half: 1.5, stay: 7, speed: 4};
+// junk that lands cracks the ground; when it is full, a quake hits every hero. pace = how much faster junk comes
+const GROUND = {full: 6, two: .9, pace: 1.2, sat: 2, piano: 3};
 
 let DPR = 1, W = 0, H = 0, U = 0, GY = 0, bg = null, beams = [], twinkles = [], kittens = [];
 let mode = 'menu', np = 1, players = [], R = null, junk = [], shots = [], coins = [], picks = [], puddles = [], lasers = [], zaps = [];
@@ -270,19 +284,20 @@ function music() {
 const bare = () => ({head: null, chest: null, arms: null, legs: null, feet: null});
 const worn = p => SLOTS.filter(s => p.arm[s]);
 const stageOf = () => STAGES[R.stage % 6], loopOf = () => Math.floor(R.stage / 6);
-const card = k => R?.cards[k] || 0;
+const card = k => R?.cards[k] || 0, wear = () => UNDIES[save.wear];
+const comboT = () => 2.8 * (wear().long || 1), starsNeeded = () => wear().need || 5;
 const alive = () => players.filter(p => !p.down);
 function newPlayer(i) {
   const [a, b] = lane(i);
   return {i, x: (a + b) / 2, tx: (a + b) / 2, kd: 0, hearts: MAXH, arm: bare(), star: 0, sup: 0, supK: -1, tick: 0, inv: 0, ouch: 0, sw: -1, swn: 0, cd: 0, buf: 0, chg: 0, homer: false, got: 0, pow: 0, big: 1, down: false, rev: 0, slow: 0, set: null, who: i ? 'blond' : 'red'};
 }
-const hideAll = () => ['menu', 'over', 'cards', 'drawer'].forEach(k => { $(k).hidden = true });
+const hideAll = () => ['menu', 'over', 'cards', 'drawer', 'pause'].forEach(k => { $(k).hidden = true });
 function start(n) {
   np = n; mode = 'play';
   COLORS.forEach((c, i) => { c.def = c.def || c.name; c.name = window.MG ? MG.label(i, c.def) : c.def });
   const un = UNDIES[save.wear], kids = Math.random() < .5 ? ['red', 'blond'] : ['blond', 'red'];
   R = {t: 0, stage: 0, phase: 'wave', pt: 0, score: 0, combo: 0, comboT: 0, top: 0, coins: 0, xp: 0, lvl: 0, need: 10, pend: 0, cards: {}, spawn: 1.2, pick: 2.5, ev: 7, boss: null,
-    stop: 0, slowmo: 0, ban: null, smash: 0, hitThis: false, maxH: MAXH + (un.heart || 0), kit: [0, .5, 1], can: 2, stats: {}, dare: DARES[save.dare % DARES.length], dareDone: false, seen: {}, over: 0};
+    stop: 0, slowmo: 0, ban: null, smash: 0, hitThis: false, maxH: MAXH + (un.heart || 0), kit: [0, .5, 1], can: 2, stats: {}, dare: DARES[save.dare % DARES.length], dareDone: false, seen: {}, over: 0, crack: 0, jolt: 0};
   if (un.card) R.cards[un.card] = 1;
   players = Array.from({length: np}, (_, i) => ({...newPlayer(i), who: kids[i], hearts: R.maxH}));
   junk = []; shots = []; coins = []; picks = []; puddles = []; lasers = []; zaps = []; parts = []; pops = []; rings = []; npcs = [];
@@ -302,7 +317,7 @@ function end() {
   $('ores').textContent = sc.toLocaleString();
   $('ostat').textContent = `${R.stage >= 6 ? 'You beat Emperor Whiskers! ' : ''}Stage ${R.stage + 1} · Best combo ${R.top} · ${R.smash} smashed`;
   $('opay').textContent = `+${pay} coins${R.dareDone ? ' (dare done!)' : ''}`;
-  const next = UNDIES.findIndex((u, i) => !save.own.includes(i));
+  const next = UNDIES.reduce((b, u, i) => save.own.includes(i) || (b >= 0 && UNDIES[b].cost <= u.cost) ? b : i, -1);   // the cheapest one left
   $('onext').hidden = next < 0;
   if (next >= 0) {
     const u = UNDIES[next], k = Math.min(1, save.coins / u.cost);
@@ -340,6 +355,12 @@ function drawer() {
   }));
 }
 $('b1').onclick = () => start(1); $('b2').onclick = () => start(2);
+// pause: the button, Escape or P, a controller's Options button, or leaving the app
+function pause() { if (mode !== 'play' || !alive().length) return; mode = 'pause'; ptr.clear(); menuText(); $('pause').hidden = false; armed = performance.now() + 350; $('resume').focus() }
+function resume() { if (mode !== 'pause') return; $('pause').hidden = true; mode = 'play'; R.slowmo = Math.max(R.slowmo, .8); last = performance.now(); document.activeElement?.blur() }   // a slow start, to find your place
+$('pz').addEventListener('pointerdown', e => { e.preventDefault(); pause() }); $('pz').onclick = pause;
+$('resume').onclick = ok(resume); $('quit').onclick = ok(end);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause() });
 $('again').onclick = ok(() => start(np)); $('home').onclick = ok(toMenu);
 $('odrawer').onclick = ok(drawer); $('mdrawer').onclick = drawer; $('dback').onclick = toMenu;
 document.querySelectorAll('.mute').forEach(b => { b.onclick = () => { save.mute = !save.mute; keep(); audio(); if (master) master.gain.value = save.mute ? 0 : 1; menuText() } });
@@ -392,18 +413,20 @@ for (const t of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListe
 const keys = {};
 addEventListener('keydown', e => {
   if (!keys[e.code]) {
+    if (e.code === 'Escape' || e.code === 'KeyP') mode === 'pause' ? resume() : pause();
     if (mode === 'play') { if (e.code === 'KeyW' || (np === 1 && e.code === 'Space')) swing(players[0]); if (e.code === 'ArrowUp') swing(players[np - 1]) }
     else if (mode === 'cards' && /^Digit[123]$/.test(e.code) && performance.now() >= armed) choose(+e.code[5] - 1);
   }
   keys[e.code] = 1;
 });
 addEventListener('keyup', e => { keys[e.code] = 0 });
-let padPrev = [], padSide = [];
+let padPrev = [], padSide = [], padOpt = [];
 function readInput() {
   let ps = []; try { ps = [...(navigator.getGamepads?.() || [])].filter(Boolean) } catch (e) {}
   ps.forEach((gp, k) => {
     const b = gp.buttons.slice(0, 4).some(x => x.pressed), d = (gp.axes[0] || 0) + (gp.buttons[15]?.pressed ? 1 : 0) - (gp.buttons[14]?.pressed ? 1 : 0), side = Math.abs(d) > .5 ? Math.sign(d) : 0;
-    const box = ['menu', 'over', 'cards', 'drawer'].map($).find(x => !x.hidden);
+    const opt = !!gp.buttons[9]?.pressed; if (opt && !padOpt[k]) mode === 'pause' ? resume() : pause(); padOpt[k] = opt;
+    const box = ['menu', 'over', 'cards', 'drawer', 'pause'].map($).find(x => !x.hidden);
     if (box) {
       const bs = [...box.querySelectorAll('button')].filter(x => x.offsetParent), at = bs.indexOf(document.activeElement);
       if (side && side !== padSide[k]) bs[(at + side + bs.length) % bs.length]?.focus();
@@ -453,7 +476,7 @@ function wave(dt) {
     const s = R.stage, r = Math.random();
     add(r < .16 ? 'glint' : r < .28 ? 'duck' : s > 0 && r < .4 ? 'comet' : s > 1 && r < .5 ? 'sat' : 'rock', nearX());
     if (s > 0 && Math.random() < .1) goo(nearX());
-    R.spawn = Math.max(.2, (R.boss ? 1.2 : (R.stage ? .85 : 1.15) - R.pt * .008)) / hard() / (np === 2 ? 1.8 : 1) * rnd(.7, 1.3);
+    R.spawn = Math.max(.2, (R.boss ? 1.2 : (R.stage ? .85 : 1.15) - R.pt * .008)) / hard() / GROUND.pace / (np === 2 ? 1.8 : 1) * rnd(.7, 1.3);
   }
   if (!R.boss && (R.ev -= dt) <= 0 && R.pt < WAVE - 5) { R.ev = 10; event() }
 }
@@ -477,13 +500,14 @@ function splat(o) {
 const mult = () => Math.min(MAXMULT, 1 + Math.floor(R.combo / 6));
 const WORDS = {10: 'NICE!', 20: 'SUPER!', 35: 'BONKERS!', 50: 'UNREAL!', 75: 'CATASTROPHE!', 100: 'PURRFECT!', 150: 'LEGENDARY!', 200: 'HOW?!'};
 function tally(x, y, pts) {
-  R.combo++; R.comboT = 2.8; R.smash++; R.top = Math.max(R.top, R.combo);
+  R.combo++; R.comboT = comboT(); R.smash++; R.top = Math.max(R.top, R.combo);
   if (R.combo === 30) stat('combo', 30);
   const got = pts * mult(); R.score += got;
   tone(note(Math.min(19, R.combo % 25)), .12, 'triangle', .07);
   if (pts >= 25 || R.combo % 5 === 0) pop(x, y, '+' + got, '#ffe9a8', .36);
   if (WORDS[R.combo]) { pop(W / 2, H * .36, WORDS[R.combo], '#ffd84a', 1.1); sfx('level'); flash = .25 }
   const z = card('zap'); if (z && R.smash % (10 - z * 2) === 0) R.zaps = (R.zaps || 0) + 1;
+  if (wear().storm && R.combo % 10 === 0) R.zaps = (R.zaps || 0) + 1;
 }
 function drop(x, y, n) {
   n = Math.round(n * (1 + card('penny') * .35) + Math.random() * .35 * (card('penny') ? 1 : 0));
@@ -537,15 +561,15 @@ function bat(p, o, homer) {
   if (o.dead) return;
   if (o.kind === 'goo') { if (homer) { o.dead = true; burst(o.x, o.y, '#a56bff', 16) } return }
   const d = homer ? 3 : 1;
-  if (o.hp > d) { o.hp -= d; o.fl = .12; o.vy = -H * .42; o.vx = rnd(-2, 2) * U; sfx('clang'); burst(o.x, o.y, '#fff3c4', 10); R.comboT = 2.8; pop(o.x, o.y - U, `${o.hp} more!`, '#fff', .36); bump(.15); return }
+  if (o.hp > d) { o.hp -= d; o.fl = .12; o.vy = -H * .42; o.vx = rnd(-2, 2) * U; sfx('clang'); burst(o.x, o.y, '#fff3c4', 10); R.comboT = comboT(); pop(o.x, o.y - U, `${o.hp} more!`, '#fff', .36); bump(.15); return }
   const tg = aim(o.x, o.y, o), a = tg ? Math.atan2(tg.y - o.y, tg.x - o.x) : -PI / 2 + clamp((o.x - p.x) / U, -1, 1) * .5, v = (homer ? 21 : 16) * U;
   kill(o, true);
-  if (o.type !== 'piano') shoot(o.x, o.y, Math.cos(a) * v, Math.sin(a) * v, {type: o.type, sh: o.sh, hue: o.hue, ru: o.ru, tg, dmg: homer ? 3 : 1, fire: homer, pierce: card('bounce') + (homer ? 2 : 0), boom: o.type === 'comet' ? 1.9 : homer && card('boom') ? 1.1 + card('boom') * .5 : 0, bounce: o.type === 'duck' ? 5 : card('bounce') ? 2 : 0});
+  if (o.type !== 'piano') shoot(o.x, o.y, Math.cos(a) * v, Math.sin(a) * v, {type: o.type, sh: o.sh, hue: o.hue, ru: o.ru, tg, dmg: homer ? 3 : 1, fire: homer, pierce: card('bounce') + (homer ? 2 : 0), boom: o.type === 'comet' ? 1.9 : homer && (card('boom') || wear().slug) ? 1.1 + (card('boom') + (wear().slug || 0)) * .5 : 0, bounce: o.type === 'duck' ? 5 : card('bounce') ? 2 : 0});
 }
 function swing(p) {
   if (!p || p.down || mode !== 'play') return;
   if (p.cd > 0) { p.buf = .16; return }
-  p.homer = p.chg >= 1; p.chg = 0; p.sw = 0; p.swn++; p.cd = .34; p.buf = 0; p.got = 0; sfx('swing');
+  p.homer = p.chg >= 1; p.chg = 0; p.sw = 0; p.swn++; p.cd = wear().cd || .34; p.buf = 0; p.got = 0; sfx('swing');
   if (p.homer && card('wave')) for (const a of card('wave') > 2 ? [-.3, 0, .3] : [0]) shoot(p.x, GY - 2.6 * U, Math.sin(a) * 13 * U, -Math.cos(a) * 13 * U, {type: 'wave', ru: .7 + card('wave') * .25, pierce: 99, bounce: 0, dmg: 2, life: 1.1});
 }
 const reach = p => (1.75 + card('reach') * .32 + (p.homer ? .25 : 0)) * (p.sup > 0 && p.supK === 4 ? 2 : 1) * U;
@@ -553,7 +577,7 @@ const reach = p => (1.75 + card('reach') * .32 + (p.homer ? .25 : 0)) * (p.sup >
 /* ---------- heroes ---------- */
 function hurt(p) {
   if (p.inv > 0 || p.sup > 0 || p.down) return;
-  R.hitThis = true; R.combo = Math.floor(R.combo / 2); bump(.5); R.stop = .08;
+  R.hitThis = true; if (!wear().calm) R.combo = Math.floor(R.combo / 2); bump(.5); R.stop = .08;
   const w = worn(p);
   if (w.length) {
     p.arm[any(w)] = null; p.inv = 1.2; p.ouch = .4; burst(p.x, GY - 1.5 * U, MATS[stageOf().m].l, 20); pop(p.x, GY - 3 * U, 'Clonk!', '#ffb3a7'); sfx('hurt');
@@ -576,7 +600,7 @@ function catchPick(p, o) {
   sfx('gear');
   if (p.sup > 0) { p.sup = Math.min(SUPT + 4, p.sup + 1); return }
   p.star++;
-  if (p.star < 5) pop(p.x, GY - 3 * U, `${5 - p.star} more for SUPER`, '#ffe9a8', .36); else goSuper(p);
+  if (p.star < starsNeeded()) pop(p.x, GY - 3 * U, `${starsNeeded() - p.star} more for SUPER`, '#ffe9a8', .36); else goSuper(p);
 }
 function goSuper(p) {
   p.star = 0; p.sup = SUPT + (UNDIES[save.wear].sup || 0); p.supK = R.stage % 6; p.tick = 0; stat('sup');
@@ -591,7 +615,7 @@ function stepHero(p, dt) {
   if (p.cd > 0 && (p.cd -= dt) <= 0) { p.cd = 0; if (p.buf > 0) swing(p) }
   if (p.sw >= 0 && (p.sw += dt) > SWING) p.sw = -1;
   if (p.down) { if (alive().length && (p.rev -= dt) <= 0) revive(p); return }
-  const c0 = p.chg; p.chg = Math.min(1, p.chg + dt / (1.05 * .74 ** card('hands'))); if (c0 < 1 && p.chg >= 1) sfx('ready');
+  const c0 = p.chg; p.chg = Math.min(1, p.chg + dt / (1.05 * (wear().charge || 1) * .74 ** card('hands'))); if (c0 < 1 && p.chg >= 1) sfx('ready');
   const k = p.sup > 0 ? p.supK : -1;
   p.big += ((k === 1 ? 1.7 : k === 0 ? 1.25 : 1) - p.big) * Math.min(1, dt * 8);
   const [a, b] = lane(p.i), m = U * .7;
@@ -605,7 +629,7 @@ function stepHero(p, dt) {
     // a quick swing catches two things, a home run catches everything in reach
     const near = junk.filter(o => !o.dead && o.by !== id && o.y < GY + U * .2 && Math.hypot(o.x - hx, o.y - hy) < rr + o.ru * U * .5).sort((a, b) => Math.hypot(a.x - hx, a.y - hy) - Math.hypot(b.x - hx, b.y - hy));
     for (const o of near) {
-      if (o.kind !== 'goo' && !p.homer && p.got >= 2) break;
+      if (o.kind !== 'goo' && !p.homer && p.got >= (wear().many || 2)) break;
       o.by = id; bat(p, o, p.homer);
       if (o.kind !== 'goo' && !p.got++) {
         sfx(p.homer ? 'homer' : 'bat'); R.stop = Math.max(R.stop, p.homer ? .07 : .025);
@@ -615,7 +639,7 @@ function stepHero(p, dt) {
     if (B && B.in > 1 && B.by !== id && Math.hypot(B.x - hx, B.y - hy) < rr + B.r * U * .9) {
       B.by = id; sfx('homer'); R.stop = .08; bump(.5);
       if (B.state === 'dive') { B.state = 'stun'; B.st = 2.2; B.vy = 0; pop(B.x, B.y - U * 1.4, 'STUNNED! Whack it!', '#ffd84a', .6); ring(B.x, B.y, 3) }
-      hitBoss((p.homer ? 6 : 3) * (1 + R.lvl * .06), B.x, B.y + B.r * U * .6);
+      hitBoss((p.homer ? wear().slug ? 10 : 6 : 3) * (1 + R.lvl * .06), B.x, B.y + B.r * U * .6);
     }
   }
   // supers: anything that touches you goes flying, plus each armor's own trick
@@ -644,6 +668,18 @@ function stepHero(p, dt) {
   for (const o of picks) if (!o.dead && body(p, o, U * .35)) { o.dead = true; catchPick(p, o) }
 }
 
+/* ---------- the ground ---------- */
+const crackMax = () => GROUND.full * (np === 2 ? GROUND.two : 1);
+function crack(o) {
+  if (R.phase === 'clear') return;
+  R.crack += GROUND[o.type] || 1; R.jolt = .3;
+  if (!R.seen.crack && R.crack >= crackMax() * .4) { R.seen.crack = 1; say('red', "Don't let junk hit the ground!", 3.4) }
+  if (R.crack < crackMax()) return;
+  R.crack = 0; R.jolt = .8; bump(1); flash = -.3; sfx('boom'); sfx('piano');
+  banner('EARTHQUAKE!', 'Too much junk hit the ground!', 1.6);
+  for (const p of alive()) { ring(p.x, GY, 4, '255,120,90'); burst(p.x, GY, '#a89a92', 20, 2); hurt(p) }
+}
+
 /* ---------- bosses ---------- */
 function bossIn() {
   const s = stageOf(), hp = Math.round(s.hp * 2.6 ** loopOf() * (np === 2 ? 1.5 : 1));
@@ -664,7 +700,7 @@ function bossOut() {
   for (const c of ['#ffd84a', '#ff9a4a', '#ffffff', MATS[s.m].l]) burst(b.x, b.y, c, 36, 1);
   for (const r of [3, 5, 8]) ring(b.x, b.y, r, '255,230,140');
   for (const o of junk) if (!o.dead) { o.dead = true; if (o.kind !== 'goo') { burst(o.x, o.y, '#ffd84a', 6); gain(1) } }
-  lasers = []; puddles = [];
+  lasers = []; puddles = []; R.crack = 0;
   R.score += 500 * (R.stage + 1); drop(b.x, b.y, 18 + R.stage * 4); stat('boss');
   if (!R.hitThis) { stat('clean'); R.score += 1000; pop(W / 2, H * .56, 'NO HITS! +1000', '#9cff8a', .8) }
   banner(emperor ? 'YOU BEAT THE EMPEROR!' : `Bye, ${s.boss}!`, emperor ? 'Round two. Now he is angry.' : 'Back to your underwear!', 3);
@@ -715,7 +751,7 @@ function slam(b) {
 /* ---------- one step of the game ---------- */
 const kitAt = i => { const p = players[i % np]; return [p.x + [-1.6, 1.6, 0][i] * U, GY - (i > 1 ? 4 : 3) * U + Math.sin(R.t * 3 + i) * U * .2] };
 function update(dt) {
-  R.t += dt; R.pt += dt;
+  R.t += dt; R.pt += dt; R.jolt = Math.max(0, R.jolt - dt);
   if (R.ban && (R.ban.t -= dt) <= 0) R.ban = null;
   if (R.comboT > 0 && (R.comboT -= dt) <= 0 && R.combo) { if (R.combo >= 10) pop(W / 2, H * .4, `${R.combo} combo!`, '#cfd6ff', .6); R.combo = 0 }
   if (R.phase === 'wave') { wave(dt); if (R.pt > WAVE) bossIn() }
@@ -726,13 +762,13 @@ function update(dt) {
     const p = any(alive()) || players[0], need = SLOTS.filter(s => !p.arm[s]), m = stageOf().m, [a, b] = lane(p.i), x = clamp(p.x + rnd(-5, 5) * U, a + U, b - U);
     const heart = players.some(q => q.hearts < R.maxH) && Math.random() < .1;
     picks.push({kind: 'pick', type: heart ? 'heart' : 'armor', slot: any(need.length ? need : SLOTS), m, s: MATS[m].s, p: 0, x, x0: x, y: -U, vy: H * .17, ru: .6, ph: Math.random() * 6, ph0: 0});
-    if (!R.seen.arm && save.runs < 3) { R.seen.arm = 1; say('red', 'Catch armor! Five pieces makes you SUPER!', 3.4) }
+    if (!R.seen.arm && save.runs < 3) { R.seen.arm = 1; say('red', `Catch armor! ${starsNeeded() < 5 ? 'Four' : 'Five'} pieces makes you SUPER!`, 3.4) }
   }
   if (!save.runs && R.t > 9 && !R.seen.hr) { R.seen.hr = 1; say('blond', 'Wait for the shovel to glow: HOME RUN!', 3.8) }
   for (const p of players) stepHero(p, dt);
   // helpers from cards
   for (let i = 0; i < card('kitten'); i++) if ((R.kit[i] -= dt) <= 0) {
-    const [x, y] = kitAt(i), t = aim(x, GY, null); R.kit[i] = t ? 1.05 : .2;
+    const [x, y] = kitAt(i), t = aim(x, GY, null); R.kit[i] = t ? 1.05 * (wear().cats || 1) : .2;
     if (t) { const a = Math.atan2(t.y - y, t.x - x); shoot(x, y, Math.cos(a) * 14 * U, Math.sin(a) * 14 * U, {type: 'yarn', hue: any(['#ff6b9a', '#6bd0ff', '#9cff8a']), tg: t, pierce: 0, ru: .28}) }
   }
   const cn = card('cannon');
@@ -751,7 +787,7 @@ function update(dt) {
     if (o.kind === 'goo') { o.dead = true; splat(o) }
     else if (o.type === 'duck' && o.hop < 3) { o.hop++; o.y = GY - o.ru * U * .5; o.vy = -H * .5; o.vx = rnd(-3, 3) * U; sfx('quack') }
     else {
-      o.dead = true; burst(o.x, GY, o.type === 'comet' ? '#ff9a4a' : '#7a6e68', 8, 1);
+      o.dead = true; crack(o); burst(o.x, GY, o.type === 'comet' ? '#ff9a4a' : '#7a6e68', 8, 1);
       if (o.type === 'piano') { bump(.8); sfx('piano'); sfx('boom'); ring(o.x, GY, 2.6, '255,255,255'); for (const p of alive()) if (Math.abs(p.x - o.x) < 1.8 * U) hurt(p) } else if (Math.random() < .5) sfx('step');
     }
   }
@@ -1651,6 +1687,19 @@ function bar(x, y, w, h, k, c) {
   g.fillStyle = 'rgba(10,6,30,.75)'; g.fill(pRR(x, y, w, h, h / 2));
   if (k > 0) { g.fillStyle = c; g.fill(pRR(x + h * .15, y + h * .15, Math.max(h * .7, (w - h * .3) * Math.min(1, k)), h * .7, h * .35)) }
 }
+// the ground glows and splits as junk lands, out from the middle
+function drawCracks(t) {
+  const k = Math.min(1, R.crack / crackMax()), hot = k > .7 ? .75 + Math.sin(t * 12) * .25 : 1, y = GY + U * .39, w = W - U * .6;
+  bar(U * .3, y - U * .1, w, U * .2, 0);
+  if (!(k > 0)) return;
+  const half = w / 2 * k, jig = R.jolt * U * .12;
+  g.fillStyle = `rgba(255,${Math.round(190 - k * 130)},60,${hot})`; g.fill(pRR(W / 2 - half, y - U * .07 + rnd(-jig, jig), half * 2, U * .14, U * .07));
+  for (let i = 0; i < 16; i++) {
+    const x = U * .6 + (i * .618 % 1) * (W - U * 1.2); if (Math.abs(x - W / 2) > half) continue;
+    const d = U * (.25 + (i * .37 % 1) * .35), s = i % 2 ? 1 : -1;
+    line([[x, GY], [x + s * U * .12, GY + d * .35], [x - s * U * .06, GY + d * .65], [x + s * U * .1, GY + d]], `rgba(255,${Math.round(190 - k * 130)},60,${hot * .9})`, U * .06);
+  }
+}
 function hud(t) {
   g.textBaseline = 'middle';
   bar(U * .15, U * .1, W - U * .3, U * .22, R.xp / R.need, '#ffcf3a');   // fill it, pick a card
@@ -1659,7 +1708,7 @@ function hud(t) {
     for (let k = 0; k < R.maxH; k++) heartIcon(x(k * U * hs), U * .82, U * .72 * hs / .62, k < p.hearts);
     g.textAlign = right ? 'right' : 'left';
     text('SUPER', x(-U * .25), U * 1.42, U * .32, p.sup > 0 ? '#ffd84a' : '#cfc8ea');
-    for (let k = 0; k < 5; k++) { starPath(x(U * 1.2 + k * U * .42), U * 1.4, U * .2); g.fillStyle = p.sup > 0 || k < p.star ? '#ffd84a' : 'rgba(255,255,255,.13)'; g.fill(); g.strokeStyle = INK; g.lineWidth = U * .04; g.stroke() }
+    for (let k = 0; k < starsNeeded(); k++) { starPath(x(U * 1.2 + k * U * .42), U * 1.4, U * .2); g.fillStyle = p.sup > 0 || k < p.star ? '#ffd84a' : 'rgba(255,255,255,.13)'; g.fill(); g.strokeStyle = INK; g.lineWidth = U * .04; g.stroke() }
     if (np === 2) text(COLORS[p.i].name, x(-U * .25), U * 1.92, U * .36, COLORS[p.i].main, W * .28);
   }
   g.textAlign = 'center';
@@ -1670,7 +1719,7 @@ function hud(t) {
   if (np === 1) { g.textAlign = 'right'; text(`💰 ${R.coins}`, W - U * .3, U * .82, U * .42, '#ffe08a') }
   // the combo, loud
   if (R.combo > 2) {
-    const m = mult(), k = clamp(R.comboT / 2.8, 0, 1), pulse = 1 + Math.max(0, R.comboT - 2.6) * .9, mc = m >= 10 ? `hsl(${t * 120 % 360},100%,70%)` : m >= 5 ? '#ffb03a' : '#fff';
+    const m = mult(), k = clamp(R.comboT / comboT(), 0, 1), pulse = 1 + Math.max(0, R.comboT - comboT() + .2) * .9, mc = m >= 10 ? `hsl(${t * 120 % 360},100%,70%)` : m >= 5 ? '#ffb03a' : '#fff';
     g.textAlign = 'center';
     if (np === 2) { // beside the score, clear of the boss
       text(`x${m}`, W / 2 + U * 1.95, U * .82, U * .6 * pulse, mc); text(`${R.combo} combo`, W / 2 - U * 1.95, U * .82, U * .32, '#ffe9a8', U * 1.5); bar(W / 2 - bw / 2, U * 1.7, bw, U * .13, k, '#7ff0ec');
@@ -1698,7 +1747,8 @@ function frame(dt) {
     if (R.stop > 0) R.stop -= dt;
     else { const k = R.slowmo > 0 ? .35 : 1; R.slowmo -= dt; update(dt * k) }
   }
-  const live = mode !== 'cards';
+  const live = mode !== 'cards' && mode !== 'pause';
+  if ($('pz').hidden !== (mode !== 'play')) $('pz').hidden = mode !== 'play';
   if (live) {
     parts = parts.filter(q => (q.t -= dt) > 0 && ((q.x += q.vx * dt), (q.y += q.vy * dt), (q.vy += H * .9 * dt), true));
     pops = pops.filter(q => (q.t -= dt) > 0 && ((q.y -= U * .9 * dt), true)); rings = rings.filter(r => (r.t += dt) < .5); zaps = zaps.filter(z => (z.t -= dt) > 0);
@@ -1709,7 +1759,7 @@ function frame(dt) {
   if (mode === 'menu') demo.forEach((d, k) => { d.x = W * (k ? .9 : .1); const c = (T + k * .9) % 2.2; d.sw = c < SWING ? c : -1; hero(d, T) });
   if (R) {
     g.fillStyle = `rgba(${stageOf().tint},.1)`; g.fillRect(0, 0, W, GY);
-    drawPuddles(T); drawBeams(T); drawBoss(T);
+    drawCracks(T); drawPuddles(T); drawBeams(T); drawBoss(T);
     for (const o of picks) drawObj(o, T); for (const o of junk) junkArt(o, T);
     drawHelpers(T);
     for (const p of players) {
@@ -1728,7 +1778,7 @@ function frame(dt) {
 }
 function loop(now) { const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; frame(dt); requestAnimationFrame(loop) }
 // test hook, only when served from this computer
-if (location.hostname === '127.0.0.1') window.SAW = {say, update, frame, start, swing, choose, openCards, bossIn, bossOut, goSuper, add, event, goo, slam, nextStage, drawer, end, flailAt, KIND, CARDS, STAGES, get GY() { return GY }, get U() { return U }, set quiet(v) { quiet = v }, set armed(v) { armed = v }, get offer() { return offer }, get R() { return R }, get mode() { return mode }, get players() { return players }, get junk() { return junk }, get picks() { return picks }, get lasers() { return lasers }, get shots() { return shots }, get coins() { return coins }, get save() { return save }};
+if (location.hostname === '127.0.0.1') window.SAW = {pause, resume, say, update, frame, start, swing, choose, openCards, bossIn, bossOut, goSuper, add, event, goo, slam, nextStage, drawer, end, flailAt, KIND, CARDS, STAGES, GROUND, UNDIES, get GY() { return GY }, get U() { return U }, set quiet(v) { quiet = v }, set armed(v) { armed = v }, get offer() { return offer }, get R() { return R }, get mode() { return mode }, get players() { return players }, get junk() { return junk }, get picks() { return picks }, get lasers() { return lasers }, get shots() { return shots }, get coins() { return coins }, get save() { return save }};
 size(); menuText();
 requestAnimationFrame(loop);
 $('b1').focus();
