@@ -40,13 +40,13 @@ button:active{transform:translateY(.08em)}
 <div class="ov" id="menu">
   <a class="allg" href="../">&larr; All games</a>
   <h1>Armor Warrior</h1>
-  <p>Junk is falling from space and you're in your underwear! Dodge it, smash rocks with your shovel, and catch armor. Catch two of the same and they fuse into something stronger.</p>
+  <p>Junk is falling from space and you're in your underwear! Smash rocks with your shovel and catch armor; two of the same fuse into something stronger. Junk that lands piles up. If a pile passes the red line, you're buried, so press DIG to clear it. Digging costs metal and armor, and better armor clears more.</p>
   <p class="ladder"><b>Leather</b> → <b>Iron</b> → <b>Gold</b> → <b>Diamond</b> → <b>Netherite</b> → <b>Bedrock</b></p>
   <div class="row">
     <button id="b1">1 Player</button>
     <button id="b2" class="p2">2 Players</button>
   </div>
-  <p class="small">Slide a finger to move. Tap to swing. Wear all four pieces in one style (Block Knight, Northland, Champion, Robo) for a bonus.</p>
+  <p class="small">Slide a finger to move. Tap to swing. Tap DIG to clear the pile you're standing at. Wear all four pieces in one style (Block Knight, Northland, Champion, Robo) for a bonus.</p>
 </div>
 
 <div class="ov" id="over" hidden>
@@ -88,9 +88,11 @@ const BONUS = {block: 'Long reach', north: 'Power shout', champ: 'Power-up', rob
 const SLOTS = ['head', 'chest', 'arms', 'legs'];
 const SLOTN = {head: 'helmet', chest: 'chest plate', arms: 'gauntlets', legs: 'greaves'};
 const MAXH = 3, FORGE = 3;
+// junk that lands piles up; a pile taller than LIMIT (in hero-size units) buries you
+const LIMIT = 3.4, WEIGHT = {rock: 1, glint: 1, comet: 2, sat: 3}, HT = {rock: .46, glint: .46, comet: .42, sat: .52};
 
 let DPR = 1, W = 0, H = 0, U = 0, GY = 0, bg = null, beams = [], twinkles = [], kittens = [];
-let mode = 'menu', np = 1, players = [], objs = [], parts = [], pops = [], rings = [], npcs = [];
+let piles = [], mode = 'menu', np = 1, players = [], objs = [], parts = [], pops = [], rings = [], npcs = [];
 let elapsed = 0, T = 0, endT = 0, last = performance.now();
 let best = 0;
 try { best = +localStorage.getItem('armor-warrior-best') || 0 } catch (e) {}
@@ -155,6 +157,9 @@ function sfx(k) {
   else if (k === 'set') [1, 1.5, 2, 1.5, 2, 3].forEach((m, j) => tone(392 * m, .16, 'square', .06, 1, j * .09));
   else if (k === 'shout') { tone(160, .5, 'sawtooth', .09, .5); tone(240, .4, 'square', .05, .6, .03) }
   else if (k === 'power') [1, 1.33, 1.78, 2.37].forEach((m, j) => tone(330 * m, .3, 'sawtooth', .05, 1.02, j * .07));
+  else if (k === 'thud') tone(90, .16, 'square', .05, .7);
+  else if (k === 'dig') { tone(200, .12, 'square', .06, .6); tone(520, .12, 'triangle', .07, 1.3, .05) }
+  else if (k === 'nope') tone(180, .2, 'triangle', .07, .8);
   else if (k === 'break') tone(700, .3, 'sawtooth', .05, .3);
   else if (k === 'hurt') tone(260, .35, 'square', .07, .45);
   else if (k === 'ko') [1, .8, .63, .5].forEach((m, j) => tone(400 * m, .25, 'square', .06, 1, j * .14));
@@ -166,13 +171,14 @@ function sfx(k) {
 /* ---------- game flow ---------- */
 function newPlayer(i, x) {
   return {i, x, tx: x, kd: 0, score: 0, hearts: MAXH, metal: 0, arm: {head: null, chest: null, arms: null, legs: null},
-    inv: 0, ouch: 0, sw: -1, cd: 0, down: false, spawn: .8 + i * .3, pk: 2.5 + i * .4, set: null, bt: 0, pow: 0};
+    inv: 0, ouch: 0, sw: -1, cd: 0, down: false, spawn: .8 + i * .3, pk: 2.5 + i * .4, set: null, bt: 0, pow: 0, warn: 0};
 }
 function start(n) {
   np = n;
   players = [];
   for (let i = 0; i < np; i++) { const [a, b] = lane(i); players.push(newPlayer(i, (a + b) / 2)) }
   objs = []; parts = []; pops = []; rings = []; npcs = []; elapsed = 0; endT = 0; mode = 'play';
+  piles = players.map(p => Array.from({length: ncol(p.i)}, () => []));
   ptr.clear();
   $('menu').hidden = $('over').hidden = true;
   audio(); sfx('go');
@@ -202,7 +208,7 @@ function end() {
 }
 
 function toMenu() {
-  mode = 'menu'; players = []; objs = []; parts = []; pops = []; rings = []; npcs = [];
+  mode = 'menu'; players = []; piles = []; objs = []; parts = []; pops = []; rings = []; npcs = [];
   $('over').hidden = true; $('menu').hidden = false;
   $('b1').focus();
 }
@@ -217,6 +223,8 @@ const ptr = new Map();
 cv.addEventListener('pointerdown', e => {
   if (mode !== 'play') return;
   const i = np === 2 && e.clientX >= W / 2 ? 1 : 0;
+  const [bx, by, br] = digBtn(i);
+  if (Math.hypot(e.clientX - bx, e.clientY - by) < br * 1.15) { dig(players[i]); e.preventDefault(); return }
   ptr.set(e.pointerId, i);
   players[i].tx = e.clientX;
   swing(players[i]);
@@ -233,8 +241,10 @@ const keys = {};
 addEventListener('keydown', e => {
   if (!keys[e.code] && mode === 'play') {
     const one = np === 1;
-    if (e.code === 'KeyW' || e.code === 'KeyS' || (one && e.code === 'Space')) swing(players[0]);
-    if (e.code === 'ArrowUp' || e.code === 'ArrowDown') swing(players[one ? 0 : 1]);
+    if (e.code === 'KeyW' || (one && e.code === 'Space')) swing(players[0]);
+    if (e.code === 'ArrowUp') swing(players[one ? 0 : 1]);
+    if (e.code === 'KeyS') dig(players[0]);
+    if (e.code === 'ArrowDown') dig(players[one ? 0 : 1]);
   }
   keys[e.code] = 1;
 });
@@ -247,7 +257,7 @@ function keyDir(i) {
 function pads() {
   try { return [...(navigator.getGamepads?.() || [])].filter(Boolean) } catch (e) { return [] }
 }
-let padPrev = [];
+let padPrev = [], padDig = [];
 function readInput() {
   const ps = pads();
   let hit = false;
@@ -255,6 +265,9 @@ function readInput() {
     const b = !!(gp.buttons[0]?.pressed || gp.buttons[2]?.pressed);
     if (b && !padPrev[k]) { hit = true; if (mode === 'play' && players[k]) swing(players[k]) }
     padPrev[k] = b;
+    const d = !!(gp.buttons[1]?.pressed || gp.buttons[3]?.pressed);
+    if (d && !padDig[k] && mode === 'play' && players[k]) dig(players[k]);
+    padDig[k] = d;
   });
   if (hit && mode === 'menu') start(Math.min(2, ps.length));
   else if (hit && mode === 'over') start(np);
@@ -278,6 +291,58 @@ function swing(p) {
   p.sw = 0; p.cd = .38; sfx('swing');
 }
 const tierOf = pc => pc ? MATS[pc.m].t : 0;
+const ncol = i => { const [a, b] = lane(i); return Math.max(4, Math.floor((b - a) / (U * 1.15))) };
+const colW = i => { const [a, b] = lane(i); return (b - a) / piles[i].length };
+const colOf = (i, x) => Math.max(0, Math.min(piles[i].length - 1, Math.floor((x - lane(i)[0]) / colW(i))));
+const colX = (i, c) => lane(i)[0] + (c + .5) * colW(i);
+const colH = col => col.reduce((h, it) => h + HT[it.type], 0);
+function digBtn(i) { const [a, b] = lane(i), r = U * .72; return [np === 2 && i === 0 ? a + U * 1.0 : b - U * 1.0, H - U * 1.0, r] }
+// the pile the hero is standing at (or the one right beside him)
+function digCol(p) {
+  const pl = piles[p.i]; if (!pl) return -1;
+  const c = colOf(p.i, p.x);
+  if (pl[c].length) return c;
+  const n = [c - 1, c + 1].filter(k => pl[k]?.length && Math.abs(colX(p.i, k) - p.x) < U * 1.1).sort((x, y) => Math.abs(colX(p.i, x) - p.x) - Math.abs(colX(p.i, y) - p.x));
+  return n.length ? n[0] : -1;
+}
+const digPower = p => p.metal + SLOTS.reduce((s, k) => s + (p.arm[k]?.hp || 0), 0);
+// clearing junk costs metal first, then armor hits from the cheapest piece up: better armor clears more
+function dig(p) {
+  if (!p || p.down || p.cd > 0) return;
+  const c = digCol(p);
+  if (c < 0) { pop(p, 'No junk here', '#cfd6ff'); sfx('nope'); p.cd = .25; return }
+  const col = piles[p.i][c], it = col[col.length - 1], cost = WEIGHT[it.type];
+  if (digPower(p) < cost) { pop(p, `Need ${cost} armor to dig!`, '#ffb3a7'); sfx('nope'); p.cd = .3; npc(p, 'rex', 'Catch armor or metal, then dig!'); return }
+  let left = cost; const paid = [];
+  const m = Math.min(p.metal, left); if (m) { p.metal -= m; left -= m; paid.push(`${m} metal`) }
+  for (const s of [...SLOTS].filter(k => p.arm[k]).sort((x, y) => tierOf(p.arm[x]) - tierOf(p.arm[y]))) {
+    if (!left) break;
+    const pc = p.arm[s], n = Math.min(pc.hp, left);
+    pc.hp -= n; left -= n; paid.push(`${n} ${MATS[pc.m].n}`);
+    if (pc.hp <= 0) p.arm[s] = null;
+  }
+  col.pop();
+  const y = GY - colH(col) * U;
+  burst(colX(p.i, c), y - U * .2, it.type === 'comet' ? '#ff9a4a' : it.type === 'sat' ? '#d4a83a' : '#9a8f8a', 16, 2);
+  p.score += 10 * cost;
+  if (it.type === 'glint') { p.metal += 2; paid.push('+2 metal back') }
+  pop(p, `Dug! −${paid.join(', −').replace('−+', '+')}`, '#c8f7c5');
+  p.sw = 0; p.cd = .38; sfx('dig');
+  checkSet(p);
+}
+function land(o) {
+  const pl = piles[o.p]; if (!pl) return false;
+  const c = colOf(o.p, o.x), top = GY - colH(pl[c]) * U;
+  if (o.y + o.ru * U * .6 < top) return false;
+  pl[c].push({type: o.type, sh: o.sh, rot: Math.random() * 6, dx: (Math.random() - .5) * .3});
+  burst(o.x, top, o.type === 'comet' ? '#ff9a4a' : '#5a4a48', 8, 1); sfx('thud');
+  const p = players[o.p], h = colH(pl[c]);
+  if (p && !p.down) {
+    if (h > LIMIT) { p.down = true; p.sw = -1; p.pow = 0; pop(p, 'Buried!', '#ff6b6b'); sfx('ko') }
+    else if (h > LIMIT * .66 && p.warn <= 0) { p.warn = 10; npc(p, 'jack', 'That pile is too high! Dig!') }
+  }
+  return true;
+}
 function pop(p, txt, c = '#fff') { pops.push({x: p.x, y: GY - 3 * U, txt, c, t: 1.4}) }
 // Rex and Jack pop in at the top of a player's side with a short line
 function npc(p, who, txt, dur = 2.8) { npcs[p.i] = {who, txt, t: 0, dur} }
@@ -440,6 +505,7 @@ function update(dt) {
   for (const p of players) {
     p.inv = Math.max(0, p.inv - dt); p.ouch = Math.max(0, p.ouch - dt); p.cd = Math.max(0, p.cd - dt);
     if (p.sw >= 0) { p.sw += dt; if (p.sw > SWING) p.sw = -1 }
+    p.warn = Math.max(0, p.warn - dt);
     if (p.down) continue;
     if (p.set === 'north' && (p.bt -= dt) <= 0) { p.bt = 7; shout(p) }
     if (p.set === 'champ') {
@@ -479,10 +545,8 @@ function update(dt) {
         return false;
       }
     }
-    if (o.y > GY + r * .3) {
-      if (o.kind === 'debris') burst(o.x, GY, o.type === 'comet' ? '#ff9a4a' : '#5a4a48', 8, 1);
-      return false;
-    }
+    if (o.kind === 'debris' && land(o)) return false;
+    if (o.y > GY + r * .3) return false;
     return true;
   });
   if (players.every(p => p.down)) { endT += dt; if (endT > 1.6) end() }
@@ -765,57 +829,92 @@ function starPath(x, y, r) {
 /* ---------- Rex and Jack, cartoon faces drawn at radius 1 ---------- */
 function kidFace(who, t) {
   const J = who === 'jack';
-  const skin = J ? '#f6d0b4' : '#f3c9a6', skin2 = '#e8a98c';
-  // shoulders: Jack's blue henley, Rex's green hoodie
+  const skin = J ? '#f8d8c2' : '#f6d0b2', sh = '#eab196', blink = (t % 4.3) < .12;
+  // shoulders: Jack's blue henley, Rex's green hoodie over a grey shirt
   if (J) {
-    draw(pEl(0, 1.62, 1.25, .62), '#4d6f9e');
-    draw(pRR(-.28, .68, .56, .5, .12), skin2);
-    draw(pRR(-.1, 1.02, .2, .58, .05), '#43618c', .04);
-    for (const y of [1.2, 1.42]) draw(pEl(0, y, .06, .06), '#6b5a4a', .03);
+    draw(pEl(0, 1.66, 1.3, .64), '#4f6f9c');
+    draw(pRR(-.3, .66, .6, .55, .14), sh);
+    draw(pEl(0, 1.05, .34, .12), '#46638d', .04);
+    draw(pRR(-.1, 1.06, .2, .6, .05), '#46638d', .04);
+    for (const y of [1.22, 1.44]) draw(pEl(0, y, .055, .055), '#6b5a4a', .03);
   } else {
-    draw(pEl(0, 1.62, 1.25, .62), '#1f6e5c');
-    draw(pRR(-.28, .68, .56, .5, .12), skin2);
-    draw(pPoly([[-.32, 1.0], [0, 1.32], [.32, 1.0]]), '#a9a9ad', .04);
-    draw(pPoly([[-.62, 1.02], [-.32, .98], [0, 1.36], [.32, .98], [.62, 1.02], [.3, 1.18], [0, 1.52], [-.3, 1.18]]), '#185a4a', .04);
+    draw(pEl(0, 1.66, 1.3, .64), '#1d6a58');
+    draw(pRR(-.27, .66, .54, .55, .14), sh);
+    draw(pPoly([[-.3, 1.02], [0, 1.3], [.3, 1.02]]), '#a9a9ad', .04);
+    draw(pPoly([[-.66, 1.04], [-.3, .98], [0, 1.34], [.3, .98], [.66, 1.04], [.32, 1.2], [0, 1.54], [-.32, 1.2]]), '#175848', .04);
   }
-  // ears (Jack's stick out more)
-  const er = J ? [.25, .33] : [.18, .25];
-  for (const s of [-1, 1]) { draw(pEl(s * .9, .08, er[0], er[1]), skin); g.fillStyle = skin2; g.beginPath(); g.ellipse(s * .92, .1, er[0] * .5, er[1] * .55, 0, 0, 7); g.fill() }
-  draw(pEl(0, .02, .9, J ? .98 : .94), skin);
+  // ears: Jack's are big and stick straight out
+  for (const s of [-1, 1]) {
+    if (J) { draw(pEl(s * .93, .06, .3, .4, s * .28), skin); g.fillStyle = '#f0a8a0'; g.beginPath(); g.ellipse(s * .96, .08, .15, .24, s * .28, 0, 7); g.fill() }
+    else { draw(pEl(s * .84, .1, .17, .24), skin); g.fillStyle = sh; g.beginPath(); g.ellipse(s * .86, .12, .08, .13, 0, 0, 7); g.fill() }
+  }
+  // head: Jack wide and round, Rex narrower with a pointier chin
+  const head = new Path2D();
+  if (J) head.ellipse(0, .04, .9, .98, 0, 0, 7);
+  else { head.moveTo(0, -1.0); head.bezierCurveTo(.62, -1.0, .88, -.55, .84, .05); head.bezierCurveTo(.8, .62, .38, .96, 0, .96); head.bezierCurveTo(-.38, .96, -.8, .62, -.84, .05); head.bezierCurveTo(-.88, -.55, -.62, -1.0, 0, -1.0) }
+  draw(head, skin);
   // hair
   if (J) {
+    // faded sides: a light blond tint over the top of the head
+    g.save(); g.clip(head); g.globalAlpha = .5; g.fillStyle = '#dcbf86'; g.fillRect(-1, -1.2, .3, 1.05); g.fillRect(.7, -1.2, .3, 1.05); g.restore();
     const q = new Path2D();
-    q.moveTo(-.88, -.08); q.bezierCurveTo(-.98, -.95, -.45, -1.2, 0, -1.15); q.bezierCurveTo(.48, -1.2, .98, -.95, .88, -.08);
-    q.lineTo(.8, -.3); q.lineTo(.55, -.44); q.lineTo(.3, -.38); q.lineTo(.05, -.46); q.lineTo(-.25, -.4); q.lineTo(-.5, -.45); q.lineTo(-.78, -.3); q.closePath();
-    draw(q, '#dcb86c');
-    for (let x = -.6; x <= .61; x += .2) line([[x, -.5], [x * 1.12, -.98]], '#b88f45', .03);
+    q.moveTo(-.74, -.5); q.bezierCurveTo(-.76, -1.0, -.36, -1.14, 0, -1.12); q.bezierCurveTo(.36, -1.14, .76, -1.0, .74, -.5);
+    for (const [x, y] of [[.52, -.52], [.32, -.47], [.14, -.45], [0, -.36], [-.14, -.45], [-.32, -.47], [-.52, -.52]]) q.lineTo(x, y);
+    q.closePath();
+    draw(q, '#e4c47e');
+    for (const [x, y, dx] of [[-.45, -.55, .08], [-.25, -.52, .06], [-.05, -.45, .02], [.18, -.5, -.04], [.4, -.54, -.07], [-.55, -.8, .1], [-.2, -.85, .05], [.15, -.86, -.03], [.48, -.8, -.08]]) line([[x, y], [x + dx, y - .22]], '#c29d56', .03);
   } else {
-    draw(pPoly([[-.86, -.1], [-.95, -.55], [-.8, -.62], [-.84, -.92], [-.56, -.88], [-.5, -1.16], [-.25, -1.0], [-.08, -1.24], [.1, -1.03], [.32, -1.2], [.42, -.98], [.68, -1.05], [.66, -.82], [.9, -.74], [.8, -.55], [.93, -.42], [.86, -.1], [.74, -.36], [.45, -.5], [.15, -.42], [-.15, -.5], [-.45, -.42], [-.72, -.38]]), '#d9894a');
-    for (const [x, y] of [[-.5, -1.0], [-.08, -1.1], [.32, -1.06], [.66, -.92], [-.8, -.78]]) line([[x, y], [x * .9, y + .2]], '#f2b47a', .04);
+    const q = new Path2D();
+    q.moveTo(-.83, -.1); q.bezierCurveTo(-.9, -.7, -.62, -1.08, 0, -1.1); q.bezierCurveTo(.62, -1.08, .9, -.7, .83, -.1);
+    for (const [x, y] of [[.74, -.36], [.5, -.52], [.2, -.57], [-.1, -.57], [-.42, -.54], [-.7, -.4]]) q.lineTo(x, y);
+    q.closePath();
+    draw(q, '#d88a4c');
+    // short spiky texture, standing up a little at the front
+    for (const [x, y, dx, c] of [[-.6, -.62, .05, 1], [-.4, -.7, -.04, 0], [-.18, -.66, .05, 1], [.05, -.7, -.03, 0], [.28, -.66, .05, 1], [.5, -.62, -.04, 0], [-.5, -.88, .04, 0], [-.25, -.95, -.04, 1], [0, -.92, .04, 0], [.25, -.95, -.03, 1], [.5, -.86, .05, 0]]) line([[x, y], [x + dx, y - .12]], c ? '#f2b07a' : '#b8682f', .035);
   }
-  // brows, eyes, nose, cheeks
-  const ey = J ? -.04 : -.08, iris = J ? '#7e8a5c' : '#4a86d8', blink = (t % 4.3) < .12;
+  // brows
+  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * .5, J ? -.26 : -.3); g.quadraticCurveTo(s * .34, J ? -.34 : -.37, s * .16, J ? -.28 : -.31); g.strokeStyle = J ? '#c8a364' : '#d0905a'; g.lineWidth = .05; g.stroke() }
+  // eyes: smiling, with the lower lid pushed up by the cheeks
+  const ey = J ? -.04 : -.08, ex = J ? .33 : .3, iris = J ? '#8a925e' : '#7aa6d8';
   for (const s of [-1, 1]) {
-    line([[s * .48, ey - .24], [s * .2, ey - .27]], J ? '#b99452' : '#c07a40', .06);
-    if (blink) { line([[s * .46, ey], [s * .2, ey]], INK, .05); continue }
-    draw(pEl(s * .33, ey, .18, J ? .12 : .14), '#fff', .04);
-    g.fillStyle = iris; g.beginPath(); g.arc(s * .33, ey, .1, 0, 7); g.fill();
-    g.fillStyle = INK; g.beginPath(); g.arc(s * .33, ey, .05, 0, 7); g.fill();
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(s * .33 + .04, ey - .04, .03, 0, 7); g.fill();
+    if (blink) { g.beginPath(); g.arc(s * ex, ey - .06, .14, PI * .2, PI * .8); g.strokeStyle = INK; g.lineWidth = .05; g.stroke(); continue }
+    const e = new Path2D(); e.moveTo(s * ex - .17, ey); e.quadraticCurveTo(s * ex, ey - .19, s * ex + .17, ey); e.quadraticCurveTo(s * ex, ey + .07, s * ex - .17, ey);
+    g.fillStyle = '#fff'; g.fill(e);
+    g.save(); g.clip(e);
+    g.fillStyle = iris; g.beginPath(); g.arc(s * ex, ey - .04, .095, 0, 7); g.fill();
+    g.fillStyle = INK; g.beginPath(); g.arc(s * ex, ey - .04, .045, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(s * ex + .035, ey - .08, .025, 0, 7); g.fill();
+    g.restore();
+    g.strokeStyle = INK; g.lineWidth = .045; g.beginPath(); g.moveTo(s * ex - .18, ey + .01); g.quadraticCurveTo(s * ex, ey - .2, s * ex + .18, ey + .01); g.stroke();
+    g.strokeStyle = sh; g.lineWidth = .03; g.beginPath(); g.moveTo(s * ex - .12, ey + .09); g.quadraticCurveTo(s * ex, ey + .14, s * ex + .12, ey + .09); g.stroke();
   }
-  line([[-.07, .24], [0, .3], [.07, .24]], skin2, .05);
-  g.fillStyle = 'rgba(240,120,120,.35)';
-  g.beginPath(); g.ellipse(-.52, .28, .14, .09, 0, 0, 7); g.ellipse(.52, .28, .14, .09, 0, 0, 7); g.fill();
-  // mouth: Jack's big grin, Rex's sly smile
+  // nose and rosy cheeks
+  g.fillStyle = sh; g.beginPath(); g.ellipse(0, .24, J ? .1 : .08, .07, 0, 0, 7); g.fill();
+  line([[-.08, .19], [-.02, .1]], 'rgba(200,130,110,.6)', .03);
+  g.fillStyle = J ? 'rgba(240,110,110,.38)' : 'rgba(240,120,110,.28)';
+  g.beginPath(); g.ellipse(-.5, .3, .16, .1, 0, 0, 7); g.ellipse(.5, .3, .16, .1, 0, 0, 7); g.fill();
+  // mouth: Jack's wide open grin, Rex's lopsided closed-teeth smirk
   const q = new Path2D();
-  if (J) { q.moveTo(-.46, .42); q.quadraticCurveTo(0, .5, .46, .42); q.quadraticCurveTo(.32, .86, 0, .86); q.quadraticCurveTo(-.32, .86, -.46, .42) }
-  else { q.moveTo(-.36, .46); q.quadraticCurveTo(.05, .52, .4, .38); q.quadraticCurveTo(.26, .68, 0, .68); q.quadraticCurveTo(-.26, .66, -.36, .46) }
-  g.fillStyle = '#7a2630'; g.fill(q);
+  if (J) { q.moveTo(-.5, .4); q.quadraticCurveTo(0, .5, .5, .4); q.quadraticCurveTo(.36, .82, 0, .83); q.quadraticCurveTo(-.36, .82, -.5, .4) }
+  else { q.moveTo(-.36, .5); q.quadraticCurveTo(.02, .56, .42, .4); q.quadraticCurveTo(.3, .66, 0, .67); q.quadraticCurveTo(-.24, .66, -.36, .5) }
+  g.fillStyle = '#8a2c34'; g.fill(q);
   g.save(); g.clip(q);
-  g.fillStyle = '#fff'; g.fillRect(-.5, .3, 1, J ? .2 : .17);
-  if (J) { g.fillStyle = '#e46a7a'; g.beginPath(); g.ellipse(0, .84, .2, .12, 0, 0, 7); g.fill() }
+  g.fillStyle = '#fff';
+  if (J) {
+    g.fillRect(-.6, .3, 1.2, .24); g.fillRect(-.6, .72, 1.2, .2);
+    g.strokeStyle = 'rgba(150,140,140,.6)'; g.lineWidth = .015;
+    for (let x = -.36; x <= .37; x += .12) { g.beginPath(); g.moveTo(x, .45); g.lineTo(x, .54); g.stroke() }
+    g.fillStyle = '#8a2c34'; g.fillRect(.13, .45, .1, .1);   // a missing tooth
+    g.fillStyle = '#e8707e'; g.beginPath(); g.ellipse(0, .78, .2, .08, 0, 0, 7); g.fill();
+  } else {
+    g.fillRect(-.6, .3, 1.2, .21);
+    g.strokeStyle = 'rgba(150,140,140,.6)'; g.lineWidth = .015;
+    for (let x = -.22; x <= .3; x += .11) { g.beginPath(); g.moveTo(x, .44); g.lineTo(x, .52); g.stroke() }
+  }
   g.restore();
-  g.strokeStyle = INK; g.lineWidth = .05; g.stroke(q);
+  g.strokeStyle = INK; g.lineWidth = .045; g.stroke(q);
+  if (!J) { g.beginPath(); g.arc(.47, .38, .05, PI * 1.2, PI * 1.9); g.stroke() }
+  else for (const s of [-1, 1]) { g.beginPath(); g.arc(s * .54, .38, .06, s < 0 ? PI * .1 : PI * .4, s < 0 ? PI * .6 : PI * .9); g.stroke() }
 }
 function drawNpcs(dt) {
   npcs.forEach((n, i) => {
@@ -1058,6 +1157,60 @@ function drawWorld(t, dt) {
   }
 }
 
+/* ---------- the junk piles and the dig button ---------- */
+function pileItem(it) {
+  const r = HT[it.type] * .62;
+  g.save(); g.rotate(it.rot * .3);
+  if (it.type === 'sat') {
+    draw(pRR(-.5, -.1, 1, .2, .03), '#2c4f9e', .04);
+    draw(pRR(-.2, -.2, .4, .36, .05), '#b8923a', .04);
+  } else {
+    const c = {rock: '#6f625c', glint: '#463c52', comet: '#5a3424'}[it.type];
+    draw(pPoly(it.sh.map((f, k) => { const a = k / it.sh.length * PI * 2; return [Math.cos(a) * r * f * 1.15, Math.sin(a) * r * f * .85] })), c, .04);
+    if (it.type === 'glint') line([[-r * .5, 0], [0, -r * .2], [r * .4, r * .1]], '#f0c75a', .04);
+    if (it.type === 'comet') { g.fillStyle = '#ff8a3d'; for (const [x, y] of [[-.1, -.05], [.12, .06]]) { g.beginPath(); g.arc(x, y, .04, 0, 7); g.fill() } }
+  }
+  g.restore();
+}
+function drawPiles(t) {
+  piles.forEach((pl, i) => {
+    const [a, b] = lane(i), p = players[i], lim = GY - LIMIT * U;
+    const hi = Math.max(...pl.map(colH)) / LIMIT;
+    // the danger line: a pile above it buries you
+    g.save();
+    g.strokeStyle = hi > .66 ? `rgba(255,70,90,${.6 + .4 * Math.sin(t * 10)})` : 'rgba(255,90,110,.45)';
+    g.lineWidth = U * .06; g.setLineDash([U * .3, U * .2]);
+    g.beginPath(); g.moveTo(a + U * .2, lim); g.lineTo(b - U * .2, lim); g.stroke(); g.setLineDash([]);
+    g.font = `700 ${Math.round(U * .26)}px Fredoka, system-ui, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'bottom';
+    g.fillStyle = 'rgba(255,120,140,.85)'; g.fillText('Too high!', a + U * .25, lim - U * .06);
+    g.restore();
+    const dc = p && !p.down ? digCol(p) : -1;
+    pl.forEach((col, c) => {
+      const x = colX(i, c);
+      if (c === dc) glow(x, GY - colH(col) * U * .5, U * (.6 + colH(col) * .5), 'rgba(140,255,160,.35)');
+      let h = 0;
+      for (const it of col) {
+        const ih = HT[it.type];
+        g.save(); g.translate(x + it.dx * U, GY - (h + ih / 2) * U); g.scale(U, U); pileItem(it); g.restore();
+        h += ih;
+      }
+    });
+  });
+}
+function digButton(p, t) {
+  const [x, y, r] = digBtn(p.i), c = p.down ? -1 : digCol(p);
+  const cost = c < 0 ? 0 : WEIGHT[piles[p.i][c].at(-1).type], ok = c >= 0 && digPower(p) >= cost;
+  g.save();
+  g.globalAlpha = ok ? 1 : .5;
+  if (ok) glow(x, y, r * 1.6, `rgba(140,255,160,${.3 + .15 * Math.sin(t * 6)})`);
+  g.fillStyle = ok ? '#4ccf6a' : '#5a5f78'; g.strokeStyle = INK; g.lineWidth = U * .06;
+  g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `700 ${Math.round(U * .42)}px Fredoka, system-ui, sans-serif`; g.fillText('DIG', x, y - (cost ? U * .12 : 0));
+  if (cost) { g.font = `700 ${Math.round(U * .24)}px Fredoka, system-ui, sans-serif`; g.fillText(`costs ${cost}`, x, y + U * .24) }
+  g.restore();
+}
+
 /* ---------- heads-up display ---------- */
 function heartIcon(x, y, s, full) {
   const q = new Path2D(); q.moveTo(x, y + s * .3); q.bezierCurveTo(x - s * .55, y - s * .05, x - s * .35, y - s * .5, x, y - s * .22); q.bezierCurveTo(x + s * .35, y - s * .5, x + s * .55, y - s * .05, x, y + s * .3);
@@ -1095,6 +1248,11 @@ function hud() {
       g.fillStyle = done ? '#ffd84a' : 'rgba(255,255,255,.9)';
       g.fillText(done ? `${STYN[fav]} set: ${BONUS[fav]}!` : `${STYN[fav]} ${n}/4`, mx - U * .25, my + U * .48);
     }
+    g.font = `700 ${Math.round(U * .3)}px Fredoka, system-ui, sans-serif`; g.textAlign = 'left';
+    const dpl = `Dig power ${digPower(p)}`;
+    g.lineWidth = U * .08; g.strokeStyle = 'rgba(10,6,30,.85)'; g.strokeText(dpl, mx - U * .25, my + U * (fav ? .9 : .48));
+    g.fillStyle = '#9dffb0'; g.fillText(dpl, mx - U * .25, my + U * (fav ? .9 : .48));
+    digButton(p, T);
     if (p.down && mode === 'play') {
       g.font = `700 ${Math.round(U * .7)}px Fredoka, system-ui, sans-serif`; g.textAlign = 'center';
       g.fillStyle = 'rgba(255,255,255,.8)'; g.fillText('Knocked out', (a + b) / 2, H * .42);
@@ -1119,7 +1277,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 // test hook, only when served from this computer
-if (location.hostname === '127.0.0.1') window.AW = {get players() { return players }, get objs() { return objs }, get npcs() { return npcs }, frame, spawnPickup, spawnDebris, forge, fuse, equip, collect, checkSet, start, npc};
+if (location.hostname === '127.0.0.1') window.AW = {get players() { return players }, get objs() { return objs }, get npcs() { return npcs }, frame, spawnPickup, spawnDebris, forge, fuse, equip, collect, checkSet, start, npc, dig, get piles() { return piles }, face(who, x, y, s, cx) { const k = g; g = cx || main; g.save(); g.translate(x, y); g.scale(s, s); kidFace(who, 1); g.restore(); g = k }};
 function frame(dt) {
   T += dt;
   g = main; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalAlpha = 1;
@@ -1138,6 +1296,7 @@ function frame(dt) {
       hero(d, T);
     });
   }
+  drawPiles(T);
   for (const o of objs) { if (o.ph0 == null) o.ph0 = Math.random() * 6; drawObj(o, T) }
   players.forEach(p => hero(p, T));
   for (const r of rings) {

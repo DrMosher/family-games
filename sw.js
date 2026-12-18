@@ -1,7 +1,7 @@
 // Offline support: every file is kept on the device. The saved copy opens at once,
 // and a fresh copy is fetched in the background when there is a connection.
 // Bump VERSION when files are added or removed.
-const VERSION = 'games-v2';
+const VERSION = 'games-v3';
 const FILES = [
   '/', '/index.html', '/manifest.webmanifest',
   '/fonts/fonts.css', '/fonts/fredoka.woff2', '/fonts/pirata-one.woff2',
