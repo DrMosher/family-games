@@ -219,11 +219,11 @@ h1{font:400 clamp(44px,13vh,140px)/.95 'Pirata One',Georgia,serif;color:var(--cr
     <li>Cards are 9 through ace. Each hand gets 5, the Widow's included. Of the 4 left over, the top one is flipped.</li>
     <li>In turn, starting left of the dealer: call "Pick it up" to make the flipped suit trump, pass, or take the Widow. On a call, the dealer picks up the flipped card and discards one.</li>
     <li>Take the Widow and you swap your whole hand for hers, unseen. That's your turn. Only one player can take her each deal, and whoever does has to stay. Take no tricks with her hand and you lose 5.</li>
-    <li>If nobody calls, go around again. Now you can call any suit except the one that was flipped. If nobody calls then either, the hand is thrown in.</li>
+    <li>If nobody calls, go around again. Now you can call any suit except the one that was flipped.</li>
     <li>The caller says 3, 4 or 5 tricks. Make it and score that number, never more. Fall short and lose 5.</li>
     <li>You can also call no trump (aces high) or reverse (9s high, aces low) on any turn, even while the flipped card is showing. There's no trump suit and jacks are just jacks. You need at least 4 tricks, and the player on your right leads.</li>
     <li>The others stay or fold, except that whoever took the Widow must stay. Stay and score a point for each trick, but lose 3 if you take none (5 if you took the Widow). Fold and score nothing. If everyone folds, the caller scores the call.</li>
-    <li>If everyone passes until the dealer's last turn and the dealer calls, nobody can fold, and taking no tricks costs 5.</li>
+    <li>Screw the dealer: if nobody has called by the dealer's second turn, the dealer can't pass or take the Widow and has to call something. Nobody can fold, and anyone who takes no tricks loses 5.</li>
     <li>The jack of trump is the highest card, then the other jack of the same color, then A, K, Q, 10, 9. Follow suit if you can.</li>
     <li>First to 21 wins, if they're 2 ahead. Otherwise keep going.</li>
   </ul>
@@ -365,16 +365,16 @@ function controls() {
   A.innerHTML = '';
   if (h.phase === 'bid') {
     const r1 = h.round === 1, who = h.dealer === 0 ? 'You get' : P[h.dealer].name + ' gets';
-    const open = pickSuit >= E.NT, stuck = !r1 && h.dealer === 0;
+    const open = pickSuit >= E.NT, stuck = E.stuck(h);
     const op = (s, name, sub) => `<button class="op" data-s="${s}" aria-pressed="${s === pickSuit}">${name}<small>${sub}</small></button>`;
     m.textContent = open ? `${pickSuit === E.NT ? 'No trump, aces high' : 'Reverse, 9s high'}. 4 or 5 tricks? The player on your right leads.`
-      : stuck && pickSuit < 0 ? 'Down to you. If you call, the others have to stay.'
+      : stuck && pickSuit < 0 ? 'Screw the dealer! You have to call, and the others have to stay.'
       : r1 ? `Pick it up? ${who} the ${RN[E.rank(h.up)]}${SU[E.suit(h.up)]}.` : pickSuit < 0 ? 'Call a suit, then how many tricks.' : `${SN[pickSuit][0].toUpperCase() + SN[pickSuit].slice(1)}. How many tricks?`;
     A.innerHTML = (r1 ? '<b>Pick it up</b>' : '') + ([0, 1, 2, 3].filter(s => r1 === (s === E.suit(h.up))).map(s => `<button class="su ${col(s)}" data-s="${s}" aria-pressed="${s === pickSuit}" aria-label="${SN[s]}">${SU[s]}</button>`).join(''))
       + op(E.NT, 'No trump', 'aces high') + op(E.REV, 'Reverse', '9s high') + '<span class="sep"></span>'
       + [3, 4, 5].map(n => `<button data-n="${n}" ${pickSuit < 0 || open && n < 4 ? 'disabled' : ''} aria-label="${n} tricks">${n}</button>`).join('')
-      + '<span class="sep"></span><button class="alt" data-a="pass">Pass</button>'
-      + (h.widowTaker < 0 ? '<button class="widow" data-a="widow">Take the Widow<small>must stay, miss is −5</small></button>' : '');
+      + (stuck ? '' : '<span class="sep"></span><button class="alt" data-a="pass">Pass</button>')
+      + (h.widowTaker < 0 && !stuck ? '<button class="widow" data-a="widow">Take the Widow<small>must stay, miss is −5</small></button>' : '');
   } else if (h.phase === 'stay') {
     m.textContent = `${P[h.caller].name} called ${h.n} ${h.trump < 4 ? 'in ' : ''}${CALL(h.trump)}${h.trump === E.REV ? ' (9s high)' : h.trump === E.NT ? ' (aces high)' : ''}. Stay and you need at least 1 trick.`;
     A.innerHTML = '<button data-a="stay">Stay</button><button class="alt" data-a="fold">Fold</button>';
@@ -434,7 +434,7 @@ async function playHand() {
       // anyone already in at this point, besides the caller, had no choice
       for (const q of [1, 2]) if (h.in[q] && q !== h.caller) say[q] = 'I have to stay.';
       if (h.in[0] && h.caller) {
-        $('msg').textContent = h.widowTaker === 0 ? 'You took the Widow, so you have to stay.' : `It came down to ${P[h.caller].name}, the dealer, so you have to stay. No tricks costs 5.`;
+        $('msg').textContent = h.widowTaker === 0 ? 'You took the Widow, so you have to stay.' : `Screw the dealer! ${P[h.caller].name} had to call, so you have to stay. No tricks costs 5.`;
         draw(); await wait(h.forced ? 2800 : 2000); if (dead()) return;
       }
     }
@@ -473,11 +473,11 @@ function endHand() {
   };
   const C = h.caller;
   const title = w >= 0 ? (w ? `${P[w].name} wins the game` : 'You win the game!')
-    : h.thrownIn ? 'Nobody called' : made ? 'Widow made!'
+    : made ? 'Widow made!'
     : pts[C] > 0 ? (C ? `${P[C].name} made it` : 'You made it!') : (C ? `${P[C].name} got set` : 'You got set');
   const note = w < 0 && Math.max(...G.scores) >= 21 ? '<p>Past 21, but not 2 ahead. Play on!</p>' : '';
   $('res').innerHTML = `${made && w < 0 ? `<span class="hour">${HOUR}</span>` : ''}<h2>${title}</h2>`
-    + (h.thrownIn ? `<p>The hand is thrown in. ${G.dealer ? P[G.dealer].name + ' deals' : 'You deal'} next.</p>` : `<ul>${[0, 1, 2].map(line).join('')}</ul>`)
+    + `<ul>${[0, 1, 2].map(line).join('')}</ul>`
     + `${note}<button id="go">${w >= 0 ? 'New game' : 'Next hand'}</button>`;
   $('res').hidden = false; $('msg').textContent = '';
   $('go').onclick = () => { audio(); w >= 0 ? fresh() : playHand() };
