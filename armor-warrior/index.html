@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Armor Warrior</title>
-<meta name="claude:search" content="Armor Warrior is a cartoon arcade survival game for one or two players. A hero in his underwear, armed with a shovel, dodges rocks, comets and satellites falling through a laser-lit space full of floating cats. He catches helmets, chest plates, gauntlets and greaves in leather, iron, gold, diamond, netherite and bedrock; two of the same material fuse into the next one up. Four armor styles, Block Knight, Northland, Champion and Robo, each give a bonus for a full set. Touch, keyboard or controller; two players split the screen.">
+<meta name="claude:search" content="Armor Warrior is a cartoon arcade survival game for one or two players. A hero in his underwear, armed with a shovel, dodges rocks, comets and satellites falling through a laser-lit space full of floating cats. He catches helmets, chest plates, gauntlets and greaves in leather, iron, gold, diamond, netherite and bedrock; two of the same material fuse into the next one up. Six levels, one per metal: complete the set, then smash the boss meteor. Four armor styles, Block Knight, Northland, Champion and Robo, each give a bonus for a full set. Touch, keyboard or controller; two players split the screen.">
 <link href="../fonts/fonts.css" rel="stylesheet">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../icons/icon-180.png">
@@ -26,7 +26,7 @@ button{font:700 clamp(22px,5.2vh,50px) Fredoka,system-ui,sans-serif;color:#2a0d0
 button.p2{background:#7fd6ff;color:#06263d;box-shadow:0 .14em 0 #14507a}
 button:focus-visible{outline:4px solid #fff;outline-offset:5px}
 button:active{transform:translateY(.08em)}
-.res{font-size:clamp(26px,6.5vh,64px);font-weight:700}
+.res{font-size:clamp(24px,5.6vh,56px);font-weight:700;white-space:pre-line}
 .small{font-size:clamp(14px,2.3vh,21px);opacity:.88}
 .ladder{font-weight:700;font-size:clamp(15px,2.5vh,23px)}
 .ladder b:nth-child(1){color:#c08955}.ladder b:nth-child(2){color:#dfe6ef}.ladder b:nth-child(3){color:#f2c230}.ladder b:nth-child(4){color:#7ff0ec}.ladder b:nth-child(5){color:#b394e6}.ladder b:nth-child(6){color:#a8a8a8}
@@ -40,7 +40,7 @@ button:active{transform:translateY(.08em)}
 <div class="ov" id="menu">
   <a class="allg" href="../">&larr; All games</a>
   <h1>Armor Warrior</h1>
-  <p>Junk is falling from space and you're in your underwear! Smash rocks with your shovel and catch armor; two of the same fuse into something stronger. Junk that lands piles up. If a pile passes the red line, you're buried, so press DIG to clear it. Digging costs metal and armor, and better armor clears more.</p>
+  <p>Junk is falling from space and you're in your underwear! Catch armor, and fuse two of the same metal into the next one up. Wear all four pieces of the level's metal and the boss meteor comes: smash it to reach the next level. Press DIG before the junk piles up past the red line, but digging costs armor.</p>
   <p class="ladder"><b>Leather</b> → <b>Iron</b> → <b>Gold</b> → <b>Diamond</b> → <b>Netherite</b> → <b>Bedrock</b></p>
   <div class="row">
     <button id="b1">1 Player</button>
@@ -72,16 +72,16 @@ const COLORS = [
   {name: 'Ember', main: '#ff7a33', dark: '#8a2c0a'},
   {name: 'Frost', main: '#58c8ff', dark: '#14507a'}
 ];
-// materials: t = hits a piece can take
+// materials: t = hits a piece can take before it is knocked down to the metal below
 const MATS = {
   leather:   {k: 'leather',   t: 1,  n: 'Leather',   c: '#8a5a33', d: '#4f2e15', l: '#c08955'},
   iron:      {k: 'iron',      t: 2,  n: 'Iron',      c: '#c3ccd8', d: '#66728a', l: '#f6f9fc'},
-  gold:      {k: 'gold',      t: 3,  n: 'Gold',      c: '#f2c230', d: '#9a6a0a', l: '#fff4b0'},
-  diamond:   {k: 'diamond',   t: 5,  n: 'Diamond',   c: '#5fe3e0', d: '#1a8794', l: '#e4ffff'},
-  netherite: {k: 'netherite', t: 7,  n: 'Netherite', c: '#4a4452', d: '#1d1a22', l: '#a47ee0'},
-  bedrock:   {k: 'bedrock',   t: 10, n: 'Bedrock',   c: '#4c4c4c', d: '#161616', l: '#9a9a9a'},
-  football:  {k: 'football',  t: 4,  n: 'Football',  c: '#6b1d2f', d: '#3a0c18', l: '#e8b923'},
-  hockey:    {k: 'hockey',    t: 4,  n: 'Hockey',    c: '#1f4e9c', d: '#0f2a57', l: '#f2f4f8'}
+  gold:      {k: 'gold',      t: 2,  n: 'Gold',      c: '#f2c230', d: '#9a6a0a', l: '#fff4b0'},
+  diamond:   {k: 'diamond',   t: 3,  n: 'Diamond',   c: '#5fe3e0', d: '#1a8794', l: '#e4ffff'},
+  netherite: {k: 'netherite', t: 3,  n: 'Netherite', c: '#4a4452', d: '#1d1a22', l: '#a47ee0'},
+  bedrock:   {k: 'bedrock',   t: 4,  n: 'Bedrock',   c: '#4c4c4c', d: '#161616', l: '#9a9a9a'},
+  football:  {k: 'football',  t: 3,  n: 'Football',  c: '#6b1d2f', d: '#3a0c18', l: '#e8b923'},
+  hockey:    {k: 'hockey',    t: 3,  n: 'Hockey',    c: '#1f4e9c', d: '#0f2a57', l: '#f2f4f8'}
 };
 // two of one material fuse into the next; bedrock never falls, it can only be fused
 const LADDER = ['leather', 'iron', 'gold', 'diamond', 'netherite', 'bedrock'];
@@ -90,7 +90,10 @@ const STYN = {block: 'Block Knight', north: 'Northland', champ: 'Champion', robo
 const BONUS = {block: 'Long reach', north: 'Power shout', champ: 'Power-up', robo: 'Dash speed'};
 const SLOTS = ['head', 'chest', 'arms', 'legs'];
 const SLOTN = {head: 'helmet', chest: 'chest plate', arms: 'gauntlets', legs: 'greaves'};
-const MAXH = 3, FORGE = 3;
+const MAXH = 3, FORGE = 4;
+// six levels, one per metal: wear a full set of that metal, then smash the boss meteor
+const TOP = LADDER.length, BOSS_HP = [3, 4, 5, 6, 7, 8];
+const lvName = l => l >= TOP ? 'Champion' : `Level ${l + 1}, ${MATS[LADDER[l]].n}`;
 // junk that lands piles up; a pile taller than LIMIT (in hero-size units) buries you
 const LIMIT = 3.4, WEIGHT = {rock: 1, glint: 1, comet: 2, sat: 3}, HT = {rock: .46, glint: .46, comet: .42, sat: .52};
 
@@ -98,12 +101,12 @@ let DPR = 1, W = 0, H = 0, U = 0, GY = 0, bg = null, beams = [], twinkles = [], 
 let piles = [], mode = 'menu', np = 1, players = [], objs = [], parts = [], pops = [], rings = [], npcs = [];
 let elapsed = 0, T = 0, endT = 0, last = performance.now();
 let best = 0;
-try { best = +localStorage.getItem('armor-warrior-best') || 0 } catch (e) {}
+try { best = +localStorage.getItem('armor-warrior-best2') || 0 } catch (e) {}
 
 // keep the best score through a page update
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({best}));
-const boot = d => { if (d && d.best > best) best = d.best };
+const boot = d => { if (d && d.best > best && d.best >= 1e5) best = d.best };
 hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
 
 /* ---------- layout ---------- */
@@ -173,8 +176,8 @@ function sfx(k) {
 
 /* ---------- game flow ---------- */
 function newPlayer(i, x) {
-  return {i, x, tx: x, kd: 0, score: 0, hearts: MAXH, metal: 0, arm: {head: null, chest: null, arms: null, legs: null},
-    inv: 0, ouch: 0, sw: -1, cd: 0, down: false, spawn: .8 + i * .3, pk: 2.5 + i * .4, set: null, bt: 0, pow: 0, warn: 0};
+  return {i, x, tx: x, kd: 0, lv: 0, lt: 0, at: 0, boss: null, ban: null, won: false, hearts: MAXH, metal: 0, arm: {head: null, chest: null, arms: null, legs: null},
+    inv: 0, ouch: 0, sw: -1, swn: 0, cd: 0, down: false, spawn: .8 + i * .3, pk: 2.5 + i * .4, set: null, bt: 0, pow: 0, warn: 0};
 }
 function start(n) {
   np = n;
@@ -189,24 +192,39 @@ function start(n) {
   ptr.clear();
   $('menu').hidden = $('over').hidden = true;
   audio(); sfx('go');
-  players.forEach(p => npc(p, 'rex', 'Catch two the same, I fuse them!', 3.4));
+  // a good best level earns a small head start: up to three leather pieces
+  const head = Math.min(3, Math.max(0, levelOf(best) - 1));
+  players.forEach(p => {
+    SLOTS.slice(0, head).forEach(s => equip(p, s, 'leather', STYLES[Math.floor(Math.random() * 4)]));
+    banner(p, 'Level 1: Leather', 'Wear all 4 pieces, then smash the boss!');
+    npc(p, 'rex', head ? `Head start: ${head} leather piece${head > 1 ? 's' : ''}!` : 'Catch two the same, I fuse them!', 3.4);
+  });
 }
+// one number the leaderboard can sort: level first, then time.
+// Past level 1, getting there faster is better; on level 1, lasting longer is better.
+// MG.about() in profiles.js turns it back into words, so keep the two in step.
+const scoreOf = p => (p.lv + 1) * 1e5 + (p.lv ? Math.max(0, 99999 - Math.floor(p.at)) : Math.max(1, Math.floor(p.lt)));
+const levelOf = s => Math.floor(s / 1e5);
+const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const resultOf = p => p.lv ? `${lvName(p.lv)} in ${clock(p.at)}` : `${lvName(0)}, lasted ${clock(p.lt)}`;
 
 function end() {
   mode = 'over';
-  if (window.MG) players.forEach(p => MG.submit('armor-warrior', p.i, p.score, np));
+  if (window.MG) players.forEach(p => MG.submit('armor-warrior', p.i, scoreOf(p), np));
   let title, res, sub = '';
+  const top = Math.max(...players.map(scoreOf)), rec = top > best;
+  if (rec) { best = top; try { localStorage.setItem('armor-warrior-best2', best) } catch (e) {} }
   if (np === 1) {
-    const s = Math.floor(players[0].score), rec = s > best && s > 0;
-    if (rec) { best = s; try { localStorage.setItem('armor-warrior-best', best) } catch (e) {} }
-    title = rec ? 'New record!' : 'Knocked out!';
-    res = `Score ${s}`;
-    sub = `Best: ${best}`;
+    const p = players[0];
+    title = p.won ? 'You beat the game!' : rec ? 'New record!' : 'Knocked out!';
+    res = resultOf(p);
   } else {
-    const [a, b] = players.map(p => Math.floor(p.score));
+    const [a, b] = players.map(scoreOf);
     title = a === b ? "It's a tie!" : `${COLORS[a > b ? 0 : 1].name} wins!`;
-    res = `${COLORS[0].name} ${a}  ·  ${COLORS[1].name} ${b}`;
+    res = players.map((p, i) => `${COLORS[i].name}: ${resultOf(p)}`).join('\n');
   }
+  const bl = levelOf(best) - 1;
+  sub = `Best on this device: ${lvName(bl)}` + (bl > 0 ? `. Next run starts with ${Math.min(3, bl)} leather piece${bl > 1 ? 's' : ''}.` : '');
   $('otitle').textContent = title;
   $('ores').textContent = res;
   $('obest').textContent = sub;
@@ -295,10 +313,22 @@ function readInput() {
 /* ---------- rules ---------- */
 const SWING = .42, REST = .45;
 function swing(p) {
-  if (!p || p.down || p.cd > 0) return;
-  p.sw = 0; p.cd = .38; sfx('swing');
+  if (!p || p.down || p.won || p.cd > 0) return;
+  p.sw = 0; p.swn++; p.cd = .38; sfx('swing');
 }
-const tierOf = pc => pc ? MATS[pc.m].t : 0;
+// rank of a piece: bare 0, sports pads a half, then the ladder
+const tierOf = pc => pc ? LADDER.indexOf(pc.m) + 1 || .5 : 0;
+// every hit left in a piece, counting the metals it would be knocked down through
+const worth = pc => pc ? pc.hp + LADDER.slice(0, Math.max(0, LADDER.indexOf(pc.m))).reduce((n, m) => n + MATS[m].t, 0) : 0;
+const goalCount = p => SLOTS.filter(s => tierOf(p.arm[s]) >= p.lv + 1).length;
+// take one hit off a piece; at zero it drops to the metal below (leather and pads break)
+function chip(p, s) {
+  const pc = p.arm[s];
+  if (--pc.hp > 0) return '';
+  const lo = LADDER[LADDER.indexOf(pc.m) - 1];
+  p.arm[s] = lo ? {m: lo, s: pc.s, hp: MATS[lo].t} : null;
+  return lo ? 'down' : 'broke';
+}
 const ncol = i => { const [a, b] = lane(i); return Math.max(4, Math.floor((b - a) / (U * 1.15))) };
 const colW = i => { const [a, b] = lane(i); return (b - a) / piles[i].length };
 const colOf = (i, x) => Math.max(0, Math.min(piles[i].length - 1, Math.floor((x - lane(i)[0]) / colW(i))));
@@ -313,26 +343,21 @@ function digCol(p) {
   const n = [c - 1, c + 1].filter(k => pl[k]?.length && Math.abs(colX(p.i, k) - p.x) < U * 1.1).sort((x, y) => Math.abs(colX(p.i, x) - p.x) - Math.abs(colX(p.i, y) - p.x));
   return n.length ? n[0] : -1;
 }
-const digPower = p => p.metal + SLOTS.reduce((s, k) => s + (p.arm[k]?.hp || 0), 0);
-// clearing junk costs metal first, then armor hits from the cheapest piece up: better armor clears more
+const digPower = p => p.metal + SLOTS.reduce((n, k) => n + worth(p.arm[k]), 0);
+// clearing junk costs metal first, then armor hits from the weakest piece up: better armor clears more
 function dig(p) {
-  if (!p || p.down || p.cd > 0) return;
+  if (!p || p.down || p.won || p.cd > 0) return;
   const c = digCol(p);
   if (c < 0) { pop(p, 'No junk here', '#cfd6ff'); sfx('nope'); p.cd = .25; return }
   const col = piles[p.i][c], it = col[col.length - 1], cost = WEIGHT[it.type];
   if (digPower(p) < cost) { pop(p, `Need ${cost} armor to dig!`, '#ffb3a7'); sfx('nope'); p.cd = .3; npc(p, 'rex', 'Catch armor or metal, then dig!'); return }
   let left = cost; const paid = [];
   const m = Math.min(p.metal, left); if (m) { p.metal -= m; left -= m; paid.push(`${m} metal`) }
-  for (const s of [...SLOTS].filter(k => p.arm[k]).sort((x, y) => tierOf(p.arm[x]) - tierOf(p.arm[y]))) {
-    if (!left) break;
-    const pc = p.arm[s], n = Math.min(pc.hp, left);
-    pc.hp -= n; left -= n; paid.push(`${n} ${MATS[pc.m].n}`);
-    if (pc.hp <= 0) p.arm[s] = null;
-  }
+  if (left) paid.push(`${left} armor`);
+  while (left-- > 0) chip(p, [...SLOTS].filter(k => p.arm[k]).sort((x, y) => tierOf(p.arm[x]) - tierOf(p.arm[y]))[0]);
   col.pop();
   const y = GY - colH(col) * U;
   burst(colX(p.i, c), y - U * .2, it.type === 'comet' ? '#ff9a4a' : it.type === 'sat' ? '#d4a83a' : '#9a8f8a', 16, 2);
-  p.score += 10 * cost;
   if (it.type === 'glint') { p.metal += 2; paid.push('+2 metal back') }
   pop(p, `Dug! −${paid.join(', −').replace('−+', '+')}`, '#c8f7c5');
   p.sw = 0; p.cd = .38; sfx('dig');
@@ -346,7 +371,7 @@ function land(o) {
   burst(o.x, top, o.type === 'comet' ? '#ff9a4a' : '#5a4a48', 8, 1); sfx('thud');
   const p = players[o.p], h = colH(pl[c]);
   if (p && !p.down) {
-    if (h > LIMIT) { p.down = true; p.sw = -1; p.pow = 0; pop(p, 'Buried!', '#ff6b6b'); sfx('ko') }
+    if (h > LIMIT) { p.down = true; p.boss = null; p.sw = -1; p.pow = 0; pop(p, 'Buried!', '#ff6b6b'); sfx('ko') }
     else if (h > LIMIT * .66 && p.warn <= 0) { p.warn = 10; npc(p, 'jack', 'That pile is too high! Dig!') }
   }
   return true;
@@ -375,21 +400,24 @@ function checkSet(p) {
   }
 }
 
-function pickMat(e) {
-  const w = [['leather', 10], ['iron', e > 5 ? 6 : 0], ['gold', e > 15 ? 4 : 0], ['diamond', e > 35 ? 2 : 0], ['netherite', e > 70 ? .8 : 0]];
-  let r = Math.random() * w.reduce((s, x) => s + x[1], 0);
-  for (const [m, n] of w) if ((r -= n) < 0) return m;
-  return 'leather';
+// drops come mostly one metal below the level's, so the set has to be fused;
+// a few are lower still (repairs) and a few are the real thing (never bedrock)
+function pickMat(p) {
+  if (!p.lv) return 'leather';
+  const r = Math.random();
+  if (r < .1 && p.lv < TOP - 1) return LADDER[p.lv];
+  if (r < .25 && p.lv > 1) return LADDER[p.lv - 2];
+  return LADDER[p.lv - 1];
 }
 
 function spawnDebris(p) {
-  const [a, b] = lane(p.i), m = U * .9, r = Math.random(), e = elapsed;
+  const [a, b] = lane(p.i), m = U * .9, r = Math.random(), L = p.lv, e = p.lt;
   let type = 'rock';
   if (r < .22) type = 'glint';
-  else if (e > 10 && r < .4) type = 'comet';
-  else if (e > 20 && r < .56) type = 'sat';
+  else if ((L > 0 || e > 45) && r < .4) type = 'comet';
+  else if ((L > 1 || e > 60) && r < .56) type = 'sat';
   const ru = {rock: .38 + Math.random() * .12, glint: .42, comet: .36, sat: .5}[type];
-  const sp = H * .2 * (1 + Math.min(1, e / 150) * .6) * {rock: 1, glint: .95, comet: 1.45, sat: .8}[type];
+  const sp = H * .2 * (.8 + L * .13 + Math.min(1, e / 120) * .5) * {rock: 1, glint: .95, comet: 1.45, sat: .8}[type];
   objs.push({kind: 'debris', type, p: p.i, ru,
     x: a + m + Math.random() * (b - a - 2 * m), y: -U, vy: sp * (.88 + Math.random() * .24),
     rot: Math.random() * 6, vr: (Math.random() - .5) * (type === 'sat' ? 1.6 : 3),
@@ -399,14 +427,16 @@ function spawnPickup(p) {
   const [a, b] = lane(p.i), m = U, r = Math.random();
   const o = {kind: 'pick', p: p.i, ru: .6, x: a + m + Math.random() * (b - a - 2 * m), y: -U, vy: H * .15, ph: Math.random() * 6};
   if (r < .12 && p.hearts < MAXH) o.type = 'heart';
-  else if (r < .2 && elapsed > 25) { o.type = 'crate'; o.m = Math.random() < .5 ? 'football' : 'hockey' }
+  else if (r < .18 && p.lv > 0) { o.type = 'crate'; o.m = Math.random() < .5 ? 'football' : 'hockey' }
   else {
     o.type = 'armor';
-    o.slot = SLOTS[Math.floor(Math.random() * 4)];
-    o.m = pickMat(elapsed);
+    // lean toward the pieces still missing from this level's set
+    const need = SLOTS.filter(s => tierOf(p.arm[s]) < p.lv + 1), from = need.length && Math.random() < .6 ? need : SLOTS;
+    o.slot = from[Math.floor(Math.random() * from.length)];
+    o.m = pickMat(p);
     const fav = favStyle(p);
     o.s = fav && Math.random() < .55 ? fav : STYLES[Math.floor(Math.random() * 4)];
-    if (o.m === 'diamond' || o.m === 'netherite') npc(p, 'jack', `${MATS[o.m].n} coming! Catch it!`);
+    if (p.lv && o.m === LADDER[p.lv]) npc(p, 'jack', `${MATS[o.m].n} coming! Catch it!`);
   }
   o.x0 = o.x;
   objs.push(o);
@@ -424,16 +454,20 @@ function hurt(p, o) {
   if (p.inv > 0 || p.pow > 0) return;
   const worn = SLOTS.filter(s => p.arm[s]);
   if (worn.length) {
+    // from Diamond up, junk hits harder: a second piece takes a hit too
+    if (p.lv > 2 && worn.length > 1) chip(p, worn.splice(Math.floor(Math.random() * worn.length), 1)[0]);
     const s = worn[Math.floor(Math.random() * worn.length)], pc = p.arm[s], M = MATS[pc.m];
-    pc.hp--;
+    const was = chip(p, s);
     burst(p.x, GY - 1.5 * U, M.l, 14);
     p.inv = 1.1; p.ouch = .3;
-    if (pc.hp <= 0) { p.arm[s] = null; pop(p, `${M.n} ${SLOTN[s]} broke!`, '#ffb3a7'); sfx('break'); checkSet(p) }
+    if (was) {
+      pop(p, was === 'down' ? `${SLOTN[s]} knocked down to ${MATS[p.arm[s].m].n}!` : `${M.n} ${SLOTN[s]} broke!`, '#ffb3a7'); sfx('break'); checkSet(p);
+    }
     else sfx('clang');
   } else {
     p.hearts--; p.inv = 1.8; p.ouch = .8;
     sfx('hurt');
-    if (p.hearts <= 0) { p.down = true; p.sw = -1; p.pow = 0; pop(p, 'KO!', '#ff6b6b'); sfx('ko') }
+    if (p.hearts <= 0) { p.down = true; p.boss = null; p.sw = -1; p.pow = 0; pop(p, 'KO!', '#ff6b6b'); sfx('ko') }
     else pop(p, 'Ouch!', '#ff9b9b');
   }
 }
@@ -443,10 +477,9 @@ function equip(p, slot, m, s) { p.arm[slot] = {m, s, hp: MATS[m].t} }
 // two of the same material fuse into the next one up
 function fuse(p, slot) {
   const pc = p.arm[slot], nx = LADDER[LADDER.indexOf(pc.m) + 1];
-  if (!nx) { p.score += 50; pop(p, 'Bedrock! +50', '#ffd84a'); sfx('gear'); return }
+  if (!nx) { pc.hp = MATS[pc.m].t; pop(p, 'Bedrock!', '#ffd84a'); sfx('gear'); return }
   const old = MATS[pc.m].n;
   equip(p, slot, nx, pc.s);
-  p.score += 20;
   burst(p.x, GY - 1.6 * U, MATS[nx].l, 22, 2.5);
   pop(p, `${MATS[nx].n} ${SLOTN[slot]}!`, MATS[nx].l);
   npc(p, 'rex', `${old} + ${old} = ${MATS[nx].n}!`);
@@ -455,29 +488,29 @@ function fuse(p, slot) {
 
 function collect(p, o) {
   burst(o.x, o.y, '#ffe9a8', 14);
-  p.score += 15;
   if (o.type === 'heart') { p.hearts = Math.min(MAXH, p.hearts + 1); pop(p, '+1 heart', '#ff8fa3'); sfx('heart'); return }
   if (o.type === 'crate') {
-    for (const s of SLOTS) if (tierOf(p.arm[s]) <= 4) equip(p, s, o.m, 'pads');
+    // pads cover bare spots and fix up what you already wear
+    for (const s of SLOTS) p.arm[s] ? p.arm[s].hp = MATS[p.arm[s].m].t : equip(p, s, o.m, 'pads');
     pop(p, `${MATS[o.m].n} pads!`, MATS[o.m].l); sfx('gear'); checkSet(p); return;
   }
   const cur = p.arm[o.slot], M = MATS[o.m];
-  if (!cur || M.t > tierOf(cur)) { equip(p, o.slot, o.m, o.s); pop(p, `${M.n} ${SLOTN[o.slot]}!`, M.l); sfx('gear') }
+  if (tierOf({m: o.m}) > tierOf(cur)) { equip(p, o.slot, o.m, o.s); pop(p, `${M.n} ${SLOTN[o.slot]}!`, M.l); sfx('gear') }
   else if (cur.m === o.m) fuse(p, o.slot);
   else {
     const other = SLOTS.find(s => p.arm[s]?.m === o.m);
     if (other) fuse(p, other);
     else if (cur.hp < MATS[cur.m].t) { cur.hp = MATS[cur.m].t; pop(p, 'Fixed it!', '#c8f7c5'); sfx('gear') }
-    else { p.score += 10; pop(p, '+25', '#ffe9a8'); sfx('gear') }
+    else { p.metal = Math.min(FORGE - 1, p.metal + 1); pop(p, '+1 metal', '#f0c75a'); sfx('metal') }
   }
   checkSet(p);
 }
 
-// three metal from sparkly rocks forges the weakest piece one step up
+// four metal from sparkly rocks forges the weakest piece one step up
 function forge(p) {
   const s = [...SLOTS].sort((a, b) => tierOf(p.arm[a]) - tierOf(p.arm[b]))[0], cur = p.arm[s];
-  const nx = LADDER.find(m => MATS[m].t > tierOf(cur));
-  if (!nx) { p.score += 50; p.hearts = Math.min(MAXH, p.hearts + 1); pop(p, 'Forged! +50', '#f0b43c') }
+  const nx = LADDER.find(m => tierOf({m}) > tierOf(cur));
+  if (!nx) { p.hearts = Math.min(MAXH, p.hearts + 1); pop(p, '+1 heart', '#ff8fa3') }
   else {
     const st = cur && cur.s !== 'pads' ? cur.s : favStyle(p) || STYLES[Math.floor(Math.random() * 4)];
     equip(p, s, nx, st);
@@ -492,11 +525,11 @@ function smash(p, o) {
   burst(o.x, o.y, '#8a7d76', 14, 1);
   if (o.type === 'glint') {
     burst(o.x, o.y, '#f0c75a', 18, 1);
-    p.score += 25; p.metal++;
+    p.metal++;
     if (p.metal >= FORGE) { p.metal = 0; forge(p) }
     else { pop(p, '+1 metal', '#f0c75a'); sfx('metal') }
-  } else if (o.type === 'rock') { p.score += 10; sfx('smash') }
-  else { burst(o.x, o.y, '#ffd84a', 12, 1); p.score += 20; sfx('smash') }
+  } else if (o.type === 'rock') sfx('smash');
+  else { burst(o.x, o.y, '#ffd84a', 12, 1); sfx('smash') }
 }
 
 // Northland bonus: a shout that blasts away junk near you
@@ -504,8 +537,84 @@ function shout(p) {
   rings.push({x: p.x, y: GY - 2 * U, t: 0});
   sfx('shout');
   for (const o of objs) if (o.kind === 'debris' && o.p === p.i && Math.hypot(o.x - p.x, o.y - (GY - 2 * U)) < U * 4.5) {
-    o.dead = true; burst(o.x, o.y, '#bfe8ff', 10, 1); p.score += 5;
+    o.dead = true; burst(o.x, o.y, '#bfe8ff', 10, 1);
   }
+}
+
+/* ---------- levels and the boss meteor ---------- */
+function banner(p, txt, sub, t = 3) { p.ban = {txt, sub, t} }
+const clearSide = p => { objs = objs.filter(o => o.p !== p.i); piles[p.i] = piles[p.i].map(() => []) };
+function bossIn(p) {
+  const hp = BOSS_HP[p.lv];
+  p.boss = {x: p.x, y: -U * 1.4, vx: 0, vy: H * .12, r: 1, hp, max: hp, hitBy: -1, rot: 0, fl: 0,
+    sh: Array.from({length: 13}, () => .86 + Math.random() * .18)};
+  banner(p, `Full ${MATS[LADDER[p.lv]].n} set!`, 'Boss meteor! Hit it back up!');
+  npc(p, 'jack', 'Swing when it gets close!', 3.2);
+  sfx('set');
+}
+// it drops on you, and a good swing knocks it back up. If it lands it dents armor or leaves junk
+function bossStep(p, dt) {
+  const b = p.boss, [lo, hi] = lane(p.i), r = b.r * U;
+  b.fl = Math.max(0, b.fl - dt);
+  b.vy = Math.min(H * (.34 + p.lv * .03), b.vy + H * (.4 + p.lv * .03) * dt);
+  b.x += b.vx * dt; b.y += b.vy * dt; b.rot += (b.vx / r) * dt;
+  if (b.x < lo + r) { b.x = lo + r; b.vx = Math.abs(b.vx) }
+  if (b.x > hi - r) { b.x = hi - r; b.vx = -Math.abs(b.vx) }
+  const ph = p.sw / SWING, reach = (p.set === 'block' ? 1.8 : 1.2) * U;
+  if (p.sw >= 0 && b.hitBy !== p.swn && ph > .1 && ph < .8 && Math.hypot(b.x - p.x, b.y - (GY - 2.55 * U)) < reach + r * .8) {
+    b.hitBy = p.swn; b.hp -= p.pow > 0 ? 2 : 1; b.fl = .2;
+    b.vy = -H * .5; b.vx = (Math.random() - .5) * Math.min(hi - lo, U * 10) * .7;
+    burst(b.x, b.y + r * .6, MATS[LADDER[p.lv]].l, 20, 1); sfx('smash'); sfx('clang');
+    if (b.hp <= 0) bossOut(p);
+    return;
+  }
+  const onHero = Math.abs(b.x - p.x) < r + U * .35 && b.y + r * .8 > GY - 2.2 * U;
+  const c = colOf(p.i, b.x), onGround = b.y + r > GY - colH(piles[p.i][c]) * U;
+  if (!onHero && !onGround) return;
+  b.vy = -H * .42; b.vx = (Math.random() - .5) * U * 5;
+  burst(b.x, b.y + r, '#ff9a4a', 22, 1); sfx('thud');
+  if (onHero) hurt(p, {x: b.x, y: b.y + r, type: 'comet'});
+  else land({p: p.i, x: b.x, y: GY, ru: 1, type: 'rock', sh: Array.from({length: 9}, () => .78 + Math.random() * .27)});
+}
+function bossOut(p) {
+  const b = p.boss, M = MATS[LADDER[p.lv]];
+  for (const c of [M.l, '#ff9a4a', '#ffd84a']) burst(b.x, b.y, c, 34, 2);
+  rings.push({x: b.x, y: b.y, t: 0});
+  p.boss = null; p.lv++; p.at = elapsed; p.lt = 0; p.inv = 2; p.spawn = 1.8; p.pk = 1;
+  clearSide(p);
+  sfx('fuse'); sfx('power');
+  if (p.lv >= TOP) {
+    p.won = true; p.sw = -1; banner(p, 'You beat the game!', 'Bedrock champion!', 99);
+    npc(p, 'jack', 'CHAMPION!', 6);
+    return;
+  }
+  const N = MATS[LADDER[p.lv]].n;
+  banner(p, `Level ${p.lv + 1}: ${N}`, `Fuse ${M.n} pieces into a full ${N} set!`);
+  npc(p, 'rex', `${M.n} + ${M.n} = ${N}!`);
+}
+function drawBoss(p, t) {
+  const b = p.boss; if (!b) return;
+  const M = MATS[LADDER[p.lv]], k = b.hp / b.max;
+  g.save(); g.translate(b.x, b.y); g.scale(U, U);
+  glow(0, 0, 2, 'rgba(255,120,50,.5)');
+  g.save(); g.rotate(b.rot);
+  draw(pPoly(b.sh.map((f, i) => { const a = i / b.sh.length * PI * 2; return [Math.cos(a) * f, Math.sin(a) * f] })), b.fl > 0 ? '#ffffff' : M.c, .08);
+  g.fillStyle = M.d;
+  for (const [x, y, r] of [[-.55, -.5, .16], [.6, .45, .13], [-.35, .68, .11], [.5, -.62, .1]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill() }
+  if (k <= .67) line([[-.8, -.1], [-.5, -.3], [-.35, .05]], INK, .05);
+  if (k <= .34) line([[.2, .85], [.35, .5], [.7, .3]], INK, .05);
+  g.restore();
+  // angry face, always upright
+  for (const s of [-1, 1]) {
+    draw(pEl(s * .32, -.08, .2, .22), '#fff', .05);
+    g.fillStyle = '#d0202a'; g.beginPath(); g.arc(s * .28, -.02, .09, 0, 7); g.fill();
+    line([[s * .56, -.42], [s * .12, -.24]], INK, .11);
+  }
+  draw(pRR(-.34, .3, .68, .24, .08), '#3a0c18', .05);
+  for (const x of [-.22, 0, .22]) draw(pPoly([[x - .08, .31], [x + .08, .31], [x, .45]]), '#fff', .02);
+  // health
+  for (let i = 0; i < b.max; i++) { g.fillStyle = i < b.hp ? '#ff4d6d' : 'rgba(20,10,40,.8)'; g.strokeStyle = INK; g.lineWidth = .04; g.beginPath(); g.arc((i - (b.max - 1) / 2) * .28, -1.3, .11, 0, 7); g.fill(); g.stroke() }
+  g.restore();
 }
 
 function update(dt) {
@@ -514,7 +623,7 @@ function update(dt) {
     p.inv = Math.max(0, p.inv - dt); p.ouch = Math.max(0, p.ouch - dt); p.cd = Math.max(0, p.cd - dt);
     if (p.sw >= 0) { p.sw += dt; if (p.sw > SWING) p.sw = -1 }
     p.warn = Math.max(0, p.warn - dt);
-    if (p.down) continue;
+    if (p.down || p.won) continue;
     if (p.set === 'north' && (p.bt -= dt) <= 0) { p.bt = 7; shout(p) }
     if (p.set === 'champ') {
       if (p.pow > 0) p.pow = Math.max(0, p.pow - dt);
@@ -527,8 +636,12 @@ function update(dt) {
     const d = p.tx - p.x, mx = W * 1.6 * fast * dt;
     p.x += Math.abs(d) < mx ? d : Math.sign(d) * mx;
     p.x = Math.min(b - m, Math.max(a + m, p.x));
-    p.score += dt;
-    if ((p.spawn -= dt) <= 0) { spawnDebris(p); p.spawn = Math.max(.55, 1.25 - elapsed * .006) * (.75 + Math.random() * .5) }
+    p.lt += dt;
+    if (p.ban && (p.ban.t -= dt) <= 0) p.ban = null;
+    if (p.boss) bossStep(p, dt);
+    else if (goalCount(p) === 4) bossIn(p);
+    if (p.down || p.won) continue;
+    if ((p.spawn -= dt) <= 0) { spawnDebris(p); p.spawn = Math.max(.45, 1.6 - p.lv * .18 - p.lt * .005) * (p.boss ? 1.8 : 1) * (.75 + Math.random() * .5) }
     if ((p.pk -= dt) <= 0) { spawnPickup(p); p.pk = 3.5 + Math.random() * 2.5 }
   }
   objs = objs.filter(o => {
@@ -537,7 +650,7 @@ function update(dt) {
     if (o.kind === 'pick') { o.ph += dt * 2; o.x = o.x0 + Math.sin(o.ph) * U * .25 }
     else o.rot += o.vr * dt;
     const p = players[o.p], r = o.ru * U;
-    if (p && !p.down) {
+    if (p && !p.down && !p.won) {
       if (o.kind === 'debris' && p.sw >= 0) {
         const ph = p.sw / SWING, reach = p.set === 'block' ? U * 1.8 : U * 1.2;
         if (ph > .1 && ph < .8 && Math.hypot(o.x - p.x, o.y - (GY - 2.55 * U)) < reach + r * .6) {
@@ -557,7 +670,7 @@ function update(dt) {
     if (o.y > GY + r * .3) return false;
     return true;
   });
-  if (players.every(p => p.down)) { endT += dt; if (endT > 1.6) end() }
+  if (players.every(p => p.down || p.won)) { endT += dt; if (endT > 1.6) end() }
 }
 
 /* ---------- drawing helpers (hero and objects are drawn in U-sized units) ---------- */
@@ -921,7 +1034,7 @@ function drawNpcs(dt) {
     n.t += dt;
     if (n.t > n.dur) { npcs[i] = null; return }
     const [a, b] = lane(i), k = Math.min(1, n.t / .25, (n.dur - n.t) / .25);
-    const R = U * .62, fx = b - U * .9 + (1 - k) * U * 3, fy = U * 2.75;
+    const R = U * .62, fx = b - U * .9 + (1 - k) * U * 3, fy = U * (np === 2 ? 3.45 : 2.75);
     g.save(); g.globalAlpha = Math.max(0, k);
     // speech bubble, shrunk to fit the player's side
     let fs = U * .4;
@@ -1216,6 +1329,10 @@ function heartIcon(x, y, s, full) {
   g.fillStyle = full ? '#ff4d6d' : 'rgba(255,255,255,.15)'; g.fill(q);
   g.strokeStyle = INK; g.lineWidth = s * .08; g.stroke(q);
 }
+function fitFont(txt, size, room) {
+  g.font = `700 ${size}px Fredoka, system-ui, sans-serif`;
+  return Math.round(size * Math.min(1, room / g.measureText(txt).width));
+}
 function hud() {
   const fs = Math.round(U * .55);
   for (const p of players) {
@@ -1225,11 +1342,34 @@ function hud() {
     for (let k = 0; k < MAXH; k++) heartIcon(x + k * U * .62, y, U * .75, k < p.hearts);
     x += MAXH * U * .62 + U * .1;
     g.font = `700 ${fs}px Fredoka, system-ui, sans-serif`; g.textBaseline = 'middle'; g.textAlign = 'left';
-    const lab = (np === 2 ? c.name + ' ' : '') + Math.floor(p.score);
+    const lab = np === 2 ? c.name : p.won ? 'Champion' : `Level ${p.lv + 1}`;
     g.fillStyle = c.dark; g.fillText(lab, x, y + fs * .07);
     g.fillStyle = c.main; g.fillText(lab, x, y);
+    // this level's goal: one box per piece, lit when it is good enough
+    if (!p.won) {
+      const M = MATS[LADDER[p.lv]], gy = y + U * .62, gt = `${np === 2 ? `Level ${p.lv + 1}: ` : ''}${M.n} set`;
+      g.font = `700 ${Math.round(U * .36)}px Fredoka, system-ui, sans-serif`;
+      g.lineWidth = U * .08; g.strokeStyle = 'rgba(10,6,30,.85)'; g.strokeText(gt, a + U * .2, gy);
+      g.fillStyle = M.l; g.fillText(gt, a + U * .2, gy);
+      const gx = a + U * .45 + g.measureText(gt).width;
+      SLOTS.forEach((s, k) => {
+        const on = tierOf(p.arm[s]) >= p.lv + 1;
+        g.fillStyle = on ? M.l : 'rgba(255,255,255,.12)'; g.strokeStyle = INK; g.lineWidth = U * .05;
+        const q = pRR(gx + k * U * .4, gy - U * .15, U * .3, U * .3, U * .06); g.fill(q); g.stroke(q);
+      });
+    }
+    if (p.ban && !p.down && mode === 'play') {
+      const k = Math.min(1, p.ban.t * 2), big = fitFont(p.ban.txt, U * .95, (b - a) * .9);
+      g.save(); g.globalAlpha = k; g.textAlign = 'center'; g.lineJoin = 'round';
+      g.font = `700 ${big}px Fredoka, system-ui, sans-serif`; g.lineWidth = big * .16; g.strokeStyle = INK;
+      g.strokeText(p.ban.txt, (a + b) / 2, H * .42); g.fillStyle = '#ffd84a'; g.fillText(p.ban.txt, (a + b) / 2, H * .42);
+      const sm = fitFont(p.ban.sub, U * .45, (b - a) * .9);
+      g.font = `700 ${sm}px Fredoka, system-ui, sans-serif`; g.lineWidth = sm * .2;
+      g.strokeText(p.ban.sub, (a + b) / 2, H * .42 + big * .9); g.fillStyle = '#fff'; g.fillText(p.ban.sub, (a + b) / 2, H * .42 + big * .9);
+      g.restore();
+    }
     // metal meter: fill it to forge an upgrade
-    const mx = a + U * .45, my = y + U * .65;
+    const mx = a + U * .45, my = y + U * 1.2;
     g.font = `700 ${Math.round(U * .3)}px Fredoka, system-ui, sans-serif`;
     g.fillStyle = '#f0c75a'; g.fillText('Metal', mx - U * .25, my);
     for (let k = 0; k < FORGE; k++) {
@@ -1266,7 +1406,7 @@ function hud() {
 /* ---------- main loop ---------- */
 const demo = [
   {...newPlayer(0, 0)},
-  {...newPlayer(1, 0), arm: {head: {m: 'diamond', s: 'north', hp: 5}, chest: {m: 'gold', s: 'champ', hp: 3}, arms: {m: 'netherite', s: 'robo', hp: 7}, legs: {m: 'iron', s: 'block', hp: 2}}}
+  {...newPlayer(1, 0), arm: {head: {m: 'diamond', s: 'north', hp: 3}, chest: {m: 'gold', s: 'champ', hp: 2}, arms: {m: 'netherite', s: 'robo', hp: 3}, legs: {m: 'iron', s: 'block', hp: 2}}}
 ];
 demo[1].i = 0;
 function loop(now) {
@@ -1276,7 +1416,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 // test hook, only when served from this computer
-if (location.hostname === '127.0.0.1') window.AW = {get players() { return players }, get objs() { return objs }, get npcs() { return npcs }, frame, spawnPickup, spawnDebris, forge, fuse, equip, collect, checkSet, start, npc, dig, get piles() { return piles }, face(who, x, y, s, cx) { const k = g; g = cx || main; g.save(); g.translate(x, y); g.scale(s, s); kidFace(who, 1); g.restore(); g = k }};
+if (location.hostname === '127.0.0.1') window.AW = {step: dt => { update(dt); parts.length = pops.length = 0 }, swing, digCol, colH, scoreOf, resultOf, bossIn, get mode() { return mode }, get elapsed() { return elapsed }, get players() { return players }, get objs() { return objs }, get npcs() { return npcs }, frame, spawnPickup, spawnDebris, forge, fuse, equip, collect, checkSet, start, npc, dig, get piles() { return piles }, face(who, x, y, s, cx) { const k = g; g = cx || main; g.save(); g.translate(x, y); g.scale(s, s); kidFace(who, 1); g.restore(); g = k }};
 function frame(dt) {
   T += dt;
   g = main; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalAlpha = 1;
@@ -1297,7 +1437,7 @@ function frame(dt) {
   }
   drawPiles(T);
   for (const o of objs) { if (o.ph0 == null) o.ph0 = Math.random() * 6; drawObj(o, T) }
-  players.forEach(p => hero(p, T));
+  players.forEach(p => { hero(p, T); drawBoss(p, T) });
   for (const r of rings) {
     g.strokeStyle = `rgba(190,232,255,${1 - r.t / .6})`; g.lineWidth = U * .18;
     g.beginPath(); g.arc(r.x, r.y, U * 4.5 * r.t / .6, 0, 7); g.stroke();

@@ -76,6 +76,21 @@
   const label = (slot, fallback) => players()[slot]?.name || fallback;
 
   // ---------- scores ----------
+  // Armor Warrior packs "level, then time" into one number (scoreOf in the game):
+  // level * 100000, plus 99999 minus the seconds taken to reach it (on level 1, the
+  // seconds survived). Level 7 means the game was beaten. Scores under 100000 are from
+  // the old points version and are left off the boards.
+  const METALS = ['Leather', 'Iron', 'Gold', 'Diamond', 'Netherite', 'Bedrock'];
+  const counts = r => r.game !== 'armor-warrior' || r.score >= 1e5;
+  const clock = t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+  function about(game, score) {
+    if (game !== 'armor-warrior') return String(score);
+    const lv = Math.floor(score / 1e5), rest = score % 1e5, t = clock(lv > 1 ? 99999 - rest : rest);
+    return (lv > 6 ? 'Champion' : `Level ${lv}, ${METALS[lv - 1]}`) + ' · ' + t;
+  }
+  // on the overall board an Armor Warrior level is worth 10, so it sits fairly beside Starfall
+  const worth = r => r.game === 'armor-warrior' ? Math.floor(r.score / 1e5) * 10 : r.score;
+
   function outbox(item) { const o = get('mg-outbox', []); o.push(item); put('mg-outbox', o) }
   function submit(game, slot, score, np) {
     const p = players()[slot];
@@ -116,7 +131,7 @@
   // (overall = each player's best in every game, added up)
   function rank(rows) {
     const best = {};
-    for (const r of rows) {
+    for (const r of rows.filter(counts)) {
       const k = r.profile_id + '|' + r.game;
       if (!best[k] || r.score > best[k].score) best[k] = r;
     }
@@ -125,10 +140,10 @@
   function boardFrom(rows, game, n) {
     const bests = rank(rows).filter(r => !game || r.game === game);
     const tot = {};
-    for (const r of bests) tot[r.profile_id] = (tot[r.profile_id] || 0) + r.score;
+    for (const r of bests) tot[r.profile_id] = (tot[r.profile_id] || 0) + (game ? r.score : worth(r));
     return Object.entries(tot).map(([id, score]) => {
       const p = byId(id) || {name: '?', avatar: '❔'};
-      return {id, name: p.name, avatar: p.avatar, score};
+      return {id, name: p.name, avatar: p.avatar, score, text: game ? about(game, score) : String(score)};
     }).sort((a, b) => b.score - a.score).slice(0, n);
   }
   async function board(game, n = 10) {
@@ -142,6 +157,6 @@
     return {rows: boardFrom(get('mg-scores', []), game, n), live: false};
   }
 
-  window.MG = {GAMES, AVATARS, online, profiles, refresh, create, players, setPlayer, label, submit, flush, board};
+  window.MG = {about, GAMES, AVATARS, online, profiles, refresh, create, players, setPlayer, label, submit, flush, board};
   flush();
 })();
