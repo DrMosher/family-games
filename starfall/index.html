@@ -56,6 +56,7 @@ button:active{transform:translateY(.08em)}
   </div>
 </div>
 
+<script src="../profiles.js"></script>
 <script>
 {
 const $ = i => document.getElementById(i);
@@ -121,6 +122,8 @@ function sfx(k) {
 /* ---------- game flow ---------- */
 function start(n) {
   np = n;
+  // player names come from the profiles picked on the home page
+  COLORS.forEach((c, i) => { c.def = c.def || c.name; c.name = window.MG ? MG.label(i, c.def) : c.def });
   players = [];
   for (let i = 0; i < np; i++) {
     const [a, b] = lane(i);
@@ -134,6 +137,7 @@ function start(n) {
 
 function end() {
   mode = 'over';
+  if (window.MG) players.forEach(p => MG.submit('starfall', p.i, p.score, np));
   let title, res, sub = '';
   if (np === 1) {
     const s = players[0].score, rec = s > best && s > 0;

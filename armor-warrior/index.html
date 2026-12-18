@@ -59,6 +59,7 @@ button:active{transform:translateY(.08em)}
   </div>
 </div>
 
+<script src="../profiles.js"></script>
 <script>
 {
 const $ = i => document.getElementById(i);
@@ -177,6 +178,8 @@ function newPlayer(i, x) {
 }
 function start(n) {
   np = n;
+  // player names come from the profiles picked on the home page
+  COLORS.forEach((c, i) => { c.def = c.def || c.name; c.name = window.MG ? MG.label(i, c.def) : c.def });
   players = [];
   // player 1 is Rex or Jack at random; player 2 gets the other brother
   const kids = Math.random() < .5 ? ['rex', 'jack'] : ['jack', 'rex'];
@@ -191,6 +194,7 @@ function start(n) {
 
 function end() {
   mode = 'over';
+  if (window.MG) players.forEach(p => MG.submit('armor-warrior', p.i, p.score, np));
   let title, res, sub = '';
   if (np === 1) {
     const s = Math.floor(players[0].score), rec = s > best && s > 0;
