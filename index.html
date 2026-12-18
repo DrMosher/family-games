@@ -42,6 +42,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:5px}
 .seat.p2{background:#7fd6ff;color:#06263d;box-shadow:0 .14em 0 #14507a}
 .seat small{font-size:.6em;opacity:.8}
 .av{font-size:1.4em;line-height:1}
+.pic{height:1.25em;width:auto;vertical-align:middle;display:inline-block}
 ol{list-style:none;padding:0;display:grid;gap:1vh;font-size:clamp(20px,3.4vh,32px)}
 ol li{display:flex;align-items:center;gap:.6em;background:rgba(0,0,0,.25);border-radius:16px;padding:.3em .8em}
 ol li .n{width:1.6em;color:#ffd84d;font-weight:700}
@@ -108,7 +109,7 @@ function seats() {
   const ps = MG.players();
   document.querySelectorAll('.seat').forEach(b => {
     const i = +b.dataset.slot, p = ps[i];
-    b.innerHTML = p ? `<span class="av">${p.avatar}</span>${esc(p.name)}` : `<small>Player ${i + 1}:</small> tap to pick`;
+    b.innerHTML = p ? `<span class="av">${MG.pic(p.avatar)}</span>${esc(p.name)}` : `<small>Player ${i + 1}:</small> tap to pick`;
     b.setAttribute('aria-label', `Player ${i + 1}: ${p ? p.name : 'nobody picked'}`);
   });
 }
@@ -120,17 +121,17 @@ function openPick(i) {
 }
 function list() {
   const cur = MG.players()[slot]?.id;
-  $('plist').innerHTML = MG.profiles().map(p => `<button data-id="${p.id}" aria-pressed="${p.id === cur}"><span class="av">${p.avatar}</span>${esc(p.name)}</button>`).join('')
+  $('plist').innerHTML = MG.profiles().map(p => `<button data-id="${p.id}" aria-pressed="${p.id === cur}"><span class="av">${MG.pic(p.avatar)}</span>${esc(p.name)}</button>`).join('')
     + `<button data-id="" class="ghost" aria-pressed="${!cur}">Nobody</button>`;
 }
 $('plist').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   MG.setPlayer(slot, b.dataset.id || null); $('pick').hidden = true; seats(); show();
 };
-$('avs').innerHTML = MG.AVATARS.map(a => `<button aria-pressed="${a === av}" aria-label="picture ${a}">${a}</button>`).join('');
+$('avs').innerHTML = MG.AVATARS.map(a => `<button data-a="${a}" aria-pressed="${a === av}" aria-label="picture: ${MG.PICS[a] || a}">${MG.pic(a)}</button>`).join('');
 $('avs').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  av = b.textContent; $('avs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  av = b.dataset.a; $('avs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
 };
 $('pmake').onclick = async () => {
   $('pmake').disabled = true;
@@ -154,7 +155,7 @@ async function show() {
   const g = BOARD, {rows, live} = await MG.board(g);
   if (g !== BOARD) return;
   const mine = MG.players().map(p => p?.id);
-  $('board').innerHTML = rows.length ? rows.map((r, i) => `<li class="${mine.includes(r.id) ? 'me' : ''}"><span class="n">${i + 1}</span><span class="av">${r.avatar}</span><span class="nm">${esc(r.name)}</span><span class="sc">${r.text}</span></li>`).join('')
+  $('board').innerHTML = rows.length ? rows.map((r, i) => `<li class="${mine.includes(r.id) ? 'me' : ''}"><span class="n">${i + 1}</span><span class="av">${MG.pic(r.avatar)}</span><span class="nm">${esc(r.name)}</span><span class="sc">${r.text}</span></li>`).join('')
     : '<li><span class="nm">No scores yet. Pick a player and play!</span></li>';
   $('bnote').textContent = (g === 'widowmaker' ? 'Games of Widowmaker Euchre won.' : 'Best score in ' + MG.GAMES[g] + '.') + (live ? '' : ' Scores from this device only.');
 }

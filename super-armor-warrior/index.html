@@ -1157,6 +1157,9 @@ function kidFace(who, t, opt = {}) {
   if (!J) { g.beginPath(); g.arc(.47, .38, .05, PI * 1.2, PI * 1.9); g.stroke() }
   else for (const s of [-1, 1]) { g.beginPath(); g.arc(s * .54, .38, .06, s < 0 ? PI * .1 : PI * .4, s < 0 ? PI * .6 : PI * .9); g.stroke() }
 }
+// the helpers who pop in to talk use the drawn pictures; the hero keeps the face above, which can wince
+const HELPER = {blond: 'pic-teal', red: 'pic-blue'}, helperPic = {};
+if (window.MG) for (const k in HELPER) { helperPic[k] = new Image(); helperPic[k].src = MG.picURL(HELPER[k]) }
 function drawNpcs(dt) {
   npcs.forEach((n, i) => {
     if (!n) return;
@@ -1183,7 +1186,8 @@ function drawNpcs(dt) {
     g.save();
     const fr = pEl(0, .1, 1.12, 1.12);
     g.fillStyle = n.who === 'blond' ? '#2a3f7a' : '#3a1f5a'; g.fill(fr); g.clip(fr);
-    kidFace(n.who, T);
+    const im = helperPic[n.who];
+    if (im?.naturalWidth) g.drawImage(im, -105 / 88, .1 - 105 / 88, 210 / 88, 238 / 88); else kidFace(n.who, T);
     g.restore();
     g.strokeStyle = '#fff'; g.lineWidth = .1; g.stroke(fr);
     g.strokeStyle = INK; g.lineWidth = .05; g.stroke(pEl(0, .1, 1.17, 1.17));
@@ -1724,7 +1728,7 @@ function frame(dt) {
 }
 function loop(now) { const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; frame(dt); requestAnimationFrame(loop) }
 // test hook, only when served from this computer
-if (location.hostname === '127.0.0.1') window.SAW = {update, frame, start, swing, choose, openCards, bossIn, bossOut, goSuper, add, event, goo, slam, nextStage, drawer, end, flailAt, KIND, CARDS, STAGES, get GY() { return GY }, get U() { return U }, set quiet(v) { quiet = v }, set armed(v) { armed = v }, get offer() { return offer }, get R() { return R }, get mode() { return mode }, get players() { return players }, get junk() { return junk }, get picks() { return picks }, get lasers() { return lasers }, get shots() { return shots }, get coins() { return coins }, get save() { return save }};
+if (location.hostname === '127.0.0.1') window.SAW = {say, update, frame, start, swing, choose, openCards, bossIn, bossOut, goSuper, add, event, goo, slam, nextStage, drawer, end, flailAt, KIND, CARDS, STAGES, get GY() { return GY }, get U() { return U }, set quiet(v) { quiet = v }, set armed(v) { armed = v }, get offer() { return offer }, get R() { return R }, get mode() { return mode }, get players() { return players }, get junk() { return junk }, get picks() { return picks }, get lasers() { return lasers }, get shots() { return shots }, get coins() { return coins }, get save() { return save }};
 size(); menuText();
 requestAnimationFrame(loop);
 $('b1').focus();

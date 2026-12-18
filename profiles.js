@@ -9,7 +9,12 @@
   const CONFIG = {url: 'https://xnacjzeqclisxftlrfdm.supabase.co', key: 'sb_publishable_w7rO0TEJBgizYm8A6yrsOw_YfrEYGPm'};
 
   const GAMES = {'super-armor-warrior': 'Super Armor Warrior', 'widowmaker': 'Widowmaker Euchre'};   // games on the site with an online board; retired games' scores stay in the database
-  const AVATARS = ['🐱', '🐶', '🦊', '🐼', '🐸', '🐵', '🦁', '🐯', '🐰', '🐻', '🐲', '🦄', '🐙', '🦖', '🤖', '👾', '🚀', '⭐', '🏈', '🏒'];
+  // drawn pictures (avatars/*.svg) come first. A player's row holds the short key, like 'pic-cap'.
+  const PICS = {'pic-cap': 'green cap and beard', 'pic-long': 'long brown hair', 'pic-teal': 'blond hair, teal shirt', 'pic-blue': 'blond hair, blue shirt'};
+  const HOME = new URL('.', document.currentScript.src).href;
+  const picURL = a => HOME + 'avatars/' + a.slice(4) + '.svg';
+  const pic = a => PICS[a] ? `<img class="pic" src="${picURL(a)}" alt="">` : String(a).replace(/[<>&]/g, '');   // what to show for an avatar
+  const AVATARS = [...Object.keys(PICS), '🐱', '🐶', '🦊', '🐼', '🐸', '🐵', '🦁', '🐯', '🐰', '🐻', '🐲', '🦄', '🐙', '🦖', '🤖', '👾', '🚀', '⭐', '🏈', '🏒'];
   const NAME_OK = /^[A-Za-z0-9 _'.-]{1,16}$/;
 
   const get = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d } catch (e) { return d } };
@@ -184,6 +189,6 @@
     return {rows: boardFrom(get('mg-scores', []), game, n), live: false};
   }
 
-  window.MG = {CONFIG, win, about, GAMES, AVATARS, online, profiles, refresh, create, players, setPlayer, label, submit, flush, board};
+  window.MG = {CONFIG, PICS, pic, picURL, win, about, GAMES, AVATARS, online, profiles, refresh, create, players, setPlayer, label, submit, flush, board};
   flush();
 })();

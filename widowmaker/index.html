@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1a0f1c">
 <style>
-:root{color-scheme:dark;--ink:#1a0f1c;--felt:#3a1b35;--felt2:#26112a;--cream:#fff8ea;--red:#d3263a;--gold:#ffc94d;--cw:min(9.6vw,15.5vh,124px)}
+:root{color-scheme:dark;--ink:#1a0f1c;--felt:#3a1b35;--felt2:#26112a;--cream:#fff8ea;--red:#d3263a;--gold:#ffc94d;--deal:#ffe02e;--go:#3dff8b;--cw:min(9.6vw,15.5vh,124px)}
 *{box-sizing:border-box;margin:0;min-width:0}
 html,body{height:100%;background:var(--ink);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body{font:500 clamp(14px,2.3vh,20px)/1.25 Arial,Helvetica,sans-serif;color:#fff}
@@ -41,7 +41,13 @@ button:disabled{opacity:.4;cursor:default}
 .who{display:flex;align-items:center;gap:.35em;font-weight:700;font-size:clamp(16px,2.8vh,26px);padding:.12em .55em;border-radius:999px;background:rgba(0,0,0,.35);max-width:100%}
 .who span.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .who span.nm.long{font-size:.76em;line-height:1.05;white-space:normal;overflow-wrap:anywhere}
-.who.turn{box-shadow:0 0 0 3px var(--gold)}
+.who.turn{background:var(--go);color:#05240f;box-shadow:0 0 0 4px var(--go),0 0 26px 6px rgba(61,255,139,.6);animation:up .7s ease-in-out 4 alternate-reverse}
+@keyframes up{from{box-shadow:0 0 0 3px var(--go),0 0 8px 1px rgba(61,255,139,.35)}}
+/* my turn: the whole table lights up */
+.mine #felt{border-color:var(--go);box-shadow:0 0 0 2px #0b5c2e inset,0 0 26px 6px rgba(61,255,139,.6);animation:mine .7s ease-in-out 4 alternate-reverse}
+@keyframes mine{from{box-shadow:0 0 0 2px #0b5c2e inset,0 0 6px 1px rgba(61,255,139,.3)}}
+.mine #msg{color:var(--go)}
+.tag.you{background:var(--go);color:#05240f;font-size:clamp(17px,3vh,28px)}
 .who svg{width:.6em;display:block}
 .out .who,.out .backs{opacity:.45}
 .back{display:grid;place-items:center;width:var(--bk);aspect-ratio:5/7;border-radius:8%;border:2px solid #f3e6d2;background:#140b15;box-shadow:0 2px 4px rgba(0,0,0,.4)}
@@ -54,14 +60,14 @@ button:disabled{opacity:.4;cursor:default}
 #s1 .back+.back,#wid .back+.back{margin:calc(var(--bk)*-.66) 0 0}
 .nohand{width:calc(var(--bk)*1.4);height:calc(var(--bk)*2.2);border:3px dashed rgba(255,255,255,.28);border-radius:10px}
 .tag{display:inline-block;border-radius:999px;padding:.05em .6em;font-weight:700;font-size:clamp(13px,2vh,18px);background:#120a13;color:#fff;white-space:nowrap}
-.tag.call{background:var(--gold);color:#2a1600}
+.tag.call{background:var(--cream);color:#1a0f1c}
 /* the box around the dealer's hand, with its label sitting on the edge */
 .hb{position:relative}
-.hb.deal{border:4px solid #fff;border-radius:14px;background:rgba(255,255,255,.2);padding:calc(.8em + 2px) 8px 8px;margin-top:.8em;min-width:5.2em;min-height:3.4em;display:flex;justify-content:center}
-.hb.deal::before{content:"Dealer";position:absolute;z-index:4;left:50%;top:0;transform:translate(-50%,-58%);background:#fff;color:#1a0f1c;font-weight:700;font-size:clamp(14px,2.3vh,20px);line-height:1.2;border-radius:8px;padding:.05em .7em}
-#s2 .hb.deal{padding:8px 8px calc(.8em + 2px);margin:0 0 .6em}
+.hb.deal{border:5px solid var(--deal);border-radius:14px;background:rgba(255,224,46,.2);padding:calc(1em + 4px) 8px 8px;margin-top:1em;min-width:5.2em;min-height:3.4em;display:flex;justify-content:center}
+.hb.deal::before{content:"DEALER";position:absolute;z-index:4;left:50%;top:0;transform:translate(-50%,-58%);background:var(--deal);color:#1a0f1c;font-weight:700;font-size:clamp(16px,3.1vh,28px);line-height:1.2;border-radius:99px;padding:.08em .7em;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+#s2 .hb.deal{padding:8px 8px calc(1em + 4px);margin:0 0 .9em}
 #s2 .hb.deal::before{top:100%;transform:translate(-50%,-42%)}
-#me .hb.deal{padding:2px 12px 8px;margin-top:.7em}
+#me .hb.deal{padding:6px 12px 8px;margin-top:.9em}
 .tag.wid{background:var(--red)}
 .tags{display:flex;gap:.4em;flex-wrap:wrap;justify-content:center;padding:3px}
 #s2 .tags{justify-content:flex-end}
@@ -88,9 +94,11 @@ button:disabled{opacity:.4;cursor:default}
 .to0 .pc{transform:translate(0,26vh) scale(.5);opacity:0}
 .to1 .pc{transform:translate(-24vw,0) scale(.5);opacity:0}
 .to2 .pc{transform:translate(0,-26vh) scale(.5);opacity:0}
-#trump{grid-area:tr;justify-self:end;align-self:start;display:flex;flex-direction:column;align-items:center;background:var(--cream);border-radius:14px;padding:.3vh .7em .5vh;font-weight:700;line-height:1.1;margin:.4vh .4vw}
-#trump b{font-size:clamp(28px,6vh,56px);line-height:1}
-#trump small{font-size:clamp(13px,2vh,18px);white-space:nowrap}
+#trump{position:absolute;z-index:4;right:clamp(6px,1vw,16px);top:clamp(6px,1.4vh,16px);display:flex;flex-direction:column;align-items:center;background:var(--cream);border:4px solid #1a0f1c;outline:4px solid currentColor;border-radius:18px;padding:.5vh .6em .7vh;font-weight:700;font-size:clamp(14px,2.5vh,22px);line-height:1.1;min-width:5.4em;text-align:center;animation:pop .55s ease-out}
+#trump b{font-size:clamp(50px,12.5vh,112px);line-height:.95}
+#trump .w{font-size:clamp(28px,6vh,54px);line-height:1.05}
+#trump small{font-size:.8em;color:#4f4653;max-width:8.5em}
+@keyframes pop{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.35)}100%{transform:none}}
 #trump[hidden]{display:none}
 /* cards */
 .card{position:relative;display:block;width:var(--cw);aspect-ratio:5/7;min-height:0;padding:0;border-radius:8%/6%;background:var(--cream);box-shadow:0 3px 7px rgba(0,0,0,.4);font:700 calc(var(--cw)*.36)/.95 Arial,Helvetica,sans-serif}
@@ -132,6 +140,7 @@ button:disabled{opacity:.4;cursor:default}
 .row{border-bottom:1px solid #1d1522}
 .row>div{position:relative;height:clamp(30px,5vh,44px);border-right:2px solid #1d1522;display:flex;align-items:center;justify-content:center;gap:.3em;font-weight:700;font-size:1.15em}
 .row>div.d{background:#d5cdbf;box-shadow:0 0 0 1px #1d1522 inset}
+.row>div.d.now{background:var(--deal)}
 .row>div.d::before{content:"x";position:absolute;left:.3em;bottom:.1em;font-size:.65em;line-height:1}
 .row small{font-weight:500;font-size:.68em;color:#4f4653}
 .row small.neg{color:#b3142b;font-weight:700}
@@ -156,6 +165,8 @@ h1{font:700 min(14vw,clamp(44px,13vh,140px))/.95 Arial,Helvetica,sans-serif;colo
 #res li b{display:inline-block;min-width:1.8em;color:var(--gold)}
 #res li b.neg{color:#ff8f9b}
 #res p{font-size:clamp(17px,3vh,28px)}
+.pic{height:1.35em;width:auto;vertical-align:middle;display:inline-block}
+.who .pic{height:1.5em;margin:-.15em 0}
 /* playing online */
 #net{z-index:6;background:radial-gradient(ellipse at 50% 30%,#4a2044 0%,#1a0f1c 70%)}
 #rules{z-index:7}
@@ -186,6 +197,31 @@ h1{font:700 min(14vw,clamp(44px,13vh,140px))/.95 Arial,Helvetica,sans-serif;colo
   #s2{grid-template-columns:1fr;justify-items:center;gap:.4vh}
   #s2 .id{align-items:center}
   #s2 .say{justify-self:center}
+  #trump{font-size:13px;min-width:0;padding:.3em .5em}
+  #trump b{font-size:46px}
+  #trump .w{font-size:19px}
+  #wid{justify-content:flex-end}
+}
+@media (orientation:portrait) and (max-width:600px){
+  #game{grid-template-rows:minmax(0,1fr) 22vh}
+  #felt{padding:8px 6px;gap:4px;border-width:7px}
+  .who{font-size:14px;padding:.12em .45em}
+  .who span.nm.long{font-size:.85em}
+  .tag{font-size:12px}
+  .tag.you{font-size:15px}
+  .say{font-size:13px}
+  .hb.deal{border-width:4px;min-width:0}
+  .hb.deal::before{font-size:14px;padding:.05em .55em}
+  #s1 .hb.deal{padding:14px 8px 5px;margin-top:9px}
+  #s2 .hb.deal{padding:4px 6px;margin:0;min-height:0}
+  #s2 .hb.deal::before{left:0;top:50%;transform:translate(-88%,-50%)}
+  #me .hb.deal{padding:4px 8px 6px;margin-top:8px}
+  #s2 .tags{gap:3px;padding:0;justify-content:center}
+  #s0{gap:4px}
+  #hand{padding-top:1.2vh}
+  .deck{font-size:13px;gap:4px}
+  #msg{font-size:16px}
+  #act button{font-size:17px}
 }
 @media (orientation:landscape) and (max-height:480px){
   .who{font-size:13px;padding-left:.4em;padding-right:.4em}
@@ -201,6 +237,11 @@ h1{font:700 min(14vw,clamp(44px,13vh,140px))/.95 Arial,Helvetica,sans-serif;colo
   #act .op{width:min-content}
   #act .widow{width:5em}
   #act .su{font-size:22px;padding:0 .3em}
+  #trump{font-size:12px;min-width:0;padding:.2em .5em;border-width:3px;outline-width:3px}
+  #trump b{font-size:50px;line-height:.9}
+  #trump .w{font-size:20px}
+  #wid{justify-content:flex-end}
+  .tag.you{font-size:15px}
   #s2 .hb.deal{padding:4px 6px;margin:0 4.4em 0 0;min-width:0;min-height:0}
   #s2 .hb.deal::before{left:100%;top:50%;transform:translate(-2px,-50%);border-radius:0 8px 8px 0}
 }
@@ -338,12 +379,12 @@ function tags(p) {
 let drawnTrick = '';
 function draw() {
   const turn = p => h.phase !== 'done' && h.turn === p && !showTrick ? ' turn' : '';
-  const plate = p => `<div class="who${turn(p)}"><span>${P[p].av}</span><span class="nm${P[p].name.length > 6 ? ' long' : ''}">${esc(P[p].name)}</span></div>`;
+  const plate = p => `<div class="who${turn(p)}"><span>${MG.pic(P[p].av)}</span><span class="nm${P[p].name.length > 6 ? ' long' : ''}">${esc(P[p].name)}</span></div>`;
   const backs = p => `<div class="hb${h.dealer === p ? ' deal' : ''}"><div class="backs">${back.repeat(h.hands[p].length)}</div></div>`, tg = p => `<div class="tags">${tags(p)}</div>`;
   for (const p of [1, 2]) $('s' + p).className = 'seat' + (h.in[p] === false ? ' out' : '');
   $('s1').innerHTML = plate(1) + tg(1) + backs(1) + `<div class="say">${say[1]}</div>`;
   $('s2').innerHTML = `<div class="id">${plate(2)}${tg(2)}</div>${backs(2)}<div class="say">${say[2]}</div>`;
-  $('s0').innerHTML = plate(0) + tags(0);
+  $('s0').innerHTML = plate(0) + (pick ? '<span class="tag you">YOUR TURN</span>' : '') + tags(0);
   const wt = h.widowTaker;
   $('wid').innerHTML = `<div class="who">${HOUR}<span class="nm">Widow</span></div>`
     + (wt < 0 ? `<div class="backs">${back.repeat(5)}</div>` : `<div class="nohand"></div><b>${wt ? esc(P[wt].name) + ' took her' : 'You took her'}</b>`);
@@ -360,8 +401,15 @@ function draw() {
     const open = h.trump >= E.NT, down = open || h.round === 2;
     M.innerHTML = `<div class="deck"><div class="stack">${back.repeat(3)}${h.pickedUp ? '' : down ? back : cardHTML(h.up)}</div>${h.pickedUp ? `${h.dealer ? esc(P[h.dealer].name) : 'You'} picked it up` : open ? 'Turned down' : down ? `Turned down: no ${SN[E.suit(h.up)]}` : 'Flipped card'}</div>`;
   }
-  $('trump').hidden = h.trump < 0;
-  if (h.trump >= 0) { $('trump').className = h.trump < 4 ? col(h.trump) : 'b'; $('trump').innerHTML = h.trump < 4 ? `<b>${SU[h.trump]}</b>Trump` : h.trump === E.NT ? '<b>A</b>high<small>No trump</small>' : '<b>9</b>high<small>Reverse</small>' }
+  const T = $('trump'), key = h.trump < 0 ? '' : h.trump + ' ' + h.caller;
+  T.hidden = h.trump < 0;
+  if (!key) T.dataset.k = '';
+  else if (T.dataset.k !== key) {          // only when it changes, so the pop plays once
+    T.dataset.k = key; T.className = h.trump < 4 ? col(h.trump) : 'b';
+    T.innerHTML = (h.trump < 4 ? `TRUMP<b>${SU[h.trump]}</b>${SN[h.trump][0].toUpperCase() + SN[h.trump].slice(1)}` : h.trump === E.NT ? '<span class="w">NO<br>TRUMP</span>Aces high' : '<span class="w">REVERSE</span>9s high')
+      + `<small>${h.caller ? esc(P[h.caller].name) : 'You'} called ${h.n}</small>`;
+  }
+  $('game').classList.toggle('mine', !!pick);
 
   const ok = pick && h.phase === 'play' ? E.legal(h.hands[0], h.trick, h.trump) : pick && h.phase === 'discard' ? h.hands[0] : null;
   $('mybox').className = 'hb' + (h.dealer ? '' : ' deal');
@@ -372,7 +420,7 @@ function draw() {
 function sheet() {
   const s = G.scores, w = net ? G.w : wins(), tot = [0, 0, 0];
   $('sht').textContent = net ? 'Game ' + net.code : 'Score sheet';
-  $('race').innerHTML = P.map((p, i) => `<div><span>${p.av}</span><span class="bar"><i class="c${i}" style="width:${Math.max(0, Math.min(100, s[i] / 21 * 100))}%"></i></span><span class="n">${s[i]}</span></div>`).join('');
+  $('race').innerHTML = P.map((p, i) => `<div><span>${MG.pic(p.av)}</span><span class="bar"><i class="c${i}" style="width:${Math.max(0, Math.min(100, s[i] / 21 * 100))}%"></i></span><span class="n">${s[i]}</span></div>`).join('');
   $('cols').innerHTML = P.map((p, i) => `<div>${esc(p.name)}<small>Wins ${w[i]}</small></div>`).join('');
   let html = '<div class="row">' + '<div>0</div>'.repeat(3) + '</div>';
   for (const r of G.rows) html += '<div class="row">' + r.pts.map((x, i) => {
@@ -382,7 +430,7 @@ function sheet() {
   // blank rows ahead, with the dealer's box shaded like the paper sheet
   let d = G.dealer;
   for (let k = G.rows.length; k < Math.max(16, G.rows.length + 2); k++) {
-    html += '<div class="row">' + [0, 1, 2].map(i => `<div class="${d === i ? 'd' : ''}"></div>`).join('') + '</div>';
+    html += '<div class="row">' + [0, 1, 2].map(i => `<div class="${d === i ? k === G.rows.length ? 'd now' : 'd' : ''}"></div>`).join('') + '</div>';
     d = E.next(d);
   }
   const box = $('rows'); box.innerHTML = html;
@@ -393,7 +441,7 @@ function sheet() {
 /* ---------- my choices ---------- */
 // waits for a tap and gives back the action
 const ask = () => new Promise(done => {
-  pick = a => { pick = null; $('act').innerHTML = ''; $('msg').textContent = ''; done(a) };
+  pick = a => { pick = null; $('game').classList.remove('mine'); $('s0').querySelector('.you')?.remove(); $('act').innerHTML = ''; $('msg').textContent = ''; done(a) };
   pickSuit = h.round === 1 ? E.suit(h.up) : -1;
   controls(); draw(); sfx.turn();
 });
@@ -571,7 +619,7 @@ document.addEventListener('visibilitychange', stayAwake);
 
 function panel(html) { $('net').innerHTML = html; $('net').hidden = false; $('net').scrollTop = 0 }
 function banner(t) { $('ban').hidden = !t; if (t && $('ban').textContent !== t) $('ban').textContent = t }
-const asMe = () => meP ? `<p>Playing as <b>${meP.avatar} ${esc(meP.name)}</b> <button class="alt sm" data-n="name">Change</button></p>` : '';
+const asMe = () => meP ? `<p>Playing as <b>${MG.pic(meP.avatar)} ${esc(meP.name)}</b> <button class="alt sm" data-n="name">Change</button></p>` : '';
 
 // first stop: start a game or type in a code
 function friends(err = '') {
@@ -585,15 +633,15 @@ function friends(err = '') {
     <div class="err" role="alert">${err}</div>`);
 }
 // name and picture: saved on the device and used for every game and the leaderboard
-let afterName = null, newAv = '🐱';
+let afterName = null, newAv = MG.AVATARS[0];
 function pickName(then) {
   afterName = then;
   panel(`<button class="allg" data-n="menu">&larr; Back</button><h2>Who are you?</h2>
     <p>Pick a name once and it stays yours, on the leaderboard too. Everyone can see it, so kids should use a nickname.</p>
     <div class="btns"><input id="nname" maxlength="16" placeholder="Your name" aria-label="Your name" autocomplete="off" autocapitalize="words" spellcheck="false"><button data-n="make">That's me</button></div>
-    <div class="avs">${MG.AVATARS.map(a => `<button data-av="${a}" aria-pressed="${a === newAv}" aria-label="picture ${a}">${a}</button>`).join('')}</div>
+    <div class="avs">${MG.AVATARS.map(a => `<button data-av="${a}" aria-pressed="${a === newAv}" aria-label="picture: ${MG.PICS[a] || a}">${MG.pic(a)}</button>`).join('')}</div>
     <div class="err" role="alert"></div><div id="old"></div>`);
-  const old = () => { if ($('old')) $('old').innerHTML = MG.profiles().length ? '<p>Played before? Tap your name.</p><div class="btns olds">' + MG.profiles().map(p => `<button class="alt sm" data-pid="${p.id}">${p.avatar} ${esc(p.name)}</button>`).join('') + '</div>' : '' };
+  const old = () => { if ($('old')) $('old').innerHTML = MG.profiles().length ? '<p>Played before? Tap your name.</p><div class="btns olds">' + MG.profiles().map(p => `<button class="alt sm" data-pid="${p.id}">${MG.pic(p.avatar)} ${esc(p.name)}</button>`).join('') + '</div>' : '' };
   old(); MG.refresh().then(old);
 }
 function named(id) { MG.setPlayer(0, id); setMe(); afterName() }
@@ -602,7 +650,7 @@ function invited(code) {                   // came in on a friend's link
   if (!meP) return pickName(() => invited(code));
   panel(`<button class="allg" data-n="menu">&larr; Menu</button><h2>You're invited!</h2><p>Widowmaker Euchre, game <b>${code}</b></p>${asMe()}<div class="btns"><button data-n="join" data-code="${code}">Join the game</button><button class="alt" data-n="how">How to play</button></div>`);
 }
-const seatList = () => `<ul class="seats">${P.map((p, i) => `<li><span>${p.av}</span> ${esc(p.name)}<small>${i === 0 ? 'you' : !p.human ? 'computer' : p.off ? 'not here yet' : 'ready'}</small></li>`).join('')}</ul>`;
+const seatList = () => `<ul class="seats">${P.map((p, i) => `<li><span>${MG.pic(p.av)}</span> ${esc(p.name)}<small>${i === 0 ? 'you' : !p.human ? 'computer' : p.off ? 'not here yet' : 'ready'}</small></li>`).join('')}</ul>`;
 function lobby() {
   if (net.role === 'host') {
     const going = G.rows.length, n = P.filter(p => p.human).length;
