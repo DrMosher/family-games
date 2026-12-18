@@ -301,7 +301,7 @@ function start(n) {
   if (un.card) R.cards[un.card] = 1;
   players = Array.from({length: np}, (_, i) => ({...newPlayer(i), who: kids[i], hearts: R.maxH}));
   junk = []; shots = []; coins = []; picks = []; puddles = []; lasers = []; zaps = []; parts = []; pops = []; rings = []; npcs = [];
-  ptr.clear(); hideAll(); audio(); sfx('win'); beat = 0; last = performance.now();
+  pickHelper(); ptr.clear(); hideAll(); audio(); sfx('win'); beat = 0; last = performance.now();
   banner('Stage 1', STAGES[0].f, 2.6);
   say('red', save.runs ? `Dare: ${R.dare[2]}!` : 'Slide to move. Tap to swing!', 4);
 }
@@ -1194,8 +1194,10 @@ function kidFace(who, t, opt = {}) {
   else for (const s of [-1, 1]) { g.beginPath(); g.arc(s * .54, .38, .06, s < 0 ? PI * .1 : PI * .4, s < 0 ? PI * .6 : PI * .9); g.stroke() }
 }
 // the helpers who pop in to talk use the drawn pictures; the hero keeps the face above, which can wince
-const HELPER = {blond: 'pic-teal', red: 'pic-blue'}, helperPic = {};
-if (window.MG) for (const k in HELPER) { helperPic[k] = new Image(); helperPic[k].src = MG.picURL(HELPER[k]) }
+// one face from the drawn set does all the talking, a new one each game
+const helperPic = {}; let helper = null;
+if (window.MG) for (const k in MG.PICS) { helperPic[k] = new Image(); helperPic[k].src = MG.picURL(k) }
+const pickHelper = () => { helper = any(Object.keys(helperPic).filter(k => k !== helper)) };
 function drawNpcs(dt) {
   npcs.forEach((n, i) => {
     if (!n) return;
@@ -1222,7 +1224,7 @@ function drawNpcs(dt) {
     g.save();
     const fr = pEl(0, .1, 1.12, 1.12);
     g.fillStyle = n.who === 'blond' ? '#2a3f7a' : '#3a1f5a'; g.fill(fr); g.clip(fr);
-    const im = helperPic[n.who];
+    const im = helperPic[helper];
     if (im?.naturalWidth) g.drawImage(im, -105 / 88, .1 - 105 / 88, 210 / 88, 238 / 88); else kidFace(n.who, T);
     g.restore();
     g.strokeStyle = '#fff'; g.lineWidth = .1; g.stroke(fr);
@@ -1778,7 +1780,7 @@ function frame(dt) {
 }
 function loop(now) { const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; frame(dt); requestAnimationFrame(loop) }
 // test hook, only when served from this computer
-if (location.hostname === '127.0.0.1') window.SAW = {pause, resume, say, update, frame, start, swing, choose, openCards, bossIn, bossOut, goSuper, add, event, goo, slam, nextStage, drawer, end, flailAt, KIND, CARDS, STAGES, GROUND, UNDIES, get GY() { return GY }, get U() { return U }, set quiet(v) { quiet = v }, set armed(v) { armed = v }, get offer() { return offer }, get R() { return R }, get mode() { return mode }, get players() { return players }, get junk() { return junk }, get picks() { return picks }, get lasers() { return lasers }, get shots() { return shots }, get coins() { return coins }, get save() { return save }};
+if (location.hostname === '127.0.0.1') window.SAW = {get helper() { return helper }, pause, resume, say, update, frame, start, swing, choose, openCards, bossIn, bossOut, goSuper, add, event, goo, slam, nextStage, drawer, end, flailAt, KIND, CARDS, STAGES, GROUND, UNDIES, get GY() { return GY }, get U() { return U }, set quiet(v) { quiet = v }, set armed(v) { armed = v }, get offer() { return offer }, get R() { return R }, get mode() { return mode }, get players() { return players }, get junk() { return junk }, get picks() { return picks }, get lasers() { return lasers }, get shots() { return shots }, get coins() { return coins }, get save() { return save }};
 size(); menuText();
 requestAnimationFrame(loop);
 $('b1').focus();
