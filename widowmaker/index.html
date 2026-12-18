@@ -23,6 +23,7 @@ button:active{transform:translateY(.08em)}
 button:focus-visible,a:focus-visible{outline:4px solid #fff;outline-offset:3px}
 button.alt{background:#6b4a68;color:#fff;box-shadow:0 .13em 0 #2a1229}
 button.widow{background:#120a13;color:#fff;box-shadow:0 0 0 2px var(--red) inset,0 .13em 0 #000}
+button.widow small{display:block;font-size:.58em;line-height:1;font-weight:500}
 button:disabled{opacity:.4;cursor:default}
 .r{color:#c81e33}.b{color:#1d1522}
 #game{height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) clamp(200px,25vw,330px);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -54,7 +55,13 @@ button:disabled{opacity:.4;cursor:default}
 .nohand{width:calc(var(--bk)*1.4);height:calc(var(--bk)*2.2);border:3px dashed rgba(255,255,255,.28);border-radius:10px}
 .tag{display:inline-block;border-radius:999px;padding:.05em .6em;font-weight:700;font-size:clamp(13px,2vh,18px);background:#120a13;color:#fff;white-space:nowrap}
 .tag.call{background:var(--gold);color:#2a1600}
-.tag.deal{background:#fff;color:#1a0f1c;font-size:clamp(13px,2.3vh,21px);box-shadow:0 0 0 2px #1a0f1c,0 0 0 4px #fff}
+/* the box around the dealer's hand, with its label sitting on the edge */
+.hb{position:relative}
+.hb.deal{border:4px solid #fff;border-radius:14px;background:rgba(255,255,255,.2);padding:calc(.8em + 2px) 8px 8px;margin-top:.8em;min-width:5.2em;min-height:3.4em;display:flex;justify-content:center}
+.hb.deal::before{content:"Dealer";position:absolute;z-index:4;left:50%;top:0;transform:translate(-50%,-58%);background:#fff;color:#1a0f1c;font-weight:700;font-size:clamp(14px,2.3vh,20px);line-height:1.2;border-radius:8px;padding:.05em .7em}
+#s2 .hb.deal{padding:8px 8px calc(.8em + 2px);margin:0 0 .6em}
+#s2 .hb.deal::before{top:100%;transform:translate(-50%,-42%)}
+#me .hb.deal{padding:2px 12px 8px;margin-top:.7em}
 .tag.wid{background:var(--red)}
 .tags{display:flex;gap:.4em;flex-wrap:wrap;justify-content:center;padding:3px}
 #s2 .tags{justify-content:flex-end}
@@ -147,7 +154,7 @@ h1{font:400 clamp(44px,13vh,140px)/.95 'Pirata One',Georgia,serif;color:var(--cr
 #res li b.neg{color:#ff8f9b}
 #res p{font-size:clamp(17px,3vh,28px)}
 @media (orientation:portrait){
-  :root{--cw:min(15.5vw,11vh,124px)}
+  :root{--cw:min(13.2vw,11vh,124px)}
   #game{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 28vh}
   #felt{--side:clamp(84px,19vw,170px)}
   .who{font-size:clamp(15px,3vw,26px)}
@@ -161,6 +168,8 @@ h1{font:400 clamp(44px,13vh,140px)/.95 'Pirata One',Georgia,serif;color:var(--cr
   #s0{position:absolute;left:1vw;top:50%;transform:translateY(-50%);flex-direction:column;gap:.3em;max-width:24%}
   .race{padding:.5vh .6em;gap:.1vh}
   #act{min-height:46px}
+  #s2 .hb.deal{padding:4px 6px;margin:0 4.4em 0 0;min-width:0;min-height:0}
+  #s2 .hb.deal::before{left:100%;top:50%;transform:translate(-2px,-50%);border-radius:0 8px 8px 0}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -174,7 +183,7 @@ h1{font:400 clamp(44px,13vh,140px)/.95 'Pirata One',Georgia,serif;color:var(--cr
       <div class="seat" id="s1"></div>
       <div id="mid"></div>
       <div class="seat" id="wid"></div>
-      <div id="me"><div id="s0"></div><div id="hand"></div></div>
+      <div id="me"><div id="s0"></div><div class="hb" id="mybox"><div id="hand"></div></div></div>
     </div>
     <div><div id="msg" role="status" aria-live="polite"></div><div id="act"></div></div>
     <div id="res" hidden></div>
@@ -201,10 +210,10 @@ h1{font:400 clamp(44px,13vh,140px)/.95 'Pirata One',Georgia,serif;color:var(--cr
     <li>You sit at the bottom of the table, and play goes clockwise. The Widow is the extra hand on your right. Nobody plays it unless someone takes it.</li>
     <li>Cards are 9 through ace. Each hand gets 5, the Widow's included. Of the 4 left over, the top one is flipped.</li>
     <li>In turn, starting left of the dealer: call "Pick it up" to make the flipped suit trump, pass, or take the Widow. On a call, the dealer picks up the flipped card and discards one.</li>
-    <li>Take the Widow and you swap your whole hand for hers, unseen. That's your turn. Only one player can take her each deal.</li>
+    <li>Take the Widow and you swap your whole hand for hers, unseen. That's your turn. Only one player can take her each deal, and whoever does has to stay. Take no tricks with her hand and you lose 5.</li>
     <li>If nobody calls, go around again. Now you can call any suit except the one that was flipped. If nobody calls then either, the hand is thrown in.</li>
     <li>The caller says 3, 4 or 5 tricks. Make it and score that number, never more. Fall short and lose 5.</li>
-    <li>The others stay or fold. Stay and score a point for each trick, but lose 3 if you take none. Fold and score nothing. If everyone folds, the caller scores the call.</li>
+    <li>The others stay or fold, except that whoever took the Widow must stay. Stay and score a point for each trick, but lose 3 if you take none (5 if you took the Widow). Fold and score nothing. If everyone folds, the caller scores the call.</li>
     <li>The jack of trump is the highest card, then the other jack of the same color, then A, K, Q, 10, 9. Follow suit if you can.</li>
     <li>First to 21 wins, if they're 2 ahead. Otherwise keep going.</li>
   </ul>
@@ -272,7 +281,6 @@ function sorted(hand) {
 }
 function tags(p) {
   let s = '';
-  if (h.dealer === p) s += '<span class="tag deal">Dealer</span>';
   if (h.widowTaker === p) s += '<span class="tag wid">Widow</span>';
   if (h.caller === p) s += `<span class="tag call">Called ${h.n} ${SU[h.trump]}</span>`;
   if (h.in[p] === false) s += '<span class="tag">Folded</span>';
@@ -283,7 +291,7 @@ let drawnTrick = '';
 function draw() {
   const turn = p => h.phase !== 'done' && h.turn === p && !showTrick ? ' turn' : '';
   const plate = p => `<div class="who${turn(p)}"><span>${P[p].av}</span><span class="nm">${esc(P[p].name)}</span></div>`;
-  const backs = p => `<div class="backs">${back.repeat(h.hands[p].length)}</div>`, tg = p => `<div class="tags">${tags(p)}</div>`;
+  const backs = p => `<div class="hb${h.dealer === p ? ' deal' : ''}"><div class="backs">${back.repeat(h.hands[p].length)}</div></div>`, tg = p => `<div class="tags">${tags(p)}</div>`;
   for (const p of [1, 2]) $('s' + p).className = 'seat' + (h.in[p] === false ? ' out' : '');
   $('s1').innerHTML = plate(1) + tg(1) + backs(1) + `<div class="say">${say[1]}</div>`;
   $('s2').innerHTML = `<div class="id">${plate(2)}${tg(2)}</div>${backs(2)}<div class="say">${say[2]}</div>`;
@@ -308,6 +316,7 @@ function draw() {
   if (h.trump >= 0) { $('trump').className = col(h.trump); $('trump').innerHTML = `<b>${SU[h.trump]}</b>Trump` }
 
   const ok = pick && h.phase === 'play' ? E.legal(h.hands[0], h.trick, h.trump) : pick && h.phase === 'discard' ? h.hands[0] : null;
+  $('mybox').className = 'hb' + (h.dealer ? '' : ' deal');
   $('hand').className = h.in[0] === false ? 'out' : '';
   $('hand').innerHTML = sorted(h.hands[0]).map(c => cardHTML(c, ok ? (ok.includes(c) ? 'ok' : 'no') : '', 'button')).join('');
   sheet();
@@ -348,7 +357,7 @@ function controls() {
     A.innerHTML = (r1 ? '<b>Pick it up for</b>' : [0, 1, 2, 3].filter(s => s !== E.suit(h.up)).map(s => `<button class="su ${col(s)}" data-s="${s}" aria-pressed="${s === pickSuit}" aria-label="${SN[s]}">${SU[s]}</button>`).join(''))
       + [3, 4, 5].map(n => `<button data-n="${n}" ${pickSuit < 0 ? 'disabled' : ''} aria-label="${n} tricks">${n}</button>`).join('')
       + '<span class="sep"></span><button class="alt" data-a="pass">Pass</button>'
-      + (h.widowTaker < 0 ? '<button class="widow" data-a="widow">Take the Widow</button>' : '');
+      + (h.widowTaker < 0 ? '<button class="widow" data-a="widow">Take the Widow<small>must stay, miss is −5</small></button>' : '');
   } else if (h.phase === 'stay') {
     m.textContent = `${P[h.caller].name} called ${h.n} in ${SN[h.trump]}. Stay and you need at least 1 trick.`;
     A.innerHTML = '<button data-a="stay">Stay</button><button class="alt" data-a="fold">Fold</button>';
@@ -403,6 +412,11 @@ async function playHand() {
     if (p && (ph === 'bid' || ph === 'stay')) say[p] = speak(a);
     E.apply(h, a);
     if (a.t === 'widow') sfx.widow(); else if (a.t === 'play' || a.t === 'discard') sfx.card();
+    const wt = h.widowTaker;
+    if ((ph === 'bid' || ph === 'discard') && (h.phase === 'stay' || h.phase === 'play') && wt >= 0 && wt !== h.caller) {
+      if (wt) say[wt] = 'I have to stay.';
+      else { $('msg').textContent = 'You took the Widow, so you have to stay.'; draw(); await wait(2000); if (dead()) return }
+    }
     if (h.in[0] === false) speed = .65;                       // folded: don't make me wait
     if (a.t === 'widow' && p === 0) { $('msg').textContent = 'Meet your new hand.'; draw(); await wait(1500); if (dead()) return }
     if (ph !== 'play' && h.phase === 'play') { draw(); await wait(1200); if (dead()) return; say = ['', '', ''] }
@@ -430,7 +444,7 @@ function endHand() {
     const t = h.tricks[p];
     const why = h.in[p] === false ? 'folded'
       : p === h.caller ? (alone ? `called ${h.n} and everyone folded` : `called ${h.n} and took ${t}`)
-      : t ? `stayed and took ${t}` : 'stayed and took nothing';
+      : `${p === wt ? 'took the Widow, had to stay,' : 'stayed'} and took ${t || 'nothing'}`;
     return `<li><b class="${pts[p] < 0 ? 'neg' : ''}">${pts[p] > 0 ? '+' : ''}${pts[p]}</b> ${p ? P[p].name : 'You'} ${why}</li>`;
   };
   const C = h.caller;
