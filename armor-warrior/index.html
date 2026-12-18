@@ -64,7 +64,9 @@ button:active{transform:translateY(.08em)}
 const $ = i => document.getElementById(i);
 const cv = $('c'), main = cv.getContext('2d');
 let g = main;
-const PI = Math.PI, INK = '#170f14', OL = .06, SKIN = '#f2c29b', SKIN2 = '#e3a985', FUR = '#8a6440', FUR2 = '#b08858';
+const PI = Math.PI, INK = '#170f14', OL = .06, SKIN2 = '#e3a985', FUR = '#8a6440', FUR2 = '#b08858';
+const KSKIN = {jack: '#f8d8c2', rex: '#f6d0b2'};
+let SKIN = KSKIN.rex;   // set to the hero's own skin while drawing him
 const COLORS = [
   {name: 'Ember', main: '#ff7a33', dark: '#8a2c0a'},
   {name: 'Frost', main: '#58c8ff', dark: '#14507a'}
@@ -176,7 +178,9 @@ function newPlayer(i, x) {
 function start(n) {
   np = n;
   players = [];
-  for (let i = 0; i < np; i++) { const [a, b] = lane(i); players.push(newPlayer(i, (a + b) / 2)) }
+  // player 1 is Rex or Jack at random; player 2 gets the other brother
+  const kids = Math.random() < .5 ? ['rex', 'jack'] : ['jack', 'rex'];
+  for (let i = 0; i < np; i++) { const [a, b] = lane(i); players.push(newPlayer(i, (a + b) / 2)); players[i].who = kids[i] }
   objs = []; parts = []; pops = []; rings = []; npcs = []; elapsed = 0; endT = 0; mode = 'play';
   piles = players.map(p => Array.from({length: ncol(p.i)}, () => []));
   ptr.clear();
@@ -751,6 +755,7 @@ function shovel(th, champ) {
 
 function hero(p, t) {
   const col = COLORS[p.i % 2], A = p.arm;
+  SKIN = KSKIN[p.who];
   const fa = p.inv > 0 && !p.down && !(p.pow > 0) && Math.floor(t * 12) % 2 ? .45 : 1;
   g.save();
   g.translate(p.x, GY);
@@ -792,25 +797,11 @@ function hero(p, t) {
   draw(pEl(.64, -1, .12, .12), SKIN);
   if (A.arms) gauntlet(A.arms, .66, -1.26, .64, -1);
   if (A.chest) pauldrons(A.chest);
-  // head
-  draw(pEl(-.42, -1.95, .09, .12), SKIN); draw(pEl(.42, -1.95, .09, .12), SKIN);
-  draw(pEl(0, -1.98, .43, .43), SKIN);
-  if (!covers(A.head)) draw(pPoly([[-.42, -2.05], [-.47, -2.3], [-.3, -2.25], [-.26, -2.48], [-.08, -2.33], [.02, -2.53], [.15, -2.34], [.32, -2.45], [.33, -2.25], [.47, -2.22], [.42, -2.02], [.3, -2.17], [0, -2.2], [-.3, -2.15]]), '#4a2a18');
-  g.fillStyle = '#f39a9a'; g.globalAlpha = fa * .5;
-  g.beginPath(); g.ellipse(-.26, -1.8, .07, .045, 0, 0, 7); g.ellipse(.26, -1.8, .07, .045, 0, 0, 7); g.fill();
+  // head: the hero is Rex or Jack, drawn with the same face as the helpers
+  g.save(); g.translate(0, -1.98); g.scale(.45, .45);
+  kidFace(p.who, t + p.i * 1.7, {head: true, mood: p.down ? 'ko' : p.ouch > 0 ? 'ouch' : null});
+  g.restore();
   g.globalAlpha = fa;
-  if (p.down) {
-    for (const ex of [-.15, .15]) { line([[ex - .06, -2.0], [ex + .06, -1.9]], INK, .045); line([[ex + .06, -2.0], [ex - .06, -1.9]], INK, .045) }
-  } else if (p.ouch > 0) {
-    for (const ex of [-.15, .15]) line([[ex - .08, -1.98], [ex + .02 * Math.sign(ex), -1.94], [ex - .08, -1.9]].map(([x, y]) => [ex < 0 ? x : 2 * ex - x, y]), INK, .045);
-  } else {
-    draw(pEl(-.15, -1.95, .1, .12), '#fff', .04); draw(pEl(.15, -1.95, .1, .12), '#fff', .04);
-    g.fillStyle = INK; g.beginPath(); g.arc(-.13, -1.93, .05, 0, 7); g.arc(.17, -1.93, .05, 0, 7); g.fill();
-    line([[-.25, -2.12], [-.07, -2.09]], INK, .04); line([[.07, -2.09], [.25, -2.12]], INK, .04);
-  }
-  g.fillStyle = SKIN2; g.beginPath(); g.ellipse(0, -1.86, .06, .045, 0, 0, 7); g.fill();
-  if (p.ouch > 0 || p.down) draw(pEl(0, -1.73, .08, .06), '#6b1d2f', .035);
-  else { g.beginPath(); g.arc(0, -1.8, .13, PI * .15, PI * .85); g.strokeStyle = INK; g.lineWidth = .045; g.stroke() }
   if (A.head) helm(A.head, col);
   g.globalAlpha = 1;
   // dizzy stars when knocked out
@@ -827,11 +818,12 @@ function starPath(x, y, r) {
 }
 
 /* ---------- Rex and Jack, cartoon faces drawn at radius 1 ---------- */
-function kidFace(who, t) {
-  const J = who === 'jack';
-  const skin = J ? '#f8d8c2' : '#f6d0b2', sh = '#eab196', blink = (t % 4.3) < .12;
-  // shoulders: Jack's blue henley, Rex's green hoodie over a grey shirt
-  if (J) {
+function kidFace(who, t, opt = {}) {
+  const J = who === 'jack', mood = opt.mood;
+  const skin = KSKIN[who], sh = '#eab196', blink = (t % 4.3) < .12;
+  // shoulders: Jack's blue henley, Rex's green hoodie over a grey shirt (left off when the face sits on the hero)
+  if (opt.head) {}
+  else if (J) {
     draw(pEl(0, 1.66, 1.3, .64), '#4f6f9c');
     draw(pRR(-.3, .66, .6, .55, .14), sh);
     draw(pEl(0, 1.05, .34, .12), '#46638d', .04);
@@ -877,6 +869,8 @@ function kidFace(who, t) {
   // eyes: smiling, with the lower lid pushed up by the cheeks
   const ey = J ? -.04 : -.08, ex = J ? .33 : .3, iris = J ? '#8a925e' : '#7aa6d8';
   for (const s of [-1, 1]) {
+    if (mood === 'ko') { const x = s * ex; line([[x - .13, ey - .16], [x + .13, ey + .06]], INK, .07); line([[x + .13, ey - .16], [x - .13, ey + .06]], INK, .07); continue }
+    if (mood === 'ouch') { const x = s * ex; line([[x - s * .15, ey - .14], [x + s * .1, ey - .05], [x - s * .15, ey + .04]], INK, .07); continue }
     if (blink) { g.beginPath(); g.arc(s * ex, ey - .06, .14, PI * .2, PI * .8); g.strokeStyle = INK; g.lineWidth = .05; g.stroke(); continue }
     const e = new Path2D(); e.moveTo(s * ex - .17, ey); e.quadraticCurveTo(s * ex, ey - .19, s * ex + .17, ey); e.quadraticCurveTo(s * ex, ey + .07, s * ex - .17, ey);
     g.fillStyle = '#fff'; g.fill(e);
@@ -893,7 +887,8 @@ function kidFace(who, t) {
   line([[-.08, .19], [-.02, .1]], 'rgba(200,130,110,.6)', .03);
   g.fillStyle = J ? 'rgba(240,110,110,.38)' : 'rgba(240,120,110,.28)';
   g.beginPath(); g.ellipse(-.5, .3, .16, .1, 0, 0, 7); g.ellipse(.5, .3, .16, .1, 0, 0, 7); g.fill();
-  // mouth: Jack's wide open grin, Rex's lopsided closed-teeth smirk
+  // mouth: Jack's wide open grin, Rex's lopsided closed-teeth smirk; an "oh!" when hit
+  if (mood) { draw(pEl(0, .58, .17, .14), '#6b1d2f', .06); return }
   const q = new Path2D();
   if (J) { q.moveTo(-.5, .4); q.quadraticCurveTo(0, .5, .5, .4); q.quadraticCurveTo(.36, .82, 0, .83); q.quadraticCurveTo(-.36, .82, -.5, .4) }
   else { q.moveTo(-.36, .5); q.quadraticCurveTo(.02, .56, .42, .4); q.quadraticCurveTo(.3, .66, 0, .67); q.quadraticCurveTo(-.24, .66, -.36, .5) }
