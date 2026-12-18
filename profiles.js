@@ -8,7 +8,7 @@
   // only lets visitors read, add players, and add scores (no edits, no deletes).
   const CONFIG = {url: 'https://xnacjzeqclisxftlrfdm.supabase.co', key: 'sb_publishable_w7rO0TEJBgizYm8A6yrsOw_YfrEYGPm'};
 
-  const GAMES = {starfall: 'Starfall', 'armor-warrior': 'Armor Warrior', 'super-armor-warrior': 'Super Armor Warrior'};
+  const GAMES = {'super-armor-warrior': 'Super Armor Warrior'};   // games on the site with an online board; retired games' scores stay in the database
   const AVATARS = ['🐱', '🐶', '🦊', '🐼', '🐸', '🐵', '🦁', '🐯', '🐰', '🐻', '🐲', '🦄', '🐙', '🦖', '🤖', '👾', '🚀', '⭐', '🏈', '🏒'];
   const NAME_OK = /^[A-Za-z0-9 _'.-]{1,16}$/;
 

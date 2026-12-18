@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Super Armor Warrior</title>
 <meta name="description" content="Bat space junk back at the giant cats, pick power-ups, go SUPER, and collect legendary underwear. One or two players.">
-<link href="../fonts/fonts.css" rel="stylesheet">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,17 +14,17 @@
 :root{color-scheme:dark}
 *{box-sizing:border-box;margin:0;min-width:0}
 html,body{height:100%;background:#0a0820;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-body{font-family:Fredoka,system-ui,sans-serif;color:#f6ecdf}
+body{font-family:Arial,Helvetica,sans-serif;color:#f6ecdf}
 canvas#c{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none}
 .ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;text-align:center;padding:3vh 3vw;background:rgba(10,6,30,.55)}
 .ov[hidden],[hidden]{display:none}
 #cards,#drawer{background:rgba(10,6,30,.8)}
-h1{font:400 clamp(44px,12.5vh,136px)/1 'Pirata One',Georgia,serif;color:#f0b43c;text-shadow:0 .06em 0 #6e1420,0 0 .4em rgba(255,80,220,.45);letter-spacing:.02em}
-h1 small{display:block;font:700 .34em/1 Fredoka,system-ui,sans-serif;color:#fff;letter-spacing:.3em;margin:0 -.3em .1em 0;text-shadow:0 0 .6em #ff50dc}
+h1{font:700 min(12vw,clamp(44px,12.5vh,136px))/1 Arial,Helvetica,sans-serif;color:#f0b43c;text-shadow:0 .06em 0 #6e1420,0 0 .4em rgba(255,80,220,.45);letter-spacing:.02em}
+h1 small{display:block;font:700 .34em/1 Arial,Helvetica,sans-serif;color:#fff;letter-spacing:.3em;margin:0 -.3em .1em 0;text-shadow:0 0 .6em #ff50dc}
 h2{font-size:clamp(26px,6.5vh,64px);color:#ffd84a;text-shadow:0 .06em 0 #6e1420}
 p{font-size:clamp(16px,3vh,28px);max-width:30em;line-height:1.3}
 .row{display:flex;gap:2.4vw;flex-wrap:wrap;justify-content:center;align-items:center}
-button{font:700 clamp(20px,4.6vh,44px) Fredoka,system-ui,sans-serif;color:#2a0d02;background:#ff8a3d;border:0;border-radius:999px;padding:.4em 1.2em;min-height:44px;box-shadow:0 .14em 0 #8a2c0a;cursor:pointer;touch-action:manipulation}
+button{font:700 clamp(20px,4.6vh,44px) Arial,Helvetica,sans-serif;color:#2a0d02;background:#ff8a3d;border:0;border-radius:999px;padding:.4em 1.2em;min-height:44px;box-shadow:0 .14em 0 #8a2c0a;cursor:pointer;touch-action:manipulation}
 button.p2{background:#7fd6ff;color:#06263d;box-shadow:0 .14em 0 #14507a}
 button.alt{background:#c9a2ff;color:#24083f;box-shadow:0 .14em 0 #5a2c8a;font-size:clamp(17px,3.4vh,32px)}
 button.hot{animation:hot .8s infinite alternate}
@@ -47,7 +46,7 @@ button.card.up{background:linear-gradient(#eafff2,#9df0c4);box-shadow:0 8px 0 #1
 button.pants{border-radius:20px;background:#2a2060;color:#fff;box-shadow:0 5px 0 #120a38;padding:1vh .6vw;display:flex;flex-direction:column;align-items:center;gap:.4vh}
 button.pants.on{background:#1f7a55;box-shadow:0 5px 0 #0b3a27}button.pants.no{background:#1c1740;color:#c4bde0}
 .pants canvas{width:min(15vw,20vh);height:auto}.pn{font-size:clamp(14px,2.7vh,24px)}.pd{font-size:clamp(12px,2vh,18px);font-weight:500;line-height:1.15}.pc{font-size:clamp(14px,2.5vh,22px);color:#ffd84a}
-.corner{position:fixed;top:max(2vh,env(safe-area-inset-top));font:700 clamp(16px,2.8vh,26px) Fredoka,system-ui,sans-serif;color:#fff;text-decoration:none;background:rgba(255,255,255,.14);border-radius:999px;padding:.35em .9em;min-height:44px;display:inline-flex;align-items:center;box-shadow:none}
+.corner{position:fixed;top:max(2vh,env(safe-area-inset-top));font:700 clamp(16px,2.8vh,26px) Arial,Helvetica,sans-serif;color:#fff;text-decoration:none;background:rgba(255,255,255,.14);border-radius:999px;padding:.35em .9em;min-height:44px;display:inline-flex;align-items:center;box-shadow:none}
 .allg{left:max(2vw,env(safe-area-inset-left))}.mute{right:max(2vw,env(safe-area-inset-right))}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -931,7 +930,7 @@ function chest(pc) {
     for (let x = -.14; x <= .15; x += .07) line([[x, -1.06], [x, -.94]], M.l, .02);
   } else {
     armorFill(pRR(-.47, -1.62, .94, .8, .24), M, -.47, -1.62, .94, .8);
-    if (M.k === 'football') { g.fillStyle = M.l; g.font = '700 .34px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('8', 0, -1.2) }
+    if (M.k === 'football') { g.fillStyle = M.l; g.font = '700 .34px Arial,Helvetica,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('8', 0, -1.2) }
   }
 }
 function pauldrons(pc) {
@@ -1168,10 +1167,10 @@ function drawNpcs(dt) {
     g.save(); g.globalAlpha = Math.max(0, k);
     // speech bubble, shrunk to fit the player's side
     let fs = U * .4;
-    g.font = `700 ${fs}px Fredoka, system-ui, sans-serif`;
+    g.font = `700 ${fs}px Arial,Helvetica,sans-serif`;
     const room = b - a - R * 2 - U * 1.2;
     let tw = g.measureText(n.txt).width;
-    if (tw > room) { fs *= room / tw; g.font = `700 ${fs}px Fredoka, system-ui, sans-serif`; tw = room }
+    if (tw > room) { fs *= room / tw; g.font = `700 ${fs}px Arial,Helvetica,sans-serif`; tw = room }
     const bw = tw + U * .5, bh = fs + U * .38, bx = fx - R * 1.3 - bw;
     g.fillStyle = '#fff'; g.strokeStyle = INK; g.lineWidth = U * .05;
     g.beginPath(); g.moveTo(bx + bw - U * .1, fy - U * .12); g.lineTo(fx - R * .95, fy + U * .05); g.lineTo(bx + bw - U * .1, fy + U * .12); g.fill(); g.stroke();
@@ -1291,7 +1290,7 @@ function drawObj(o, t) {
   g.restore();
 }
 function label(txt, c, y) {
-  g.font = '700 .3px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '700 .3px Arial,Helvetica,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = .08; g.strokeStyle = INK; g.strokeText(txt, 0, y);
   g.fillStyle = c; g.fillText(txt, 0, y);
 }
@@ -1640,8 +1639,8 @@ function heartIcon(x, y, s, full) {
   g.fillStyle = full ? '#ff4d6d' : 'rgba(255,255,255,.15)'; g.fill(q); g.strokeStyle = INK; g.lineWidth = s * .08; g.stroke(q);
 }
 function text(s, x, y, size, c = '#fff', room = 0) {
-  g.font = `700 ${size}px Fredoka, system-ui, sans-serif`;
-  if (room) { const w = g.measureText(s).width; if (w > room) { size *= room / w; g.font = `700 ${size}px Fredoka, system-ui, sans-serif` } }
+  g.font = `700 ${size}px Arial,Helvetica,sans-serif`;
+  if (room) { const w = g.measureText(s).width; if (w > room) { size *= room / w; g.font = `700 ${size}px Arial,Helvetica,sans-serif` } }
   g.lineJoin = 'round'; g.lineWidth = size * .2; g.strokeStyle = INK; g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y); return size;
 }
 function bar(x, y, w, h, k, c) {

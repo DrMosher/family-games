@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mosher Games</title>
 <meta name="description" content="Simple family games for the TV, played on an iPad.">
-<link href="fonts/fonts.css" rel="stylesheet">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -17,39 +16,32 @@
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box;margin:0}
-html,body{min-height:100%;background:#0b0f2e;color:#fff;font-family:Fredoka,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{min-height:100%;background:#0b0f2e;color:#fff;font-family:Arial,Helvetica,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5vh;padding:max(4vh,env(safe-area-inset-top)) max(4vw,env(safe-area-inset-right)) max(4vh,env(safe-area-inset-bottom)) max(4vw,env(safe-area-inset-left));
   background:radial-gradient(ellipse at 50% 0%,#2a2470 0%,#0b0f2e 65%) fixed}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.8;
   background-image:radial-gradient(2px 2px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 78% 12%,#fff 50%,transparent 51%),radial-gradient(3px 3px at 88% 70%,#ffe9a8 50%,transparent 51%),radial-gradient(2px 2px at 30% 82%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 55% 30%,#cfe8ff 50%,transparent 51%),radial-gradient(3px 3px at 6% 60%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 66% 88%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 44% 8%,#ffe9a8 50%,transparent 51%)}
-h1{position:relative;font-size:clamp(44px,11vh,120px);font-weight:700;line-height:1;color:#ffd84d;text-shadow:0 .07em 0 #c2410c,0 0 .45em rgba(255,216,77,.4);text-align:center}
+h1{position:relative;font-size:min(13vw,clamp(44px,11vh,120px));font-weight:700;line-height:1;color:#ffd84d;text-shadow:0 .07em 0 #c2410c,0 0 .45em rgba(255,216,77,.4);text-align:center}
 .games{position:relative;display:flex;gap:4vw;flex-wrap:wrap;justify-content:center;width:100%}
-a.game{display:flex;flex-direction:column;justify-content:flex-end;width:min(40vw,460px);min-width:260px;aspect-ratio:4/3;border-radius:28px;padding:4vh 3vw;text-decoration:none;color:#fff;box-shadow:0 10px 0 rgba(0,0,0,.35),0 0 0 4px rgba(255,255,255,.12) inset;touch-action:manipulation;transition:transform .1s}
+a.game{container-type:inline-size;display:flex;flex-direction:column;justify-content:flex-end;width:min(40vw,460px);min-width:260px;aspect-ratio:4/3;border-radius:28px;padding:4vh 3vw;text-decoration:none;color:#fff;box-shadow:0 10px 0 rgba(0,0,0,.35),0 0 0 4px rgba(255,255,255,.12) inset;touch-action:manipulation;transition:transform .1s}
 a.game:active{transform:translateY(5px)}
 a.game:focus-visible{outline:5px solid #fff;outline-offset:6px}
-.title{font-size:clamp(34px,7.5vh,76px);line-height:1}
+.title{font-size:min(14cqi,clamp(34px,7.5vh,76px));line-height:1}
 .blurb{font-size:clamp(16px,2.8vh,26px);opacity:.92;margin-top:1vh}
-.starfall{background:radial-gradient(circle at 70% 28%,#ffd84d 0 9%,transparent 10%),radial-gradient(circle at 25% 20%,#fff 0 1.2%,transparent 1.5%),radial-gradient(circle at 85% 60%,#fff 0 1%,transparent 1.3%),linear-gradient(160deg,#3b2d8f,#15124a)}
-.starfall .title{font-weight:700;color:#ffd84d;text-shadow:0 .07em 0 #c2410c}
-.armor{background:linear-gradient(160deg,transparent 40%,rgba(255,80,220,.55) 41%,transparent 43%),linear-gradient(20deg,transparent 55%,rgba(90,220,255,.5) 56%,transparent 58%),radial-gradient(circle at 15% 95%,#2b66c9 0 18%,transparent 19%),linear-gradient(180deg,#070722 0%,#141048 60%,#2a1260 100%)}
-.armor .title{font-family:'Pirata One',Georgia,serif;color:#f0b43c;text-shadow:0 .06em 0 #6e1420;letter-spacing:.02em}
 .super{background:radial-gradient(circle at 85% 20%,rgba(255,216,74,.75) 0,transparent 32%),linear-gradient(200deg,transparent 48%,rgba(255,216,74,.6) 49%,transparent 52%),linear-gradient(160deg,#7a1fb0 0%,#c0203a 60%,#ff8a3d 100%)}
-.super .title{font-family:'Pirata One',Georgia,serif;color:#ffd84a;text-shadow:0 .06em 0 #4a0c30;letter-spacing:.02em}
+.super .title{font-weight:700;color:#ffd84a;text-shadow:0 .06em 0 #4a0c30;letter-spacing:.02em}
 .widow{background:radial-gradient(ellipse at 80% 15%,rgba(211,38,58,.5) 0,transparent 45%),linear-gradient(160deg,#4a2044,#1a0f1c)}
-.widow .title{font-family:'Pirata One',Georgia,serif;color:#fff8ea;text-shadow:0 .06em 0 #d3263a;letter-spacing:.02em}
+.widow .title{font-weight:700;color:#fff8ea;text-shadow:0 .06em 0 #d3263a;letter-spacing:.02em}
 .who,.boards{position:relative;width:min(92vw,960px);background:rgba(255,255,255,.07);border-radius:28px;padding:3vh 3vw;box-shadow:0 0 0 3px rgba(255,255,255,.1) inset}
 h2{font-size:clamp(26px,5vh,48px);color:#ffd84d;margin-bottom:2vh;text-align:center}
 .seats{display:flex;gap:3vw;justify-content:center;flex-wrap:wrap}
-button{font:700 clamp(20px,3.6vh,34px) Fredoka,system-ui,sans-serif;border:0;border-radius:999px;padding:.4em 1.1em;min-height:48px;cursor:pointer;touch-action:manipulation;color:#2a0d02;background:#ffd84d;box-shadow:0 .14em 0 #c2410c}
+button{font:700 clamp(20px,3.6vh,34px) Arial,Helvetica,sans-serif;border:0;border-radius:999px;padding:.4em 1.1em;min-height:48px;cursor:pointer;touch-action:manipulation;color:#2a0d02;background:#ffd84d;box-shadow:0 .14em 0 #c2410c}
 button:active{transform:translateY(.08em)}
 button:focus-visible{outline:4px solid #fff;outline-offset:5px}
 .seat{display:flex;align-items:center;gap:.5em;background:#ff8a3d;box-shadow:0 .14em 0 #8a2c0a;min-width:min(40vw,360px);justify-content:center}
 .seat.p2{background:#7fd6ff;color:#06263d;box-shadow:0 .14em 0 #14507a}
 .seat small{font-size:.6em;opacity:.8}
 .av{font-size:1.4em;line-height:1}
-.tabs{display:flex;gap:1.5vw;justify-content:center;flex-wrap:wrap;margin-bottom:2vh}
-.tabs button{background:rgba(255,255,255,.14);color:#fff;box-shadow:none;font-size:clamp(17px,2.8vh,26px)}
-.tabs button[aria-pressed=true]{background:#ffd84d;color:#2a0d02}
 ol{list-style:none;padding:0;display:grid;gap:1vh;font-size:clamp(20px,3.4vh,32px)}
 ol li{display:flex;align-items:center;gap:.6em;background:rgba(0,0,0,.25);border-radius:16px;padding:.3em .8em}
 ol li .n{width:1.6em;color:#ffd84d;font-weight:700}
@@ -63,7 +55,7 @@ ol li.me{box-shadow:0 0 0 3px #ffd84d inset}
 .grid button{background:rgba(255,255,255,.14);color:#fff;box-shadow:none;display:flex;align-items:center;gap:.4em}
 .grid button[aria-pressed=true]{background:#ffd84d;color:#2a0d02}
 .avs button{font-size:clamp(28px,5vh,46px);padding:.15em .3em;border-radius:18px}
-input{font:700 clamp(22px,4vh,38px) Fredoka,system-ui,sans-serif;border-radius:999px;border:0;padding:.35em .9em;width:min(80vw,460px);text-align:center;background:#fff;color:#1a1030;-webkit-user-select:text;user-select:text}
+input{font:700 clamp(22px,4vh,38px) Arial,Helvetica,sans-serif;border-radius:999px;border:0;padding:.35em .9em;width:min(80vw,460px);text-align:center;background:#fff;color:#1a1030;-webkit-user-select:text;user-select:text}
 .err{color:#ff9a9a;min-height:1.3em;font-size:clamp(16px,2.6vh,24px)}
 .ghost{background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
 @media (prefers-reduced-motion:reduce){a.game{transition:none}a.game:active,button:active{transform:none}}
@@ -72,14 +64,6 @@ input{font:700 clamp(22px,4vh,38px) Fredoka,system-ui,sans-serif;border-radius:9
 <body>
 <h1>Mosher Games</h1>
 <nav class="games">
-  <a class="game starfall" href="starfall/">
-    <span class="title">Starfall</span>
-    <span class="blurb">Catch falling stars. 1 or 2 players.</span>
-  </a>
-  <a class="game armor" href="armor-warrior/">
-    <span class="title">Armor Warrior</span>
-    <span class="blurb">Six armor sets, six boss meteors. 1 or 2 players.</span>
-  </a>
   <a class="game super" href="super-armor-warrior/">
     <span class="title">Super Armor Warrior</span>
     <span class="blurb">Bat space junk at giant cats. Power-ups! 1 or 2 players.</span>
@@ -98,7 +82,6 @@ input{font:700 clamp(22px,4vh,38px) Fredoka,system-ui,sans-serif;border-radius:9
 </section>
 <section class="boards" aria-labelledby="bh">
   <h2 id="bh">Leaderboard</h2>
-  <div class="tabs" id="tabs"></div>
   <ol id="board"></ol>
   <p class="note" id="bnote"></p>
 </section>
@@ -115,7 +98,7 @@ input{font:700 clamp(22px,4vh,38px) Fredoka,system-ui,sans-serif;border-radius:9
 <script>
 {
 const $ = i => document.getElementById(i);
-let slot = 0, av = MG.AVATARS[0], tab = '';
+let slot = 0, av = MG.AVATARS[0];
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 function seats() {
   const ps = MG.players();
@@ -157,17 +140,14 @@ $('pclose').onclick = () => { $('pick').hidden = true };
 addEventListener('keydown', e => { if (e.key === 'Escape') $('pick').hidden = true });
 document.querySelectorAll('.seat').forEach(b => b.onclick = () => openPick(+b.dataset.slot));
 
-const TABS = [['', 'Overall'], ...Object.entries(MG.GAMES)];
-$('tabs').innerHTML = TABS.map(([k, n]) => `<button data-k="${k}">${n}</button>`).join('');
-$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.k; show() } };
+// only Super Armor Warrior keeps online scores right now; bring back tabs if another game joins it
+const BOARD = 'super-armor-warrior';
 async function show() {
-  $('tabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === tab));
-  const want = tab, {rows, live} = await MG.board(tab || null);
-  if (want !== tab) return;
+  const {rows, live} = await MG.board(BOARD);
   const mine = MG.players().map(p => p?.id);
   $('board').innerHTML = rows.length ? rows.map((r, i) => `<li class="${mine.includes(r.id) ? 'me' : ''}"><span class="n">${i + 1}</span><span class="av">${r.avatar}</span><span class="nm">${esc(r.name)}</span><span class="sc">${r.text}</span></li>`).join('')
     : '<li><span class="nm">No scores yet. Pick a player and play!</span></li>';
-  $('bnote').textContent = (tab === 'armor-warrior' ? 'Highest level, then fastest to reach it.' : tab ? 'Best score in ' + MG.GAMES[tab] + '.' : "Each player's best in every game, added up. An Armor Warrior level counts 10, and Super Armor Warrior counts up to 100.") + (live ? '' : ' Scores from this device only.');
+  $('bnote').textContent = 'Best score in ' + MG.GAMES[BOARD] + '.' + (live ? '' : ' Scores from this device only.');
 }
 seats(); show();
 }
