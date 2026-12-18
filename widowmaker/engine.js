@@ -13,6 +13,11 @@
     ES.push(DECK.map(c => c === card((t + 2) % 4, 11) ? t : suit(c)));
     PW.push(DECK.map(c => c === card(t, 11) ? 116 : c === card((t + 2) % 4, 11) ? 115 : suit(c) === t ? 100 + rank(c) : rank(c)));
   }
+  // Two more calls go where a trump suit would: no trump (aces high) and reverse (9s high).
+  // Neither has a trump suit or bowers.
+  const NT = 4, REV = 5;
+  ES.push(DECK.map(suit), DECK.map(suit));
+  PW.push(DECK.map(rank), DECK.map(c => 23 - rank(c)));
   const worth = (c, t, led) => ES[t][c] === t || ES[t][c] === led ? PW[t][c] : 0;
   function legal(hand, trick, t) {
     if (!trick.length) return hand;
@@ -34,7 +39,7 @@
     const d = shuffle([...DECK], rnd);
     return {
       dealer, hands: [d.slice(0, 5), d.slice(5, 10), d.slice(10, 15)], widow: d.slice(15, 20), up: d[20],
-      round: 1, phase: 'bid', turn: next(dealer), widowTaker: -1,
+      round: 1, phase: 'bid', turn: next(dealer), widowTaker: -1, forced: false,
       caller: -1, trump: -1, n: 0, pickedUp: false, in: [null, null, null],
       trick: [], last: null, tricks: [0, 0, 0], played: [], voids: [[], [], []],
       gone: [[], [], []],      // cards each player alone knows are out of the hand
@@ -42,14 +47,22 @@
     };
   }
   const nextIn = (h, p) => { do p = next(p); while (!h.in[p]); return p };
+  // who leads: left of the dealer, but on no trump or reverse the player on the caller's
+  // right, since leading would give the caller too big an edge. If that seat is out, the next one in.
+  function opener(s, dealer) {
+    const p = s.trump >= NT ? next(next(s.caller)) : next(dealer);
+    if (s.in[p]) return p;
+    return s.trump >= NT && s.in[next(s.caller)] ? next(s.caller) : nextIn(s, p);
+  }
 
   // after the call: ask each undecided player in turn, then start. Whoever took the Widow
-  // has no choice, they have to stay.
+  // has no choice, they have to stay. Nor does anyone when the call came down to the dealer.
   function askNext(h) {
     if (h.widowTaker >= 0) h.in[h.widowTaker] = true;
+    if (h.forced) h.in = [true, true, true];
     for (const q of [next(h.caller), next(next(h.caller))]) if (h.in[q] === null) { h.phase = 'stay'; h.turn = q; return }
     if (h.in.filter(Boolean).length === 1) return finish(h);
-    h.phase = 'play'; h.turn = h.in[next(h.dealer)] ? next(h.dealer) : nextIn(h, next(h.dealer));
+    h.phase = 'play'; h.turn = opener(h, h.dealer);
   }
 
   function apply(h, a) {
@@ -57,10 +70,13 @@
     h.last = null;
     if (h.phase === 'bid') {
       if (a.t === 'call') {
-        if (![3, 4, 5].includes(a.n)) bad('tricks');
-        if (h.round === 1 ? a.s !== suit(h.up) : a.s === suit(h.up) || !(a.s >= 0 && a.s < 4)) bad('suit');
+        const open = a.s === NT || a.s === REV;
+        if (!(open ? [4, 5] : [3, 4, 5]).includes(a.n)) bad('tricks');
+        if (open) { /* allowed in either round, and the flipped card is turned down */ }
+        else if (h.round === 1 ? a.s !== suit(h.up) : a.s === suit(h.up) || !(a.s >= 0 && a.s < 4)) bad('suit');
         h.caller = p; h.trump = a.s; h.n = a.n; h.in[p] = true;
-        if (h.round === 1) { h.pickedUp = true; h.hands[h.dealer].push(h.up); h.phase = 'discard'; h.turn = h.dealer }
+        h.forced = h.round === 2 && p === h.dealer;
+        if (h.round === 1 && !open) { h.pickedUp = true; h.hands[h.dealer].push(h.up); h.phase = 'discard'; h.turn = h.dealer }
         else askNext(h);
         return;
       }
@@ -96,7 +112,7 @@
     const folded = s.in.filter(Boolean).length === 1;
     return [0, 1, 2].map(p => !s.in[p] ? 0
       : p === s.caller ? (folded || s.tricks[p] >= s.n ? s.n : -5)
-      : s.tricks[p] || (p === s.widowTaker ? -5 : -3));   // missing with the Widow costs more
+      : s.tricks[p] || (p === s.widowTaker || s.forced ? -5 : -3));   // missing costs more with the Widow, or when the dealer was stuck
   }
   function finish(h) { h.phase = 'done'; h.points = pointsFor(h) }
   // seat that has won the game, or -1: 21 or more and at least 2 ahead of second place
@@ -110,7 +126,19 @@
   // flipped card, and who failed to follow suit. Everything else is dealt out at random
   // many times and played through, and the choice that does best on average wins.
   const TR = {116: 1, 115: .92, 114: .8, 113: .62, 112: .5, 110: .4, 109: .34};
+  function strengthOpen(hand, t) {   // the same, with no trump suit: top cards, and length behind them
+    let v = 0;
+    for (let s = 0; s < 4; s++) {
+      let above = 0, have = 0;         // cards out there that beat this one, cards of mine that do
+      for (let r = 14; r > 8; r--) {
+        if (hand.some(c => suit(c) === s && PW[t][c] === r)) { v += [.85, .4, .12, .04][Math.min(above, 3)] * (above && have ? 1.4 : 1); have++ }
+        else above++;
+      }
+    }
+    return v;
+  }
   function strength(hand, t) {       // rough number of tricks a hand is good for
+    if (t >= NT) return strengthOpen(hand, t);
     let v = 0, trumps = 0; const len = [0, 0, 0, 0];
     for (const c of hand) { len[ES[t][c]]++; if (ES[t][c] === t) { trumps++; v += TR[PW[t][c]] } }
     for (const c of hand) if (ES[t][c] !== t) v += rank(c) === 14 ? .5 : rank(c) === 13 ? (len[suit(c)] > 1 ? .2 : .13) : .03;
@@ -164,7 +192,7 @@
   }
   function imagineCalled(h, p, sizes) {     // same, but the caller probably has a good hand
     let best = null, bv = -1;
-    for (let k = 0; k < (p === h.caller ? 1 : 3); k++) {
+    for (let k = 0; k < (p === h.caller ? 1 : h.trump >= NT ? 8 : 3); k++) {
       const x = imagine(h, p, h.trump, sizes), v = strength(x[h.caller], h.trump);
       if (v > bv) { bv = v; best = x }
     }
@@ -172,9 +200,10 @@
   }
   const STAY = 1.0;                         // guess at when an unseen opponent stays in
   const BOTS = {
-    careful: {call: .9, widow: .8, stay: .1},
-    bold: {call: .45, widow: 1.2, stay: -.15}
+    careful: {call: .9, widow: .8, stay: .1, open: 2.2},
+    bold: {call: .45, widow: 1.2, stay: -.15, open: 1.6}
   };
+  // open: how much better no trump or reverse must look, since the quick play-outs flatter them
   function value(pts, p, scores) {          // my points, less some of what the others get
     let v = pts[p];
     for (let q = 0; q < 3; q++) if (q !== p) v -= pts[q] * (scores[q] >= 16 ? .5 : .3);
@@ -184,20 +213,21 @@
     const p = h.turn;
     if (h.phase === 'discard') return {t: 'discard', c: bestDiscard(h.hands[p], h.trump)};
     if (h.phase === 'bid') {
-      const suits = h.round === 1 ? [suit(h.up)] : [0, 1, 2, 3].filter(s => s !== suit(h.up));
+      const suits = [...(h.round === 1 ? [suit(h.up)] : [0, 1, 2, 3].filter(s => s !== suit(h.up))), NT, REV];
+      const forced = h.round === 2 && p === h.dealer;
       let best = {v: -99};
       for (const t of suits) {
         const sum = [0, 0, 0];
         for (let k = 0; k < N; k++) {
           const hands = imagine(h, p, -1, [5, 5, 5]);
-          if (h.round === 1) { const d = h.dealer, w = [...hands[d], h.up]; hands[d] = w.filter(c => c !== bestDiscard(w, t)) }
-          const inn = hands.map((x, q) => q === p || q === h.widowTaker || strength(x, t) >= STAY);
-          const s = {widowTaker: h.widowTaker, hands, in: inn, trump: t, caller: p, n: 3, trick: [], tricks: [0, 0, 0], turn: 0};
-          s.turn = inn[next(h.dealer)] ? next(h.dealer) : nextIn(s, next(h.dealer));
+          if (h.round === 1 && t < NT) { const d = h.dealer, w = [...hands[d], h.up]; hands[d] = w.filter(c => c !== bestDiscard(w, t)) }
+          const inn = hands.map((x, q) => q === p || forced || q === h.widowTaker || strength(x, t) >= STAY);
+          const s = {widowTaker: h.widowTaker, forced, hands, in: inn, trump: t, caller: p, n: 3, trick: [], tricks: [0, 0, 0], turn: 0};
+          s.turn = opener(s, h.dealer);
           playOut(s);
           for (let n = 3; n < 6; n++) { s.n = n; sum[n - 3] += value(pointsFor(s), p, scores) }
         }
-        sum.forEach((v, i) => { if (v / N > best.v) best = {v: v / N, s: t, n: i + 3} });
+        sum.forEach((v, i) => { v = v / N - (t >= NT ? bot.open : 0); if (v > best.v && !(t >= NT && !i)) best = {v, s: t, n: i + 3} });
       }
       const behind = Math.max(...scores) >= 17 && scores[p] < 14 ? .5 : 0;
       if (best.v >= bot.call - behind) return {t: 'call', s: best.s, n: best.n};
@@ -215,7 +245,7 @@
         const run = me => {
           const i2 = [...inn]; i2[p] = me;
           const s = {widowTaker: h.widowTaker, hands: [...hands], in: i2, trump: h.trump, caller: h.caller, n: h.n, trick: [], tricks: [0, 0, 0], turn: 0};
-          s.turn = i2[next(h.dealer)] ? next(h.dealer) : nextIn(s, next(h.dealer));
+          s.turn = opener(s, h.dealer);
           return value(playOut(s), p, scores);
         };
         diff += run(true) - run(false);
@@ -228,7 +258,7 @@
     for (let k = 0; k < N; k++) {
       const hands = imagineCalled(h, p, sizes);
       cs.forEach((c, i) => {
-        const s = {widowTaker: h.widowTaker, hands: [...hands], in: h.in, trump: h.trump, caller: h.caller, n: h.n, trick: [...h.trick, {p, c}], tricks: [...h.tricks], turn: 0};
+        const s = {widowTaker: h.widowTaker, forced: h.forced, hands: [...hands], in: h.in, trump: h.trump, caller: h.caller, n: h.n, trick: [...h.trick, {p, c}], tricks: [...h.tricks], turn: 0};
         s.hands[p] = hands[p].filter(x => x !== c);
         if (s.trick.length === h.in.filter(Boolean).length) { const w = winning(s.trick, s.trump).p; s.tricks[w]++; s.trick = []; s.turn = w }
         else s.turn = nextIn(s, p);
@@ -238,6 +268,6 @@
     return {t: 'play', c: cs[sum.indexOf(Math.max(...sum))]};
   }
 
-  const api = {suit, rank, card, next, ES, PW, legal, winning, deal, apply, pointsFor, winner, strength, think, BOTS};
+  const api = {NT, REV, suit, rank, card, next, ES, PW, legal, winning, deal, apply, pointsFor, winner, strength, think, BOTS};
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.WE = api;
 })(typeof self !== 'undefined' ? self : this);
