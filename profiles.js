@@ -8,7 +8,7 @@
   // only lets visitors read, add players, and add scores (no edits, no deletes).
   const CONFIG = {url: 'https://xnacjzeqclisxftlrfdm.supabase.co', key: 'sb_publishable_w7rO0TEJBgizYm8A6yrsOw_YfrEYGPm'};
 
-  const GAMES = {'super-armor-warrior': 'Super Armor Warrior', 'widowmaker': 'Widowmaker Euchre'};   // games on the site with an online board; retired games' scores stay in the database
+  const GAMES = {'super-armor-warrior': 'Super Armor Warrior', 'starfall': 'Starfall', 'widowmaker': 'Widowmaker Euchre'};   // games on the site with an online board; retired games' scores stay in the database
   // drawn faces (avatars/*.svg) are characters in the games, not player pictures. An older player's row may still hold one, like 'pic-cap'.
   const PICS = {'pic-cap': 'green cap and beard', 'pic-long': 'long brown hair', 'pic-teal': 'blond hair, teal shirt', 'pic-blue': 'blond hair, blue shirt'};
   const HOME = new URL('.', document.currentScript.src).href;
