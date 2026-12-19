@@ -76,7 +76,7 @@ button.pants.on{background:#1f7a55;box-shadow:0 5px 0 #0b3a27}button.pants.no{ba
   </div>
   <div class="row"><button id="mdrawer" class="alt">🩲 Underwear Drawer</button><span class="gold" id="mcoins"></span></div>
   <p class="small">Wearing: <b id="mwear"></b> &nbsp; <b id="mbest"></b><br><span class="gold" id="mdare"></span></p>
-  <p class="small">Slide to move, tap to swing. Let the shovel charge for a HOME RUN. Coins level you up. Five pieces of armor make you SUPER.</p>
+  <p class="small">Slide to move, tap to swing. Let the shovel charge for a HOME RUN. Coins level you up. Catch five pieces of armor to go SUPER: for a few seconds nothing can hurt you and you smash everything.</p>
 </div>
 
 <div class="ov" id="cards" hidden>
@@ -128,12 +128,12 @@ const SLOTS = ['head', 'chest', 'arms', 'legs', 'feet'];
    smashed junk drops coins, coins level you up, each level is a choice of three cards.
    Five armor pieces set off that armor's super. Coins are kept after a run for the Underwear Drawer. */
 const STAGES = [
-  {m: 'football',  f: 'Football pads',        sup: 'TOUCHDOWN RUSH', boss: 'Meaty the Meteor', hp: 40,  atk: ['toss', 'dive', 'toss', 'dive'], tint: '255,90,40'},
-  {m: 'hockey',    f: "Micah's goalie gear",  sup: 'BRICK WALL',     boss: 'Puck Norris',      hp: 85,  atk: ['toss', 'rain', 'dive', 'ducks'], tint: '60,140,255'},
-  {m: 'leather',   f: 'Leather',              sup: 'WHIRLWIND',      boss: 'Count Yarnula',    hp: 150,  atk: ['goo', 'toss', 'dive', 'rain'], tint: '190,60,200'},
-  {m: 'iron',      f: 'Iron',                 sup: 'THUNDERSTORM',   boss: 'The Toastinator',  hp: 240, atk: ['toast', 'laser', 'dive', 'toast'], tint: '255,190,60'},
-  {m: 'diamond',   f: 'Diamond',              sup: 'MEGA SHOVEL',    boss: 'Disco Doom',       hp: 350, atk: ['laser', 'rain', 'dive', 'spiral'], tint: '80,255,220'},
-  {m: 'netherite', f: 'Netherite',            sup: 'LASER EYES',     boss: 'Emperor Whiskers', hp: 520, atk: ['piano', 'laser', 'goo', 'dive', 'spiral', 'ducks'], tint: '150,70,255'}
+  {m: 'football',  f: 'Football pads',        sup: 'TOUCHDOWN RUSH', sd: 'You are big and fast. Run into junk to smash it!', boss: 'Meaty the Meteor', hp: 40,  atk: ['toss', 'dive', 'toss', 'dive'], tint: '255,90,40'},
+  {m: 'hockey',    f: "Micah's goalie gear",  sup: 'BRICK WALL',     sd: 'You are GIANT. Junk bounces off you!', boss: 'Puck Norris',      hp: 85,  atk: ['toss', 'rain', 'dive', 'ducks'], tint: '60,140,255'},
+  {m: 'leather',   f: 'Leather',              sup: 'WHIRLWIND',      sd: 'Junk that comes near you gets smashed by itself!', boss: 'Count Yarnula',    hp: 150,  atk: ['goo', 'toss', 'dive', 'rain'], tint: '190,60,200'},
+  {m: 'iron',      f: 'Iron',                 sup: 'THUNDERSTORM',   sd: 'Lightning zaps junk for you!', boss: 'The Toastinator',  hp: 240, atk: ['toast', 'laser', 'dive', 'toast'], tint: '255,190,60'},
+  {m: 'diamond',   f: 'Diamond',              sup: 'MEGA SHOVEL',    sd: 'Huge shovel, and it swings home runs by itself!', boss: 'Disco Doom',       hp: 350, atk: ['laser', 'rain', 'dive', 'spiral'], tint: '80,255,220'},
+  {m: 'netherite', f: 'Netherite',            sup: 'LASER EYES',     sd: 'Your eyes shoot lasers at junk above you!', boss: 'Emperor Whiskers', hp: 520, atk: ['piano', 'laser', 'goo', 'dive', 'spiral', 'ducks'], tint: '150,70,255'}
 ];
 const CARDS = {
   reach:  {i: '📏', n: 'Long Shovel',   max: 3, d: ['Your shovel reaches farther.', 'Even farther.', 'Ridiculously far.']},
@@ -610,7 +610,7 @@ function catchPick(p, o) {
 }
 function goSuper(p) {
   p.star = 0; p.sup = SUPT + (UNDIES[save.wear].sup || 0); p.supK = R.stage % 6; p.tick = 0; stat('sup');
-  banner(STAGES[p.supK].sup + '!', "You can't be hurt. Go wild!", 1.8); sfx('sup'); ring(p.x, GY - U * 1.5, 5, '255,220,90'); flash = .5; R.stop = .15; bump(.5);
+  banner(STAGES[p.supK].sup + '!', STAGES[p.supK].sd + " Nothing can hurt you!", 3); say(p.who, `SUPER for ${Math.round(p.sup)} seconds! Go smash stuff!`, 3); sfx('sup'); ring(p.x, GY - U * 1.5, 5, '255,220,90'); flash = .5; R.stop = .15; bump(.5);
 }
 const body = (p, o, pad = 0) => { const k = p.big, cx = clamp(o.x, p.x - U * .45 * k - pad, p.x + U * .45 * k + pad), cy = clamp(o.y, GY - 2.35 * U * k - pad, GY); return Math.hypot(o.x - cx, o.y - cy) < o.ru * U * .85 };
 const nearBoss = (p, r, d) => { const B = R.boss; if (B && Math.hypot(B.x - p.x, B.y - (GY - 1.5 * U)) < (r + B.r) * U) hitBoss(d, B.x, B.y) };
@@ -768,7 +768,7 @@ function update(dt) {
     const p = any(alive()) || players[0], need = SLOTS.filter(s => !p.arm[s]), m = stageOf().m, [a, b] = lane(p.i), x = clamp(p.x + rnd(-5, 5) * U, a + U, b - U);
     const heart = players.some(q => q.hearts < R.maxH) && Math.random() < .1;
     picks.push({kind: 'pick', type: heart ? 'heart' : 'armor', slot: any(need.length ? need : SLOTS), m, s: MATS[m].s, p: 0, x, x0: x, y: -U, vy: H * .17, ru: .6, ph: Math.random() * 6, ph0: 0});
-    if (!R.seen.arm && save.runs < 3) { R.seen.arm = 1; say('red', `Catch armor! ${starsNeeded() < 5 ? 'Four' : 'Five'} pieces makes you SUPER!`, 3.4) }
+    if (!R.seen.arm && save.runs < 3) { R.seen.arm = 1; say('red', `Catch armor! ${starsNeeded() < 5 ? 'Four' : 'Five'} pieces and you go SUPER: nothing can hurt you!`, 3.8) }
   }
   if (!save.runs && R.t > 9 && !R.seen.hr) { R.seen.hr = 1; say('blond', 'Wait for the shovel to glow: HOME RUN!', 3.8) }
   for (const p of players) stepHero(p, dt);
@@ -1715,8 +1715,9 @@ function hud(t) {
     const right = p.i === 1, x = k => right ? W - U * .55 - k : U * .55 + k, hs = Math.min(.62, 2.9 / R.maxH);
     for (let k = 0; k < R.maxH; k++) heartIcon(x(k * U * hs), U * .82, U * .72 * hs / .62, k < p.hearts);
     g.textAlign = right ? 'right' : 'left';
-    text('SUPER', x(-U * .25), U * 1.42, U * .32, p.sup > 0 ? '#ffd84a' : '#cfc8ea');
-    for (let k = 0; k < starsNeeded(); k++) { starPath(x(U * 1.2 + k * U * .42), U * 1.4, U * .2); g.fillStyle = p.sup > 0 || k < p.star ? '#ffd84a' : 'rgba(255,255,255,.13)'; g.fill(); g.strokeStyle = INK; g.lineWidth = U * .04; g.stroke() }
+    text(p.sup > 0 ? 'SUPER!' : 'SUPER', x(-U * .25), U * 1.42, U * .32, p.sup > 0 ? '#ffd84a' : '#cfc8ea');   // the stars fill with armor caught, then drain as the super runs out
+    for (let k = 0; k < starsNeeded(); k++) { starPath(x(U * 1.2 + k * U * .42), U * 1.4, U * .2); g.fillStyle = (p.sup > 0 ? k < Math.ceil(p.sup / SUPT * starsNeeded()) : k < p.star) ? '#ffd84a' : 'rgba(255,255,255,.13)'; g.fill(); g.strokeStyle = INK; g.lineWidth = U * .04; g.stroke() }
+    if (p.sup > 0) text(String(Math.ceil(p.sup)), x(U * (1.05 + starsNeeded() * .42)), U * 1.42, U * .36, '#ffd84a');
     if (np === 2) text(COLORS[p.i].name, x(-U * .25), U * 1.92, U * .36, COLORS[p.i].main, W * .28);
   }
   g.textAlign = 'center';
