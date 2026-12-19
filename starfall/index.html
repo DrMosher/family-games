@@ -73,7 +73,7 @@ button:active{transform:translateY(.08em)}
     <button id="b2" class="p2">2 Players</button>
     <button id="bs" class="shopb">Shop</button>
   </div>
-  <p class="small">Slide a finger to move your bunny. Catch stars. Stay away from rocks!</p>
+  <p class="small">Slide a finger to move your bunny. Catch stars! Rocks crack your jar. Pink stars fix it.</p>
 </div>
 
 <div class="ov" id="over" hidden>
@@ -91,7 +91,7 @@ button:active{transform:translateY(.08em)}
   <div class="row tabs" id="stabs"></div>
   <div class="coins" id="scoins"></div>
   <div class="shop" id="sgrid"></div>
-  <p class="small">Tap a thing to hear it. Tap again to buy it.</p>
+  <p class="small">10 stars make 1 coin. Tap a thing to hear it. Tap again to buy it.</p>
   <button id="sdone" class="p2">Done</button>
 </div>
 
@@ -138,7 +138,9 @@ const SHOP = [
   {k: 'more', name: 'More Powers', icon: '🎁', say: 'More powers. Power-ups fall more.', lv: 2},
   {k: 'long', name: 'Long Powers', icon: '⏳', say: 'Long powers. Power-ups last longer.', lv: 2}
 ];
-const PRICE = [50, 150, 300];   // each item has 3 steps
+const PRICE = [50, 100, 200];   // coins; each item has 3 steps
+const PER_COIN = 10;   // stars caught for one coin
+const CRACKS = 3;   // rock hits on the jar before it breaks
 const STUN = [1.3, .9, .6, .35];   // seconds a rock stuns, by Hard Hat step
 
 const lvOf = xp => LEVELS.filter(n => xp >= n).length;
@@ -151,7 +153,9 @@ function load(i) {
   let d = null;
   try { d = JSON.parse(localStorage.getItem('starfall-save-' + sid(i))) } catch (e) {}
   d = d || {};
-  return {xp: d.xp || 0, coins: d.coins || 0, best: d.best || 0, b: Object.assign({jar: 0, lucky: 0, time: 0, hat: 0, more: 0, long: 0}, d.b)};
+  // saves from the first version (2026-12-19) counted coins as stars: turn them into coins once
+  if (d.xp && !d.v) d.coins = Math.floor((d.coins || 0) / PER_COIN);
+  return {v: 2, xp: d.xp || 0, coins: d.coins || 0, bank: d.bank || 0, best: d.best || 0, b: Object.assign({jar: 0, lucky: 0, time: 0, hat: 0, more: 0, long: 0}, d.b)};
 }
 function store(i, s) { try { localStorage.setItem('starfall-save-' + sid(i), JSON.stringify(s)) } catch (e) {} }
 
@@ -213,6 +217,8 @@ function sfx(k) {
   else if (k === 'level') [1, 1.26, 1.5, 2, 1.5, 2].forEach((m, j) => tone(523 * m, .2, 'triangle', .13, 1, j * .11));
   else if (k === 'buy') [1, 1.5].forEach((m, j) => tone(988 * m, .14, 'triangle', .12, 1, j * .08));
   else if (k === 'no') tone(220, .2, 'sine', .08, .8);
+  else if (k === 'smash') { tone(900, .3, 'square', .06, .3); tone(600, .4, 'sawtooth', .05, .4, .05) }
+  else if (k === 'heal') [1, 1.25, 1.5, 2].forEach((m, j) => tone(660 * m, .18, 'sine', .12, 1, j * .07));
 }
 
 /* ---------- game flow ---------- */
@@ -221,7 +227,7 @@ function start(n) {
   players = [];
   for (let i = 0; i < np; i++) {
     const [a, b] = lane(i), s = load(i);
-    players.push({i, s, lv: lvOf(s.xp), name: nameOf(i), x: (a + b) / 2, tx: (a + b) / 2, kd: 0, score: 0, stun: 0, hop: 0,
+    players.push({i, s, lv: lvOf(s.xp), name: nameOf(i), x: (a + b) / 2, tx: (a + b) / 2, kd: 0, score: 0, stun: 0, hop: 0, cracks: 0, broken: 0, healT: 0,
       spawn: .6 + i * .25, ufoT: 8 + Math.random() * 8, fx: {bigjar: 0, magnet: 0, bubble: 0, shower: 0, snail: 0}});
   }
   // More Time: everyone plays as long as the player with the most of it
@@ -238,7 +244,7 @@ function card(i, s, extra = '') {
   const next = l >= MAXLV ? `<div class="nx"><img src="${icon('crown')}" alt=""> Star Master!</div>`
     : `<div class="nx">Next: <img src="${icon(nx[0])}" alt=""> ${nx[1]}</div>`;
   return `<div class="pc"><div class="nm">${esc(nameOf(i))}</div>${extra}<div class="lv">Level ${l}</div>
-    <div class="bar"><i data-w="${Math.round(lvFrac(s.xp) * 100)}"></i></div>${next}<div class="coins">⭐ ${s.coins} to spend</div></div>`;
+    <div class="bar"><i data-w="${Math.round(lvFrac(s.xp) * 100)}"></i></div>${next}<div class="coins">${coin()} ${s.coins} coin${s.coins === 1 ? '' : 's'}</div></div>`;
 }
 const esc = s => String(s).replace(/[<>&"]/g, c => ({'<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;'}[c]));
 function fillBars(root, from) {
@@ -257,13 +263,15 @@ function end() {
   for (const p of players) {
     const s = p.s, before = lvOf(s.xp);
     from.push(Math.round(lvFrac(s.xp) * 100));
-    s.xp += p.score; s.coins += p.score;
+    s.xp += p.score; s.bank += p.score;
+    const got = Math.floor(s.bank / PER_COIN);
+    s.coins += got; s.bank -= got * PER_COIN;
     const rec = p.score > s.best && p.score > 0;
     if (rec) s.best = p.score;
     store(p.i, s);
     const after = lvOf(s.xp);
     if (after > before) from[from.length - 1] = 0;
-    let extra = `<div class="gain">+${p.score} ⭐</div>` + (rec && np === 1 ? '<div class="small">New best!</div>' : '');
+    let extra = `<div class="gain">+${p.score} ⭐</div><div class="coins">= ${coin()} ${got} coin${got === 1 ? '' : 's'}</div>` + (rec && np === 1 ? '<div class="small">New best!</div>' : '');
     for (let l = before + 1; l <= after; l++) {
       extra += `<div class="new"><img src="${icon(NEW[l][0])}" alt="">${NEW[l][1]}!</div>`;
       news.push([p, l]);
@@ -309,7 +317,7 @@ function drawShop() {
   const seats = window.MG && MG.players()[1] ? [0, 1] : [0];
   $('stabs').innerHTML = seats.length > 1 ? seats.map(i => `<button data-i="${i}" aria-pressed="${i === shopWho}">${esc(nameOf(i))}</button>`).join('') : `<div class="nm" style="font-size:clamp(20px,3.6vh,34px);font-weight:700">${esc(nameOf(0))}</div>`;
   const s = load(shopWho), lv = lvOf(s.xp);
-  $('scoins').textContent = `⭐ ${s.coins} to spend`;
+  $('scoins').innerHTML = `${coin()} ${s.coins} coin${s.coins === 1 ? '' : 's'}`;
   $('sgrid').innerHTML = SHOP.map(it => {
     const have = s.b[it.k], done = have >= PRICE.length, cost = PRICE[have], lock = it.lv && lv < it.lv;
     const pic = it.icon === 'jar' ? `<img src="${icon(it.icon)}" alt="">` : it.icon;
@@ -317,7 +325,7 @@ function drawShop() {
     return `<button class="item ${cls}" data-k="${it.k}" aria-pressed="${shopPick === it.k}">
       <span class="big">${pic}</span><span class="nm">${it.name}</span>
       <span class="dots">${'●'.repeat(have)}${'○'.repeat(PRICE.length - have)}</span>
-      <span class="price">${lock ? 'Level ' + it.lv : done ? 'All done!' : '⭐ ' + cost}</span></button>`;
+      <span class="price">${lock ? 'Level ' + it.lv : done ? 'All done!' : coin() + ' ' + cost}</span></button>`;
   }).join('');
 }
 $('stabs').onclick = e => {
@@ -333,10 +341,10 @@ $('sgrid').onclick = e => {
   const cost = PRICE[have];
   if (shopPick !== it.k) {   // first tap: hear what it is
     shopPick = it.k; drawShop();
-    say(it.say + (s.coins >= cost ? ` It costs ${cost} stars. Tap again to buy it.` : ` It costs ${cost} stars. Catch more stars!`));
+    say(it.say + (s.coins >= cost ? ` It costs ${cost} coins. Tap again to buy it.` : ` It costs ${cost} coins. Catch more stars!`));
     return;
   }
-  if (s.coins < cost) { sfx('no'); say(`You need ${cost - s.coins} more stars.`); return }
+  if (s.coins < cost) { sfx('no'); say(`You need ${cost - s.coins} more coins.`); return }
   s.coins -= cost; s.b[it.k]++; store(shopWho, s);
   shopPick = null; drawShop(); sfx('buy'); say(`You got it! ${it.name}!`);
 };
@@ -413,18 +421,19 @@ function spawn(p, kind) {
     const pc = .06 + .03 * p.s.b.more;
     let c = 0;
     if (unlocked.length && !falling && r < (c += pc)) type = 'power';
+    else if (p.cracks && r < (c += .06)) type = 'heal';
     else if (p.lv >= 7 && r < (c += .03)) type = 'planet';
     else if (p.lv >= 4 && r < (c += .05)) type = 'rainbow';
     else if (r < (c += .08 + .04 * p.s.b.lucky)) type = 'comet';
-    else if (p.fx.shower <= 0 && r < (c += .17 + prog * .08)) type = 'rock';
+    else if (p.fx.shower <= 0 && r < (c += .2 + prog * .08)) type = 'rock';
     else type = 'star';
     if (type === 'power') kind = unlocked[Math.floor(Math.random() * unlocked.length)];
   }
-  const rad = {comet: .42, rock: .42, star: .32, rainbow: .4, planet: .5, power: .55}[type] * U;
+  const rad = {comet: .42, rock: .42, star: .32, rainbow: .4, planet: .5, power: .55, heal: .45}[type] * U;
   const o = {
     type, p: p.i, r: rad, power: type === 'power' ? kind : null,
     x: a + m + Math.random() * (b - a - 2 * m), y: -rad,
-    vy: H * (.24 + prog * .2) * (type === 'comet' ? 1.2 : type === 'planet' || type === 'power' ? .8 : 1) * (.85 + Math.random() * .3),
+    vy: H * (.24 + prog * .2) * (type === 'comet' ? 1.2 : type === 'planet' || type === 'power' || type === 'heal' ? .8 : 1) * (.85 + Math.random() * .3),
     rot: Math.random() * 6, vr: (Math.random() - .5) * 3,
     sh: Array.from({length: 9}, () => .8 + Math.random() * .25)
   };
@@ -449,6 +458,24 @@ function catchIt(p, o, jt) {
     }
     if (!p.stun) { p.stun = STUN[p.s.b.hat]; sfx('bonk') }
     burst(o.x, jt, '#9aa3b5', 10);
+    // a rock cracks the jar; the third crack breaks it, and stars fall through until it's fixed
+    if (!p.broken) {
+      p.cracks++;
+      if (p.cracks >= CRACKS) {
+        p.broken = 8; p.healT = 1.2; p.breaks = (p.breaks || 0) + 1; sfx('smash'); burst(p.x, jt, '#d2f0ff', 30);
+        const [a, b] = lane(p.i);
+        pop((a + b) / 2, H * .38, 'Jar broke!', '#ff9b9b', true);
+        say('Oh no! Your jar broke! Catch a pink star to fix it!');
+      } else pop(p.x, jt - U * .5, 'Crack!', '#ff9b9b');
+    }
+    return false;
+  }
+  if (o.type === 'heal') {
+    sfx('heal'); burst(o.x, jt, '#ff9ad5', 24);
+    const was = p.broken;
+    p.cracks = was ? 0 : Math.max(0, p.cracks - 1); p.broken = 0;
+    pop(p.x, jt - U * .5, was ? 'Fixed!' : 'All better!', '#ff9ad5', !!was);
+    if (was) say('Your jar is fixed!');
     return false;
   }
   if (o.type === 'power') {
@@ -476,6 +503,11 @@ function update(dt) {
     const [a, b] = lane(p.i), m = Math.max(U * .75, U * .62 * jarScale(p));
     for (const k in p.fx) p.fx[k] = Math.max(0, p.fx[k] - dt);
     p.stun = Math.max(0, p.stun - dt);
+    // a broken jar sends a pink star every couple of seconds, and fixes itself after 8 seconds
+    if (p.broken) {
+      if ((p.healT -= dt) <= 0) { p.healT = 2.2; spawn(p, 'heal') }
+      if ((p.broken -= dt) <= 0) { p.broken = 0; p.cracks = 0; pop(p.x, jarTop() - U * .5, 'Fixed!', '#ff9ad5', true); sfx('heal') }
+    }
     if (p.kd) p.tx = p.x + p.kd * (b - a) * 1.1 * dt;
     p.tx = Math.min(b - m, Math.max(a + m, p.tx));
     if (!p.stun) {
@@ -515,7 +547,8 @@ function update(dt) {
     o.rot += o.vr * dt;
     // the magnet pulls good things toward the jar
     if (p && p.fx.magnet > 0 && o.type !== 'rock' && o.y > H * .12) o.x += (p.x - o.x) * Math.min(1, 3.2 * dt);
-    if (p && py + o.r * .5 < jt && o.y + o.r * .5 >= jt && Math.abs(o.x - p.x) < U * .65 * jarScale(p) + o.r * .4) return catchIt(p, o, jt);
+    if (p && py + o.r * .5 < jt && o.y + o.r * .5 >= jt && Math.abs(o.x - p.x) < U * .65 * jarScale(p) + o.r * .4
+      && !(p.broken && o.type !== 'rock' && o.type !== 'heal')) return catchIt(p, o, jt);
     return o.y - o.r < H;
   });
   if (tLeft <= 0) end();
@@ -615,6 +648,15 @@ function drawIcon(kind, x, y, r, t = 0) {
     g.fillStyle = '#b6bfd4'; ell(x, y + r * .1, r, r * .32);
     g.fillStyle = '#7d88a6'; ell(x, y + r * .22, r * .8, r * .15);
     ['#ffe066', '#ff7aa8', '#7dffb0', '#ffe066'].forEach((c, k) => { g.fillStyle = c; g.beginPath(); g.arc(x + (k - 1.5) * r * .45, y + r * .12, r * .09, 0, 7); g.fill() });
+  } else if (kind === 'coin') {
+    g.fillStyle = '#c98a00'; g.beginPath(); g.arc(x, y + r * .06, r * .8, 0, 7); g.fill();
+    g.fillStyle = '#ffd84d'; g.beginPath(); g.arc(x, y, r * .8, 0, 7); g.fill();
+    g.strokeStyle = '#e0a400'; g.lineWidth = r * .1; g.beginPath(); g.arc(x, y, r * .58, 0, 7); g.stroke();
+    starPath(x, y, r * .4, 0); g.fillStyle = '#fff3b0'; g.fill();
+  } else if (kind === 'heal') {
+    starPath(x, y, r, t * .3); g.fillStyle = '#ff6fb5'; g.fill();
+    starPath(x, y, r * .62, t * .3); g.fillStyle = '#ffc2e0'; g.fill();
+    g.fillStyle = '#fff'; g.fillRect(x - r * .09, y - r * .3, r * .18, r * .6); g.fillRect(x - r * .3, y - r * .09, r * .6, r * .18);
   } else if (kind === 'crown') {
     g.fillStyle = '#ffd84d'; g.beginPath();
     g.moveTo(x - r * .8, y + r * .5); g.lineTo(x - r * .85, y - r * .4); g.lineTo(x - r * .4, y); g.lineTo(x, y - r * .6);
@@ -625,6 +667,7 @@ function drawIcon(kind, x, y, r, t = 0) {
   }
 }
 const iconCache = {};
+const coin = () => `<img class="ic" src="${icon('coin')}" alt="">`;
 function icon(kind) {
   if (iconCache[kind]) return iconCache[kind];
   const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -657,6 +700,7 @@ function drawObj(o, t) {
     return;
   }
   if (o.type === 'rainbow') { glow(o.x, o.y, o.r * 2.3, `hsla(${t * 120 % 360},90%,70%,.5)`); drawIcon('rainbow', o.x, o.y, o.r, o.rot); return }
+  if (o.type === 'heal') { glow(o.x, o.y, o.r * 2.2, 'rgba(255,120,190,.55)'); drawIcon('heal', o.x, o.y, o.r, o.rot); return }
   if (o.type === 'planet') { glow(o.x, o.y, o.r * 2, 'rgba(255,150,210,.45)'); drawIcon('planet', o.x, o.y, o.r); return }
   const comet = o.type === 'comet';
   if (comet) {
@@ -723,6 +767,16 @@ function bunny(p, t) {
   rrect(-jw / 2, jt, jw, jh, .18 * s); g.stroke();
   g.strokeStyle = c.main; g.lineWidth = .12 * s; seg(-jw / 2 - .04 * s, jt, jw / 2 + .04 * s, jt);
   g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = .05 * s; seg(-jw / 2 + .16 * s, jt + .2 * s, -jw / 2 + .16 * s, jb - .2 * s);
+  // cracks from rocks
+  const cr = p.broken ? CRACKS : p.cracks || 0;
+  g.strokeStyle = '#fff'; g.lineWidth = .045 * s; g.lineJoin = 'round';
+  const CR = [[[.1, 0], [.25, .25], [.15, .45], [.3, .7]], [[.85, .1], [.7, .35], [.8, .55], [.65, .8]], [[.45, 1], [.55, .7], [.4, .5], [.5, .3]]];
+  for (let k = 0; k < cr; k++) { g.beginPath(); CR[k].forEach(([u, v]) => g.lineTo(-jw / 2 + u * jw, jt + v * jh)); g.stroke() }
+  if (p.broken) {   // shattered: pieces missing, flashing
+    g.globalAlpha = .5 + .5 * Math.abs(Math.sin(t * 6));
+    g.fillStyle = '#ff6f8f'; g.font = `700 ${Math.round(.6 * s)}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('✖', 0, jt + jh / 2); g.globalAlpha = 1;
+  }
   // hands
   g.fillStyle = fur; ell(-hx * s, -2.02 * s, .12 * s, .1 * s); ell(hx * s, -2.02 * s, .12 * s, .1 * s);
   // star crown at level 10, on top of the jar
@@ -757,11 +811,16 @@ function hud(t) {
     g.fillStyle = c.main; g.fillText(label, x, U * .32);
     g.font = `700 ${Math.round(fs * .55)}px Arial, Helvetica, sans-serif`;
     g.fillStyle = '#fff'; g.fillText((np === 2 ? p.name + ' · ' : '') + 'Level ' + p.lv, x, U * .32 + fs * 1.1);
+    // jar health: one heart per crack it can still take
+    g.font = `700 ${Math.round(fs * .7)}px Arial, Helvetica, sans-serif`;
+    const hp = p.broken ? 0 : CRACKS - p.cracks;
+    g.fillStyle = '#ff6fb5'; g.fillText('♥'.repeat(hp), x - (CRACKS - hp) * fs * .26, U * .32 + fs * 1.75);
+    g.fillStyle = 'rgba(255,255,255,.25)'; g.fillText('♥'.repeat(CRACKS - hp), x + hp * fs * .26, U * .32 + fs * 1.75);
     // power-ups that are on, each with a ring that shrinks as it runs out
     let k = 0;
     for (const key in p.fx) {
       const left = p.fx[key]; if (left <= 0) continue;
-      const full = 8 + 3 * p.s.b.long, ix = x - U * .55 + k * U * 1.1, iy = U * 2.25, r = U * .45;
+      const full = 8 + 3 * p.s.b.long, ix = x - U * .55 + k * U * 1.1, iy = U * 2.75, r = U * .45;
       g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(ix, iy, r, 0, 7); g.fill();
       g.strokeStyle = '#7dffb0'; g.lineWidth = U * .09; g.beginPath(); g.arc(ix, iy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left / full); g.stroke();
       if (left > 2 || Math.sin(t * 14) > 0) drawIcon(key, ix, iy, r * .75, t);
@@ -826,7 +885,7 @@ showMenu();
 // test hook, only on a test copy
 if (['127.0.0.1', 'localhost'].includes(location.hostname)) window.SF = {
   get players() { return players }, get objs() { return objs }, get mode() { return mode }, get round() { return round },
-  start, step, end, load, store, lvOf, SHOP, PRICE, POWERS, U: () => U, lane, jarTop
+  start, step, end, load, store, CRACKS, lvOf, SHOP, PRICE, POWERS, U: () => U, lane, jarTop
 };
 }
 </script>
