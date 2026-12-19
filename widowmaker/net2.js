@@ -3,8 +3,9 @@
 // at that moment. The room is a channel named after the game's code (wm2: devices still
 // on the old flipped-card version can't join, since the two don't mix). Runs in Node for tests.
 (root => {
-  function room(cfg, code, onMsg, onState = () => {}) {
-    const topic = 'realtime:wm2-' + code, url = cfg.url.replace(/^http/, 'ws') + '/realtime/v1/websocket?vsn=1.0.0&apikey=' + cfg.key;
+  // prefix names the game: 'wm2-' Widowmaker (the default), 'saw-' Super Armor Warrior races
+  function room(cfg, code, onMsg, onState = () => {}, prefix = 'wm2-') {
+    const topic = 'realtime:' + prefix + code, url = cfg.url.replace(/^http/, 'ws') + '/realtime/v1/websocket?vsn=1.0.0&apikey=' + cfg.key;
     let ws = null, ref = 0, up = false, shut = false, beat = null, retry = null, tries = 0, heard = 0;
     const raw = (t, event, payload) => ws.send(JSON.stringify({topic: t, event, payload, ref: String(++ref), join_ref: t === topic ? '1' : null}));
     const state = v => { if (up !== v) { up = v; onState(v) } };
