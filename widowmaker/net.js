@@ -1,9 +1,10 @@
 // Live messages between devices in one online game, through Supabase Realtime (the games
 // project, never the brain's). Nothing is stored: a message goes to whoever is in the room
-// at that moment. The room is a channel named after the game's code. Runs in Node for tests.
+// at that moment. The room is a channel named after the game's code (wm2: devices still
+// on the old flipped-card version can't join, since the two don't mix). Runs in Node for tests.
 (root => {
   function room(cfg, code, onMsg, onState = () => {}) {
-    const topic = 'realtime:wm-' + code, url = cfg.url.replace(/^http/, 'ws') + '/realtime/v1/websocket?vsn=1.0.0&apikey=' + cfg.key;
+    const topic = 'realtime:wm2-' + code, url = cfg.url.replace(/^http/, 'ws') + '/realtime/v1/websocket?vsn=1.0.0&apikey=' + cfg.key;
     let ws = null, ref = 0, up = false, shut = false, beat = null, retry = null, tries = 0, heard = 0;
     const raw = (t, event, payload) => ws.send(JSON.stringify({topic: t, event, payload, ref: String(++ref), join_ref: t === topic ? '1' : null}));
     const state = v => { if (up !== v) { up = v; onState(v) } };

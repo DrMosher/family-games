@@ -34,22 +34,27 @@
   }
 
   // ---------- one hand ----------
-  // phase: bid -> (discard) -> stay -> play -> done
+  // phase: bid -> name -> stay -> play -> done
+  // Bidding goes around once. Each bid is a number of tricks, higher than the last. Whoever took
+  // the Widow bids last, and a 5 ends it on the spot. The winner names the suit after that.
   function deal(dealer, rnd) {
     const d = shuffle([...DECK], rnd);
     return {
-      dealer, hands: [d.slice(0, 5), d.slice(5, 10), d.slice(10, 15)], widow: d.slice(15, 20), up: d[20],
-      round: 1, phase: 'bid', turn: next(dealer), widowTaker: -1, forced: false,
-      queue: [],               // round 2: who still gets a turn, in order
-      caller: -1, trump: -1, n: 0, pickedUp: false, in: [null, null, null],
+      dealer, hands: [d.slice(0, 5), d.slice(5, 10), d.slice(10, 15)], widow: d.slice(15, 20),
+      phase: 'bid', turn: next(dealer), widowTaker: -1, forced: false,
+      queue: [next(next(dealer)), dealer],     // who still gets a bid, in order, after this one
+      bids: [null, null, null],                // what each player said: a number, 0 for a pass
+      caller: -1, trump: -1, n: 0,             // the highest bid so far, then the call
+      in: [null, null, null],
       trick: [], last: null, tricks: [0, 0, 0], played: [], voids: [[], [], []],
       gone: [[], [], []],      // cards each player alone knows are out of the hand
       points: null
     };
   }
-  // the last call of round 2: this player can't pass. It's the dealer ("screw the dealer"),
+  // the last turn with no bid yet: this player can't pass. It's the dealer ("screw the dealer"),
   // unless someone took the Widow. Then it's that player, and the others may fold.
-  const stuck = h => h.phase === 'bid' && h.round === 2 && !h.queue.length;
+  const stuck = h => h.phase === 'bid' && !h.queue.length && !h.n;
+  const canName = (n, s) => [0, 1, 2, 3].includes(s) || (s === NT || s === REV) && n > 3;
   const nextIn = (h, p) => { do p = next(p); while (!h.in[p]); return p };
   // who leads: left of the dealer, but on no trump or reverse the player on the caller's
   // right, since leading would give the caller too big an edge. If that seat is out, the next one in.
@@ -73,31 +78,21 @@
     const p = h.turn, bad = m => { throw new Error('Not allowed: ' + m) };
     h.last = null;
     if (h.phase === 'bid') {
-      if (a.t === 'call') {
-        const open = a.s === NT || a.s === REV;
-        if (!(open ? [4, 5] : [3, 4, 5]).includes(a.n)) bad('tricks');
-        if (open) { /* allowed in either round, and the flipped card is turned down */ }
-        else if (h.round === 1 ? a.s !== suit(h.up) : a.s === suit(h.up) || !(a.s >= 0 && a.s < 4)) bad('suit');
-        h.caller = p; h.trump = a.s; h.n = a.n; h.in[p] = true;
+      if (a.t === 'bid') {
+        if (![3, 4, 5].includes(a.n) || a.n <= h.n) bad('bid');
         h.forced = stuck(h) && h.widowTaker < 0;
-        if (h.round === 1 && !open) { h.pickedUp = true; h.hands[h.dealer].push(h.up); h.phase = 'discard'; h.turn = h.dealer }
-        else askNext(h);
-        return;
-      }
-      if (a.t === 'widow') {
+        h.caller = p; h.n = h.bids[p] = a.n;
+      } else if (a.t === 'widow') {
         if (h.widowTaker >= 0) bad('the widow is gone');
         h.gone[p].push(...h.hands[p]); h.hands[p] = h.widow; h.widow = []; h.widowTaker = p;
-        if (h.round === 2) h.queue.push(p);      // comes back around to them last
+        h.queue.push(p);                       // comes back around to them last
       } else if (a.t !== 'pass' || stuck(h)) bad(a.t);
-      if (h.round === 2) h.turn = h.queue.shift();
-      else if (p === h.dealer) {
-        const w = h.widowTaker, order = [next(p), next(next(p)), p];
-        h.round = 2; h.queue = w < 0 ? order : [...order.filter(q => q !== w), w];
-        h.turn = h.queue.shift();
-      } else h.turn = next(p);
-    } else if (h.phase === 'discard') {
-      const i = h.hands[p].indexOf(a.c); if (i < 0) bad('discard');
-      h.hands[p].splice(i, 1); h.gone[p].push(a.c);
+      else h.bids[p] = 0;
+      if (h.n === 5 || !h.queue.length) { h.queue = []; h.phase = 'name'; h.turn = h.caller }
+      else h.turn = h.queue.shift();
+    } else if (h.phase === 'name') {
+      if (a.t !== 'name' || !canName(h.n, a.s)) bad('suit');
+      h.trump = a.s; h.in[p] = true;
       askNext(h);
     } else if (h.phase === 'stay') {
       h.in[p] = a.t === 'stay';
@@ -128,8 +123,8 @@
   }
 
   // ---------- computer players ----------
-  // They only use what that seat could know: its own cards, what has been played, the
-  // flipped card, and who failed to follow suit. Everything else is dealt out at random
+  // They only use what that seat could know: its own cards, the bids, what has been played,
+  // and who failed to follow suit. Everything else is dealt out at random
   // many times and played through, and the choice that does best on average wins.
   const TR = {116: 1, 115: .92, 114: .8, 113: .62, 112: .5, 110: .4, 109: .34};
   function strengthOpen(hand, t) {   // the same, with no trump suit: top cards, and length behind them
@@ -153,11 +148,6 @@
   }
   const worst = (cs, t) => cs.reduce((a, b) => PW[t][b] < PW[t][a] ? b : a);
   const top = (cs, t) => cs.reduce((a, b) => PW[t][b] > PW[t][a] ? b : a);
-  function bestDiscard(hand, t) {
-    let b = hand[0], bv = -1;
-    for (const c of hand) { const v = strength(hand.filter(x => x !== c), t) - PW[t][c] / 1e4; if (v > bv) { bv = v; b = c } }
-    return b;
-  }
   function quickPlay(s, p) {
     const t = s.trump, cs = legal(s.hands[p], s.trick, t);
     if (cs.length === 1) return cs[0];
@@ -185,10 +175,9 @@
   }
   // a believable full deal from seat p's point of view; returns all three hands
   function imagine(h, p, trump, sizes) {
-    const out = new Set([...h.hands[p], ...h.gone[p], ...h.played, h.up]);
+    const out = new Set([...h.hands[p], ...h.gone[p], ...h.played]);
     const pool = shuffle(DECK.filter(c => !out.has(c)));
     const hands = [[], [], []]; hands[p] = [...h.hands[p]];
-    if (h.pickedUp && h.dealer !== p && sizes[h.dealer] && !h.played.includes(h.up) && !h.voids[h.dealer].includes(ES[trump][h.up])) hands[h.dealer].push(h.up);
     const order = [0, 1, 2].filter(q => q !== p).sort((a, b) => h.voids[b].length - h.voids[a].length);
     for (const q of order) while (hands[q].length < sizes[q]) {
       let i = pool.findIndex(c => trump < 0 || !h.voids[q].includes(ES[trump][c])); if (i < 0) i = 0;
@@ -204,14 +193,24 @@
     }
     return best;
   }
-  // what it's worth, on average, to take the Widow and then have to call with her hand
+  const bestSuit = hand => [0, 1, 2, 3].reduce((a, b) => strength(hand, b) > strength(hand, a) ? b : a);
+  const hope = hand => strength(hand, bestSuit(hand));
+  function imagineBid(h, p) {               // before the suit is named: the high bidder has something good
+    let best = null, bv = -1;
+    for (let k = 0; k < (h.caller < 0 || h.caller === p ? 1 : 4); k++) {
+      const x = imagine(h, p, -1, [5, 5, 5]), v = h.caller < 0 ? 0 : hope(x[h.caller]);
+      if (v > bv) { bv = v; best = x }
+    }
+    return best;
+  }
+  // what it's worth, on average, to take the Widow and then have to bid with her hand
   function widowWorth(h, p, scores, N) {
-    const out = new Set([...h.hands[p], ...h.gone[p], h.up]), pool = DECK.filter(c => !out.has(c));
+    const out = new Set([...h.hands[p], ...h.gone[p]]), pool = DECK.filter(c => !out.has(c));
     let sum = 0;
     for (let k = 0; k < N; k++) {
       shuffle(pool);
       const hands = [0, 1, 2].map(i => pool.slice(i * 5, i * 5 + 5));
-      const t = [0, 1, 2, 3].filter(s => s !== suit(h.up)).reduce((a, b) => strength(hands[p], b) > strength(hands[p], a) ? b : a);
+      const t = bestSuit(hands[p]);
       const s = {widowTaker: p, forced: false, hands, in: hands.map((x, q) => q === p || strength(x, t) >= STAY), trump: t, caller: p, n: 3, trick: [], tricks: [0, 0, 0], turn: 0};
       s.turn = opener(s, h.dealer);
       sum += value(playOut(s), p, scores);
@@ -231,31 +230,30 @@
   }
   function think(h, scores = [0, 0, 0], bot = BOTS.careful, N = 140) {
     const p = h.turn;
-    if (h.phase === 'discard') return {t: 'discard', c: bestDiscard(h.hands[p], h.trump)};
-    if (h.phase === 'bid') {
-      const suits = [...(h.round === 1 ? [suit(h.up)] : [0, 1, 2, 3].filter(s => s !== suit(h.up))), NT, REV];
-      const last = stuck(h), forced = last && h.widowTaker < 0;
+    if (h.phase === 'bid' || h.phase === 'name') {
+      const naming = h.phase === 'name', last = stuck(h);
+      const forced = naming ? h.forced : last && h.widowTaker < 0;
+      const ns = naming ? [h.n] : [3, 4, 5].filter(n => n > h.n);
       let best = {v: -99};
-      for (const t of suits) {
-        const sum = [0, 0, 0];
+      for (let t = 0; t < 6; t++) {
+        const sum = ns.map(() => 0);
+        if (!ns.some(n => canName(n, t))) continue;
         for (let k = 0; k < N; k++) {
-          const hands = imagine(h, p, -1, [5, 5, 5]);
-          if (h.round === 1 && t < NT) { const d = h.dealer, w = [...hands[d], h.up]; hands[d] = w.filter(c => c !== bestDiscard(w, t)) }
+          const hands = imagineBid(h, p);
           const inn = hands.map((x, q) => q === p || forced || q === h.widowTaker || strength(x, t) >= STAY);
           const s = {widowTaker: h.widowTaker, forced, hands, in: inn, trump: t, caller: p, n: 3, trick: [], tricks: [0, 0, 0], turn: 0};
           s.turn = opener(s, h.dealer);
           playOut(s);
-          for (let n = 3; n < 6; n++) { s.n = n; sum[n - 3] += value(pointsFor(s), p, scores) }
+          ns.forEach((n, i) => { s.n = n; sum[i] += value(pointsFor(s), p, scores) });
         }
-        sum.forEach((v, i) => { v = v / N - (t >= NT ? bot.open : 0); if (v > best.v && !(t >= NT && !i)) best = {v, s: t, n: i + 3} });
+        sum.forEach((v, i) => { v = v / N - (t >= NT ? bot.open : 0); if (v > best.v && canName(ns[i], t)) best = {v, s: t, n: ns[i]} });
       }
+      if (naming) return {t: 'name', s: best.s};
       const behind = Math.max(...scores) >= 17 && scores[p] < 14 ? .5 : 0;
       if (forced && widowWorth(h, p, scores, N) > best.v) return {t: 'widow'};
-      if (last || best.v >= bot.call - behind) return {t: 'call', s: best.s, n: best.n};
-      if (h.widowTaker < 0) {
-        const hope = Math.max(...[0, 1, 2, 3].filter(s => h.round === 1 || s !== suit(h.up)).map(s => strength(h.hands[p], s)));
-        if (hope < bot.widow + behind) return {t: 'widow'};
-      }
+      // holding the Widow's hand they have to stay anyway, so it takes less to outbid someone
+      if (last || best.v >= bot.call - behind - (h.widowTaker === p ? 1.5 : 0)) return {t: 'bid', n: best.n};
+      if (h.widowTaker < 0 && !h.n && hope(h.hands[p]) < bot.widow + behind) return {t: 'widow'};
       return {t: 'pass'};
     }
     if (h.phase === 'stay') {
@@ -289,6 +287,6 @@
     return {t: 'play', c: cs[sum.indexOf(Math.max(...sum))]};
   }
 
-  const api = {NT, REV, stuck, suit, rank, card, next, ES, PW, legal, winning, deal, apply, pointsFor, winner, strength, think, BOTS};
+  const api = {NT, REV, stuck, canName, suit, rank, card, next, ES, PW, legal, winning, deal, apply, pointsFor, winner, strength, think, BOTS};
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.WE = api;
 })(typeof self !== 'undefined' ? self : this);

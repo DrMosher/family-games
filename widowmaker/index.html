@@ -285,15 +285,15 @@ h1{font:700 min(14vw,clamp(44px,13vh,140px))/.95 Arial,Helvetica,sans-serif;colo
   <h2>How to play</h2>
   <ul>
     <li>You sit at the bottom of the table, and play goes clockwise. The Widow is the extra hand on your right. Nobody plays it unless someone takes it.</li>
-    <li>Cards are 9 through ace. Each hand gets 5, the Widow's included. Of the 4 left over, the top one is flipped.</li>
-    <li>In turn, starting left of the dealer: call "Pick it up" to make the flipped suit trump, pass, or take the Widow. On a call, the dealer picks up the flipped card and discards one.</li>
-    <li>Take the Widow and you swap your whole hand for hers, unseen. That's your turn. Only one player can take her each deal, and whoever does has to stay. Take no tricks with her hand and you lose 5.</li>
-    <li>The Widow also moves you to the end of the second round. If someone else calls first, you're stuck with their suit. If everyone else passes, you have to call, and the others can fold. They don't know how good her hand is, so bluff.</li>
-    <li>If nobody calls, go around again. Now you can call any suit except the one that was flipped.</li>
-    <li>The caller says 3, 4 or 5 tricks. Make it and score that number, never more. Fall short and lose 5.</li>
-    <li>You can also call no trump (aces high) or reverse (9s high, aces low) on any turn, even while the flipped card is showing. There's no trump suit and jacks are just jacks. You need at least 4 tricks, and the player on your right leads.</li>
-    <li>The others stay or fold, except that whoever took the Widow must stay. Stay and score a point for each trick, but lose 3 if you take none (5 if you took the Widow). Fold and score nothing. If everyone folds, the caller scores the call.</li>
-    <li>Screw the dealer: if nobody has called or taken the Widow by the dealer's second turn, the dealer has to call. Nobody can fold, and anyone who takes no tricks loses 5. The dealer's way out is to take the Widow, then call with her hand. Then the others can fold.</li>
+    <li>Cards are 9 through ace. Each hand gets 5, the Widow's included. The 4 left over stay face down.</li>
+    <li>First, bid for tricks. Starting left of the dealer, each player gets one turn: pass, bid 3, 4 or 5, or take the Widow. Each bid has to beat the last one, so after a 3 only 4 or 5 is left. Nobody can beat a 5, so it ends the bidding.</li>
+    <li>You don't say a suit when you bid. The highest bidder names it once the bidding is over.</li>
+    <li>Make your bid and score that number, never more. Fall short and lose 5.</li>
+    <li>Take the Widow and you swap your whole hand for hers, unseen. Only one player can take her each deal, and whoever does has to stay. Take no tricks with her hand and you lose 5.</li>
+    <li>Whoever takes the Widow also bids last, after seeing her hand. If everyone else passes, you have to bid, and the others can fold. They don't know how good her hand is, so bluff. The risk: someone bids 5 first, or a bid you can't beat, and you're stuck playing their suit.</li>
+    <li>If you bid 4 or 5, you can name no trump (aces high) or reverse (9s high, aces low) in place of a suit. There's no trump suit and jacks are just jacks. The player on your right leads.</li>
+    <li>Once the suit is named, the others stay or fold, except that whoever took the Widow must stay. Stay and score a point for each trick, but lose 3 if you take none (5 if you took the Widow). Fold and score nothing. If everyone folds, the bidder scores the bid.</li>
+    <li>Screw the dealer: if it gets to the dealer and nobody has bid or taken the Widow, the dealer has to bid. Nobody can fold, and anyone who takes no tricks loses 5. The dealer's way out is to take the Widow, then bid with her hand. Then the others can fold.</li>
     <li>The jack of trump is the highest card, then the other jack of the same color, then A, K, Q, 10, 9. Follow suit if you can.</li>
     <li>With friends, each person plays on their own device and sees only their own cards. One person starts the game and sends the link.</li>
     <li>First to 21 wins, if they're 2 ahead. Otherwise keep going.</li>
@@ -332,7 +332,7 @@ setMe();
 const wins = () => get('widow-wins', {})[winKey] || [0, 0, 0];
 
 // G = the game: scores, the hand-by-hand sheet, whose deal. h = the hand being played.
-let G = null, h = null, say = ['', '', ''], run = 0, pick = null, pickSuit = -1, showTrick = null, speed = 1;
+let G = null, h = null, say = ['', '', ''], run = 0, pick = null, showTrick = null, speed = 1;
 const wait = ms => new Promise(r => setTimeout(r, ms * speed));
 
 /* ---------- sound ---------- */
@@ -371,7 +371,8 @@ function tags(p) {
   let s = '';
   if (P[p].off) s += `<span class="tag off">${P[p].off === 2 ? 'Computer playing' : 'Offline'}</span>`;
   if (h.widowTaker === p) s += '<span class="tag wid">Widow</span>';
-  if (h.caller === p) s += `<span class="tag call">Called ${h.n} ${MARK(h.trump)}</span>`;
+  if (h.caller === p) s += h.trump < 0 ? `<span class="tag call">High bid ${h.n}</span>` : `<span class="tag call">Called ${h.n} ${MARK(h.trump)}</span>`;
+  else if (h.phase === 'bid' && h.bids[p] != null) s += `<span class="tag">${h.bids[p] ? 'Bid ' + h.bids[p] : 'Passed'}</span>`;
   if (h.in[p] === false) s += '<span class="tag">Folded</span>';
   if (h.in[p] && ['play', 'done'].includes(h.phase)) s += `<span class="tag">Tricks: ${h.tricks[p]}</span>`;
   return s;
@@ -397,9 +398,9 @@ function draw() {
     drawnTrick = key;
   } else if (h.phase === 'done') M.innerHTML = '';
   else {
-    // the four leftover cards, top one flipped
-    const open = h.trump >= E.NT, down = open || h.round === 2;
-    M.innerHTML = `<div class="deck"><div class="stack">${back.repeat(3)}${h.pickedUp ? '' : down ? back : cardHTML(h.up)}</div>${h.pickedUp ? `${h.dealer ? esc(P[h.dealer].name) : 'You'} picked it up` : open ? 'Turned down' : down ? `Turned down: no ${SN[E.suit(h.up)]}` : 'Flipped card'}</div>`;
+    // the four leftover cards, face down, and the bid to beat
+    const who = h.caller < 0 ? '' : h.caller ? esc(P[h.caller].name) : 'You';
+    M.innerHTML = `<div class="deck"><div class="stack">${back.repeat(4)}</div>${!who ? 'No bids yet' : h.trump < 0 ? `High bid: ${h.n} (${who})` : `${who} called ${h.n}`}</div>`;
   }
   const T = $('trump'), key = h.trump < 0 ? '' : h.trump + ' ' + h.caller;
   T.hidden = h.trump < 0;
@@ -411,7 +412,7 @@ function draw() {
   }
   $('game').classList.toggle('mine', !!pick);
 
-  const ok = pick && h.phase === 'play' ? E.legal(h.hands[0], h.trick, h.trump) : pick && h.phase === 'discard' ? h.hands[0] : null;
+  const ok = pick && h.phase === 'play' ? E.legal(h.hands[0], h.trick, h.trump) : null;
   $('mybox').className = 'hb' + (h.dealer ? '' : ' deal');
   $('hand').className = h.in[0] === false ? 'out' : '';
   $('hand').innerHTML = sorted(h.hands[0]).map(c => cardHTML(c, ok ? (ok.includes(c) ? 'ok' : 'no') : '', 'button')).join('');
@@ -442,29 +443,28 @@ function sheet() {
 // waits for a tap and gives back the action
 const ask = () => new Promise(done => {
   pick = a => { pick = null; $('game').classList.remove('mine'); $('s0').querySelector('.you')?.remove(); $('act').innerHTML = ''; $('msg').textContent = ''; done(a) };
-  pickSuit = h.round === 1 ? E.suit(h.up) : -1;
   controls(); draw(); sfx.turn();
 });
 function controls() {
   const A = $('act'), m = $('msg');
   A.innerHTML = '';
   if (h.phase === 'bid') {
-    const r1 = h.round === 1, who = h.dealer === 0 ? 'You get' : P[h.dealer].name + ' gets';
-    const open = pickSuit >= E.NT, last = E.stuck(h), stuck = last && h.widowTaker < 0;
-    const op = (s, name, sub) => `<button class="op" data-s="${s}" aria-pressed="${s === pickSuit}">${name}<small>${sub}</small></button>`;
-    m.textContent = open ? `${pickSuit === E.NT ? 'No trump, aces high' : 'Reverse, 9s high'}. 4 or 5 tricks? The player on your right leads.`
-      : stuck && pickSuit < 0 ? 'Screw the dealer! Call and no one folds, or take the Widow.'
-      : last && pickSuit < 0 ? 'Everyone passed, so you have to call. The others can fold.'
-      : r1 ? `Pick it up? ${who} the ${RN[E.rank(h.up)]}${SU[E.suit(h.up)]}.` : pickSuit < 0 ? 'Call a suit, then how many tricks.' : `${SN[pickSuit][0].toUpperCase() + SN[pickSuit].slice(1)}. How many tricks?`;
-    A.innerHTML = (r1 ? '<b>Pick it up</b>' : '') + ([0, 1, 2, 3].filter(s => r1 === (s === E.suit(h.up))).map(s => `<button class="su ${col(s)}" data-s="${s}" aria-pressed="${s === pickSuit}" aria-label="${SN[s]}">${SU[s]}</button>`).join(''))
-      + op(E.NT, 'No trump', 'aces high') + op(E.REV, 'Reverse', '9s high') + '<span class="sep"></span>'
-      + [3, 4, 5].map(n => `<button data-n="${n}" ${pickSuit < 0 || open && n < 4 ? 'disabled' : ''} aria-label="${n} tricks">${n}</button>`).join('')
+    const last = E.stuck(h), stuck = last && h.widowTaker < 0;
+    m.textContent = stuck ? 'Screw the dealer! Bid and no one folds, or take the Widow.'
+      : last ? 'Everyone passed, so you have to bid. The others can fold.'
+      : h.n ? `${P[h.caller].name} bid ${h.n}. ${h.n === 4 ? 'Bid 5' : 'Go higher'} or pass.` : 'How many tricks can you take? You name the suit if you win the bid.';
+    A.innerHTML = '<b>Bid</b>' + [3, 4, 5].map(n => `<button data-n="${n}" ${n <= h.n ? 'disabled' : ''} aria-label="Bid ${n} tricks">${n}</button>`).join('')
       + (last ? '' : '<span class="sep"></span><button class="alt" data-a="pass">Pass</button>')
-      + (h.widowTaker < 0 ? `<button class="widow" data-a="widow">Take the Widow<small>${stuck ? 'then call, and they can fold' : 'must stay, miss is −5'}</small></button>` : '');
+      + (h.widowTaker < 0 ? `<span class="sep"></span><button class="widow" data-a="widow">Take the Widow<small>${stuck ? 'then bid, and they can fold' : 'must stay, miss is −5'}</small></button>` : '');
+  } else if (h.phase === 'name') {
+    const op = (s, name, sub) => `<button class="op" data-s="${s}">${name}<small>${sub}</small></button>`;
+    m.textContent = `You won the bid with ${h.n}. Name your suit.`;
+    A.innerHTML = [0, 1, 2, 3].map(s => `<button class="su ${col(s)}" data-s="${s}" aria-label="${SN[s]}">${SU[s]}</button>`).join('')
+      + (E.canName(h.n, E.NT) ? '<span class="sep"></span>' + op(E.NT, 'No trump', 'aces high') + op(E.REV, 'Reverse', '9s high') : '');
   } else if (h.phase === 'stay') {
     m.textContent = `${P[h.caller].name} called ${h.n} ${h.trump < 4 ? 'in ' : ''}${CALL(h.trump)}${h.trump === E.REV ? ' (9s high)' : h.trump === E.NT ? ' (aces high)' : ''}. Stay and you need at least 1 trick.`;
     A.innerHTML = '<button data-a="stay">Stay</button><button class="alt" data-a="fold">Fold</button>';
-  } else if (h.phase === 'discard') m.textContent = `You picked up the ${RN[E.rank(h.up)]}${SU[E.suit(h.up)]}. Tap a card to discard.`;
+  }
   else {
     const led = h.trick.length ? E.ES[h.trump][h.trick[0].c] : -1;
     m.textContent = led < 0 ? 'Your lead.' : h.hands[0].some(c => E.ES[h.trump][c] === led) ? `Your turn. Follow ${SN[led]}.` : `Your turn. You have no ${SN[led]}, so play anything.`;
@@ -475,15 +475,14 @@ $('act').onclick = e => {
   if (b?.dataset.bot) { net.S[b.dataset.bot].away = true; seatNames(); hello(); return }
   if (!b || !pick || b.disabled) return;
   audio();
-  if (b.dataset.s) { pickSuit = +b.dataset.s; controls() }
-  else if (b.dataset.n) pick({t: 'call', s: pickSuit, n: +b.dataset.n});
+  if (b.dataset.s) pick({t: 'name', s: +b.dataset.s});
+  else if (b.dataset.n) pick({t: 'bid', n: +b.dataset.n});
   else pick({t: b.dataset.a});
 };
 $('hand').onclick = e => {
   const b = e.target.closest('.card'); if (!b || !pick) return;
   audio();
   const c = +b.dataset.c;
-  if (h.phase === 'discard') return pick({t: 'discard', c});
   if (h.phase !== 'play') return;
   if (E.legal(h.hands[0], h.trick, h.trump).includes(c)) return pick({t: 'play', c});
   const led = E.ES[h.trump][h.trick[0].c], left = h.hands[0].find(x => E.ES[h.trump][x] === led && E.suit(x) !== led);
@@ -491,14 +490,14 @@ $('hand').onclick = e => {
 };
 
 /* ---------- playing ---------- */
-function speak(a, round) {
-  if (a.t === 'call' && a.s >= E.NT) return `${a.s === E.NT ? 'No trump' : 'Reverse'}! ${a.n} tricks.`;
-  if (a.t === 'call') return round === 1 ? `Pick it up! ${a.n} tricks.` : `${SU[a.s]} for ${a.n} tricks!`;
+function speak(a) {
+  if (a.t === 'name') return a.s === E.NT ? 'No trump!' : a.s === E.REV ? 'Reverse!' : `${SU[a.s]} ${SN[a.s][0].toUpperCase() + SN[a.s].slice(1)}!`;
+  if (a.t === 'bid') return `I bid ${a.n}.`;
   return {pass: 'Pass.', widow: "I'll take the Widow!", stay: "I'm in.", fold: 'Fold.'}[a.t] || '';
 }
-const spoke = (p, ph, a, round) => { if (p && (ph === 'bid' || ph === 'stay')) say[p] = speak(a, round) };
+const spoke = (p, ph, a) => { if (p && ph !== 'play') say[p] = speak(a) };
 function turnMsg(p) {
-  $('msg').textContent = h.phase === 'discard' ? `${P[p].name} picks it up and discards.` : E.stuck(h) ? `${P[p].name} has to call.` : `${P[p].name}'s turn.`;
+  $('msg').textContent = h.phase === 'name' ? `${P[p].name} won the bid with ${h.n} and names the suit.` : E.stuck(h) ? `${P[p].name} has to bid.` : `${P[p].name}'s turn.`;
   draw();
 }
 async function playHand() {
@@ -509,7 +508,7 @@ async function playHand() {
   draw();
   await wait(1000); if (dead()) return;
   while (h.phase !== 'done') {
-    const p = h.turn, ph = h.phase, round = h.round, friend = p && net?.S[p] && !net.S[p].away;
+    const p = h.turn, ph = h.phase, friend = p && net?.S[p] && !net.S[p].away;
     let a;
     if ((p === 0 || friend) && ph === 'play' && h.hands[p].length === 1) { draw(); await wait(600); a = {t: 'play', c: h.hands[p][0]} }   // last card plays itself
     else if (p === 0) a = await ask();
@@ -526,8 +525,8 @@ async function playHand() {
     }
     if (dead()) return;
     try { E.apply(h, a) } catch (e) { if (friend) continue; throw e }
-    spoke(p, ph, a, round);
-    pub('step', {p, ph, a, r: round});
+    spoke(p, ph, a);
+    pub('step', {p, ph, a});
     await after(p, ph, a, dead); if (dead()) return;
   }
   await wait(800); if (dead()) return;
@@ -535,17 +534,17 @@ async function playHand() {
 }
 // show what a move did. h already holds the table after it.
 async function after(p, ph, a, dead) {
-  if (a.t === 'widow') sfx.widow(); else if (a.t === 'play' || a.t === 'discard') sfx.card();
-  if ((ph === 'bid' || ph === 'discard') && (h.phase === 'stay' || h.phase === 'play')) {
+  if (a.t === 'widow') sfx.widow(); else if (a.t === 'play') sfx.card();
+  if (ph === 'name') {
     // anyone already in at this point, besides the caller, had no choice
     for (const q of [1, 2]) if (h.in[q] && q !== h.caller) say[q] = 'I have to stay.';
     if (h.in[0] && h.caller) {
-      $('msg').textContent = h.widowTaker === 0 ? 'You took the Widow, so you have to stay.' : `Screw the dealer! ${P[h.caller].name} had to call, so you have to stay. No tricks costs 5.`;
+      $('msg').textContent = h.widowTaker === 0 ? 'You took the Widow, so you have to stay.' : `Screw the dealer! ${P[h.caller].name} had to bid, so you have to stay. No tricks costs 5.`;
       draw(); await wait(h.forced ? 2800 : 2000); if (dead()) return;
     }
   }
   if (h.in[0] === false && !net) speed = .65;               // folded: don't make me wait
-  if (a.t === 'widow' && p === 0) { $('msg').textContent = 'Meet your new hand.' + (E.stuck(h) ? ' Now you have to call.' : ' If everyone else passes, the last call is yours.'); draw(); await wait(2600); if (dead()) return }
+  if (a.t === 'widow' && p === 0) { $('msg').textContent = 'Meet your new hand.' + (E.stuck(h) ? ' Now you have to bid.' : h.turn ? ' You bid last, unless someone bids 5.' : ' You get the last bid.'); draw(); await wait(2600); if (dead()) return }
   if (ph !== 'play' && h.phase === 'play') {
     if (h.trump >= E.NT) $('msg').textContent = h.turn ? `${P[h.turn].name} leads.` : 'You lead.';
     draw(); await wait(1200); if (dead()) return; say = ['', '', ''];
@@ -740,9 +739,9 @@ function view(s) {                         // the table as seat s may see it
     P: turned(P, s).map(p => ({name: p.name, av: p.av, human: p.human || p === P[0], off: p.off || 0})), hostSeat: q(0), w: q(net.w),
     G: {scores: turned(G.scores, s), rows: G.rows.map(r => ({d: q(r.d), pts: turned(r.pts, s)})), dealer: q(G.dealer), w: turned(G.w, s)},
     h: h && {
-      dealer: q(h.dealer), turn: q(h.turn), caller: q(h.caller), widowTaker: q(h.widowTaker), queue: h.queue.map(q),
+      dealer: q(h.dealer), turn: q(h.turn), caller: q(h.caller), widowTaker: q(h.widowTaker), queue: h.queue.map(q), bids: turned(h.bids, s),
       hands: turned(h.hands, s).map((c, i) => i ? c.map(() => -1) : c),
-      up: h.up, round: h.round, phase: h.phase, forced: h.forced, trump: h.trump, n: h.n, pickedUp: h.pickedUp,
+      phase: h.phase, forced: h.forced, trump: h.trump, n: h.n,
       in: turned(h.in, s), tricks: turned(h.tricks, s), points: h.points && turned(h.points, s),
       trick: h.trick.map(x => ({p: q(x.p), c: x.c})), last: h.last && {winner: q(h.last.winner), cards: h.last.cards.map(x => ({p: q(x.p), c: x.c}))}
     }
@@ -757,7 +756,7 @@ function pub(k, x = {}) {
   net.seq++; net.sent = Date.now();
   for (const p of [1, 2]) if (net.S[p]) {
     const m = {k, v: view(p)};
-    if (k === 'step') Object.assign(m, {p: (x.p - p + 3) % 3, ph: x.ph, r: x.r, a: x.a.t === 'discard' && x.p !== p ? {t: 'discard'} : x.a});
+    if (k === 'step') Object.assign(m, {p: (x.p - p + 3) % 3, ph: x.ph, a: x.a});
     tell(p, m);
   }
 }
@@ -803,9 +802,9 @@ async function friendMove(p, dead) {
     await raw(100); if (dead()) return null;
   }
 }
-const allowed = a => a && typeof a === 'object' && ({bid: ['call', 'pass', 'widow'], discard: ['discard'], stay: ['stay', 'fold'], play: ['play']}[h.phase] || []).includes(a.t);
+const allowed = a => a && typeof a === 'object' && ({bid: ['bid', 'pass', 'widow'], name: ['name'], stay: ['stay', 'fold'], play: ['play']}[h.phase] || []).includes(a.t);
 // only the parts of a move the rules know about
-const tidy = a => a.t === 'call' ? {t: 'call', s: a.s, n: a.n} : a.t === 'play' || a.t === 'discard' ? {t: a.t, c: a.c} : {t: a.t};
+const tidy = a => a.t === 'bid' ? {t: 'bid', n: a.n} : a.t === 'name' ? {t: 'name', s: a.s} : a.t === 'play' ? {t: 'play', c: a.c} : {t: a.t};
 
 /* ----- a friend's side ----- */
 function join(code) {
@@ -819,7 +818,7 @@ function join(code) {
     if (net.pend) net.room.send(net.pend);
     if (++n % 3 === 0) hi();
     const quiet = Date.now() - (net.heard || net.born);
-    if (!net.heard) { if (quiet > 9000) { const e = $('net').querySelector('.err'); if (e) e.textContent = `No answer from game ${code} yet. Check the code, and that your friend has the game open.` } }
+    if (!net.heard) { if (quiet > 9000) { const e = $('net').querySelector('.err'); if (e) e.textContent = `No answer from game ${code} yet. Check the code, and that your friend has the game open. Still nothing? Both of you close the game and open it again.` } }
     else banner(!net.room.up ? 'No connection. Trying again…' : quiet > GONE ? `Waiting for ${firstName()}'s device to come back…` : '');
   }, 1300);
   stayAwake();
@@ -852,7 +851,7 @@ async function guestRun() {
     if ($('game').hidden) { $('menu').hidden = $('net').hidden = true; $('game').hidden = false }
     pick = null; net.pend = null; net.seen = m.seq; $('act').innerHTML = '';
     speed = net.q.length > 1 ? .35 : 1;    // fell behind: catch up
-    if (m.k === 'step' && h) { spoke(m.p, m.ph, m.a, m.r); load(m.v); await after(m.p, m.ph, m.a, dead) }
+    if (m.k === 'step' && h) { spoke(m.p, m.ph, m.a); load(m.v); await after(m.p, m.ph, m.a, dead) }
     else {
       load(m.v); say = ['', '', '']; showTrick = null; drawnTrick = ''; $('mid').className = '';
       if (m.k === 'deal') { $('res').hidden = true; $('msg').textContent = G.dealer ? `${P[G.dealer].name} deals.` : 'Your deal.'; draw(); await wait(1000) }
