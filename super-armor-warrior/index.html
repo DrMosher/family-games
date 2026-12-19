@@ -61,8 +61,8 @@ button.pants.on{background:#1f7a55;box-shadow:0 5px 0 #0b3a27}button.pants.no{ba
   <button class="corner mute">🔊</button>
   <h2>Paused</h2>
   <button id="resume">Keep playing</button>
-  <button id="quit" class="alt">End this run</button>
-  <p class="small">Ending keeps your score and coins.</p>
+  <button id="quit" class="alt">End run, keep coins</button>
+  <p class="small">Every coin you picked up goes to the Underwear Drawer.</p>
 </div>
 
 <div class="ov" id="menu">
@@ -152,22 +152,25 @@ const CARDS = {
   boots:  {i: '🥾', n: 'Rubber Boots',  max: 1, d: ['Goo cannot slow you down.']}
 };
 const SNACK = {i: '🐟', n: 'Fish Snack', d: ['Heal one heart and grab 25 coins.']};
-// each pair suits a way of playing. Owned pairs are saved by position, so keep the order
+// Owned pairs are saved by position, so keep the order. Every coin picked up in a run is kept,
+// so prices are in the same coins the kids see on screen (Jim, 2026-12-18: the first perks back, a bit pricier)
 const UNDIES = [
-  {n: 'Polka Dots',       cost: 0,    d: 'Classic. No powers.', c: null},
-  {n: 'Heart Boxers',     cost: 2400,  d: 'Tough guy: 1 more heart, and hits never break your combo.', c: '#ff6b8a', heart: 1, calm: 1},
-  {n: 'Lightning Briefs', cost: 600,  d: 'Combo king: combos last longer, and every 10 calls lightning.', c: '#3b3fb8', long: 1.6, storm: 1},
-  {n: 'Leopard Print',    cost: 1000, d: 'Fast hands: rapid swings that hit 4 things. Home runs charge slowly.', c: '#d9a045', many: 4, cd: .22, charge: 1.6},
-  {n: 'Cannon Camo',      cost: 1600, d: 'Slugger: home runs explode and crush bosses. Quick swings hit 1 thing.', c: '#5f7a3c', many: 1, slug: 1},
-  {n: 'Cat Pajamas',      cost: 3200, d: 'Cat boss: start with a kitten, and kittens throw twice as fast.', c: '#b79be8', card: 'kitten', cats: .5},
-  {n: 'Rocket Pants',     cost: 4000, d: 'Armor hunter: 4 pieces make you SUPER, and it lasts 4 seconds longer.', c: '#d83a3a', sup: 4, need: 4},
-  {n: 'Golden Undies',    cost: 5500, d: 'Daredevil: twice the coins after a run, but one less heart.', c: '#ffcf3a', rich: 2, heart: -1}
+  {n: 'Polka Dots',       cost: 0,     d: 'Classic. No powers.', c: null},
+  {n: 'Heart Boxers',     cost: 1500,  d: 'Start with one more heart.', c: '#ff6b8a', heart: 1},
+  {n: 'Lightning Briefs', cost: 2800,  d: 'Start with the Lightning Jar.', c: '#3b3fb8', card: 'zap'},
+  {n: 'Leopard Print',    cost: 4200,  d: 'Start with Quick Hands.', c: '#d9a045', card: 'hands'},
+  {n: 'Cannon Camo',      cost: 6000,  d: 'Start with the Black Cannon.', c: '#5f7a3c', card: 'cannon'},
+  {n: 'Cat Pajamas',      cost: 8000,  d: 'Start with a Space Kitten.', c: '#b79be8', card: 'kitten'},
+  {n: 'Rocket Pants',     cost: 10500, d: 'Supers last 4 seconds longer.', c: '#d83a3a', sup: 4},
+  {n: 'Golden Undies',    cost: 16000, d: 'Twice the coins after every run.', c: '#ffcf3a', rich: 2}
 ];
+// how hard the game is; raise a number to make it harder (Jim, 2026-12-18: the kids smoke through it)
+const DIFF = {step: 1.22, start: 1.15, boss: 1.6, bolt: .13, bossLvl: .03, xp: 1.3, duo: 2, duoBoss: 2.2, duoXp: 1.9, back: 20};   // duo, duoBoss, back: two players only
 const DARES = [
   ['duck', 8, 'Whack 8 rubber ducks'], ['piano', 2, 'Smash 2 pianos'], ['combo', 30, 'Get a 30 combo'], ['homer', 20, 'Hit 20 home runs'],
   ['boss', 3, 'Beat 3 bosses'], ['sup', 3, 'Go SUPER 3 times'], ['clean', 1, 'Beat a boss without getting hit'], ['glint', 10, 'Crack 10 sparkly rocks']
 ];
-const DARE_PAY = 60, WAVE = 30, MAXMULT = 10;
+const DARE_PAY = 400, WAVE = 30, MAXMULT = 10;
 const KIND = {   // hits to smash, size, speed, points, coins
   rock: [1, .42, 1, 10, 1], glint: [1, .44, .95, 25, 4], duck: [1, .5, .9, 20, 2], comet: [1, .38, 1.5, 25, 2],
   sat: [2, .55, .8, 40, 4], piano: [6, .95, .62, 150, 14], toast: [1, .42, 1.2, 15, 1], yarn: [1, .42, 1.1, 15, 1], puck: [1, .4, 1.35, 15, 1]
@@ -175,7 +178,7 @@ const KIND = {   // hits to smash, size, speed, points, coins
 const SUPT = 8, SWING = .3, REST = .45, MAXH = 3;
 const GOO = {half: 1.5, stay: 7, speed: 4};
 // junk that lands cracks the ground; when it is full, a quake hits every hero. pace = how much faster junk comes
-const GROUND = {full: 6, two: .9, pace: 1.2, sat: 2, piano: 3};
+const GROUND = {full: 6, two: .7, pace: 1.2, sat: 2, piano: 3};
 
 let DPR = 1, W = 0, H = 0, U = 0, GY = 0, bg = null, beams = [], twinkles = [], kittens = [];
 let mode = 'menu', np = 1, players = [], R = null, junk = [], shots = [], coins = [], picks = [], puddles = [], lasers = [], zaps = [];
@@ -188,6 +191,8 @@ const KEY = 'super-armor-warrior-1';
 let save = {coins: 0, own: [0], wear: 0, best: 0, runs: 0, mute: false, dare: 0};
 try { save = {...save, ...JSON.parse(localStorage.getItem(KEY) || '{}')} } catch (e) {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)) } catch (e) {} };
+// until 2026-12-18 a run banked a tenth of its coins; saved coins move to the new scale once
+if (!save.full) { save.coins *= 10; save.full = 1; keep() }
 
 /* ---------- layout ---------- */
 function size() {
@@ -309,7 +314,8 @@ let armed = 0;   // overlays ignore taps for a moment, so a swing never presses 
 const ok = f => e => { if (performance.now() >= armed) f(e) };
 function end() {
   mode = 'over'; hideAll();
-  const un = UNDIES[save.wear], pay = Math.round(R.coins * (un.rich || 1) * .1) + (R.dareDone ? DARE_PAY : 0), sc = Math.min(999999, Math.floor(R.score)), rec = sc > save.best;
+  R.coins += coins.length; coins = [];   // coins still bouncing around count too
+  const un = UNDIES[save.wear], pay = R.coins * (un.rich || 1) + (R.dareDone ? DARE_PAY : 0), sc = Math.min(999999, Math.floor(R.score)), rec = sc > save.best;
   save.coins += pay; save.runs++; save.best = Math.max(save.best, sc); if (R.dareDone) save.dare++;
   keep();
   if (window.MG) players.forEach(p => MG.submit('super-armor-warrior', p.i, sc, np));
@@ -381,7 +387,7 @@ function openCards() {
   $('clist').replaceChildren(...offer.map((k, i) => {
     const c = CARDS[k] || SNACK, l = card(k), b = document.createElement('button');
     b.className = 'card' + (l ? ' up' : '');
-    b.append(span('ci', c.i), span('cn', c.n), span('cd', c.d[l] || c.d[0]), span('cl', c.max ? '★'.repeat(l + 1) + '☆'.repeat(c.max - l - 1) : ''));
+    b.append(span('ci', c.i), span('cn', c.n), span('cd', c.d[l] || c.d[0]), span('cl', c.max > 1 ? `Level ${l + 1} of ${c.max}${l + 1 === c.max ? ' (max)' : ''}` : ''));
     b.onclick = ok(() => choose(i));
     return b;
   }));
@@ -461,13 +467,13 @@ function stat(k, n = 1) {
 }
 
 /* ---------- junk ---------- */
-const hard = () => 1.15 ** (R.stage % 6) * 1.7 ** loopOf();
+const hard = () => DIFF.start * DIFF.step ** (R.stage % 6) * 1.7 ** loopOf();
 function add(type, x, y = -U, vx = 0, vy = null) {
   const [hp, ru, sp] = KIND[type];
   const o = {type, kind: 'debris', x: clamp(x, U * .7, W - U * .7), y, vx, vy: vy ?? H * .24 * sp * hard() * rnd(.9, 1.15), hp: hp + (hp > 1 ? loopOf() * 2 : 0), ru, rot: Math.random() * 6, vr: rnd(-2, 2), hop: 0, fl: 0,
     sh: Array.from({length: 9}, () => rnd(.78, 1.05)), ph0: Math.random() * 6, hue: any(['#ff6b9a', '#6bd0ff', '#ffd84a', '#9cff8a'])};
   // later junk is bolted: one swing only knocks it back up, a home run breaks it
-  if (hp === 1 && type !== 'duck' && type !== 'comet' && Math.random() < Math.min(.6, R.stage * .09)) { o.hp = 2 + loopOf(); o.tough = true }
+  if (hp === 1 && type !== 'duck' && type !== 'comet' && Math.random() < Math.min(.6, R.stage * DIFF.bolt)) { o.hp = 2 + loopOf(); o.tough = true }
   junk.push(o); return o;
 }
 const nearX = () => { const p = any(alive()) || players[0]; return Math.random() < .55 ? p.x + rnd(-3, 3) * U : rnd(U, W - U) };
@@ -476,7 +482,7 @@ function wave(dt) {
     const s = R.stage, r = Math.random();
     add(r < .16 ? 'glint' : r < .28 ? 'duck' : s > 0 && r < .4 ? 'comet' : s > 1 && r < .5 ? 'sat' : 'rock', nearX());
     if (s > 0 && Math.random() < .1) goo(nearX());
-    R.spawn = Math.max(.2, (R.boss ? 1.2 : (R.stage ? .85 : 1.15) - R.pt * .008)) / hard() / GROUND.pace / (np === 2 ? 1.8 : 1) * rnd(.7, 1.3);
+    R.spawn = Math.max(.2, (R.boss ? 1.2 : (R.stage ? .85 : 1.15) - R.pt * .008)) / hard() / GROUND.pace / (np === 2 ? DIFF.duo : 1) * rnd(.7, 1.3);
   }
   if (!R.boss && (R.ev -= dt) <= 0 && R.pt < WAVE - 5) { R.ev = 10; event() }
 }
@@ -518,7 +524,7 @@ function drop(x, y, n) {
 }
 function gain(n) {
   R.coins += n; R.xp += n; R.score += 5 * n;
-  while (R.xp >= R.need) { R.xp -= R.need; R.lvl++; R.pend++; R.need = Math.round(12 + R.lvl * 14) }
+  while (R.xp >= R.need) { R.xp -= R.need; R.lvl++; R.pend++; R.need = Math.round((12 + R.lvl * 14) * DIFF.xp * (np === 2 ? DIFF.duoXp : 1)) }
 }
 const DUST = {glint: '#f0c75a', duck: '#ffd84a', comet: '#ff9a4a', sat: '#d4a83a', piano: '#ffffff', toast: '#d9a15a'};
 function kill(o, batted) {
@@ -584,7 +590,7 @@ function hurt(p) {
   } else {
     p.hearts--; p.inv = 2.5; p.ouch = .8; flash = -.4; sfx('hurt'); pop(p.x, GY - 3 * U, p.hearts > 0 ? 'OUCH!' : 'KO!', '#ff6b6b', .7);
     if (p.hearts === 1) say('blond', 'Last heart! Catch some armor!');
-    if (p.hearts <= 0) { p.down = true; p.rev = 12; p.sw = -1; sfx('ko'); R.slowmo = .8; if (alive().length) say('red', 'Hang on! Back in 12 seconds!') }
+    if (p.hearts <= 0) { p.down = true; p.rev = DIFF.back; p.sw = -1; sfx('ko'); R.slowmo = .8; if (alive().length) say('red', `Hang on! Back in ${DIFF.back} seconds!`) }
   }
 }
 function revive(p) { p.down = false; p.hearts = 1; p.inv = 2.5; pop(p.x, GY - 3 * U, "I'm back!", '#c8f7c5'); sfx('heart') }
@@ -639,7 +645,7 @@ function stepHero(p, dt) {
     if (B && B.in > 1 && B.by !== id && Math.hypot(B.x - hx, B.y - hy) < rr + B.r * U * .9) {
       B.by = id; sfx('homer'); R.stop = .08; bump(.5);
       if (B.state === 'dive') { B.state = 'stun'; B.st = 2.2; B.vy = 0; pop(B.x, B.y - U * 1.4, 'STUNNED! Whack it!', '#ffd84a', .6); ring(B.x, B.y, 3) }
-      hitBoss((p.homer ? wear().slug ? 10 : 6 : 3) * (1 + R.lvl * .06), B.x, B.y + B.r * U * .6);
+      hitBoss((p.homer ? wear().slug ? 10 : 6 : 3) * (1 + R.lvl * DIFF.bossLvl), B.x, B.y + B.r * U * .6);
     }
   }
   // supers: anything that touches you goes flying, plus each armor's own trick
@@ -682,7 +688,7 @@ function crack(o) {
 
 /* ---------- bosses ---------- */
 function bossIn() {
-  const s = stageOf(), hp = Math.round(s.hp * 2.6 ** loopOf() * (np === 2 ? 1.5 : 1));
+  const s = stageOf(), hp = Math.round(s.hp * DIFF.boss * 2.6 ** loopOf() * (np === 2 ? DIFF.duoBoss : 1));
   R.phase = 'boss'; R.hitThis = false;
   R.boss = {k: R.stage % 6, x: W / 2, y: -U * 3, r: R.stage % 6 === 5 ? 1.7 : 1.3, hp, max: hp, in: 0, st: 2.6, state: 'hover', n: 0, fl: 0, pw: 0, vy: 0, sh: Array.from({length: 13}, () => rnd(.88, 1.04))};
   banner(s.boss, 'Bat junk at it! Whack it when it dives!', 2.8); sfx('roar'); bump(.6);
@@ -811,7 +817,7 @@ function update(dt) {
     }
     const b = R.boss;
     if (!s.dead && b && b.in > 1 && !s.hit.has(b) && Math.hypot(b.x - s.x, b.y - s.y) < sr + b.r * U * .9) {
-      s.hit.add(b); if (s.boom) boom(s.x, s.y, s.boom, 1); hitBoss(s.dmg * (1 + R.lvl * .05), s.x, s.y); sfx('clang'); if (s.type !== 'wave') s.dead = true;
+      s.hit.add(b); if (s.boom) boom(s.x, s.y, s.boom, 1); hitBoss(s.dmg * (1 + R.lvl * DIFF.bossLvl), s.x, s.y); sfx('clang'); if (s.type !== 'wave') s.dead = true;
     }
     if (s.dead && s.burst) { burst(s.x, s.y, '#555', 12); for (let i = 0; i < s.burst; i++) { const a = i / s.burst * PI * 2; shoot(s.x, s.y, Math.cos(a) * 11 * U, Math.sin(a) * 11 * U, {type: 'pellet', life: .6, pierce: 0}) } s.burst = 0 }
   }
