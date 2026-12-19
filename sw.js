@@ -1,14 +1,16 @@
 // Offline support: every file is kept on the device. The saved copy opens at once,
 // and a fresh copy is fetched in the background when there is a connection.
-// Bump VERSION when files are added or removed.
-const VERSION = 'games-v21';
+// Bump VERSION when files are added or removed, or when a page and its scripts change together.
+// Files are always checked against the site (no-cache): the browser's own 10-minute copies
+// could otherwise mix an old script with a new page.
+const VERSION = 'games-v22';
 const FILES = [
   '/', '/index.html', '/manifest.webmanifest',
   '/icons/icon-180.png', '/icons/icon-192.png', '/icons/icon-512.png',
-  '/profiles.js', '/avatars/cap.svg', '/avatars/long.svg', '/avatars/teal.svg', '/avatars/blue.svg', '/super-armor-warrior/', '/olympics/', '/widowmaker/', '/widowmaker/engine.js', '/widowmaker/net.js'
+  '/profiles.js', '/avatars/cap.svg', '/avatars/long.svg', '/avatars/teal.svg', '/avatars/blue.svg', '/super-armor-warrior/', '/olympics/', '/widowmaker/', '/widowmaker/engine2.js', '/widowmaker/net2.js'
 ];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
@@ -18,8 +20,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(caches.open(VERSION).then(async cache => {
-    const saved = await cache.match(e.request, {ignoreSearch: true});
-    const fresh = fetch(e.request).then(r => { if (r.ok) cache.put(e.request, r.clone()); return r; });
+    const saved = await cache.match(e.request, {ignoreSearch: e.request.mode === 'navigate'});
+    const fresh = fetch(e.request, {cache: 'no-cache'}).then(r => { if (r.ok) cache.put(e.request, r.clone()); return r; });
     if (saved) { e.waitUntil(fresh.catch(() => {})); return saved; }
     return fresh;
   }));

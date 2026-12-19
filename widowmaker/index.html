@@ -302,8 +302,9 @@ h1{font:700 min(14vw,clamp(44px,13vh,140px))/.95 Arial,Helvetica,sans-serif;colo
 </div>
 
 <script src="../profiles.js"></script>
-<script src="engine.js"></script>
-<script src="net.js"></script>
+<!-- a page and its scripts must match. When they change together, put ?v=N on these two (here and in sw.js) -->
+<script src="engine2.js"></script>
+<script src="net2.js"></script>
 <script>
 {
 const $ = i => document.getElementById(i), E = WE;
@@ -887,6 +888,13 @@ $('rback').onclick = () => { $('rules').hidden = true };
 menu();
 const inv = (new URLSearchParams(location.search).get('g') || '').toUpperCase();
 if (/^[A-Z]{5}$/.test(inv)) invited(inv);
+
+// offline copy. When a new version arrives while the menu is up, start it right away.
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  const had = navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !$('menu').hidden && $('net').hidden && $('rules').hidden) location.reload() });
+  navigator.serviceWorker.register('../sw.js');
+}
 
 // test hook, only when served from this computer
 if (location.hostname === '127.0.0.1') window.WM = {
