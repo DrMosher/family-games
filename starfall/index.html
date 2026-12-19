@@ -149,13 +149,19 @@ const lvFrac = xp => { const l = lvOf(xp); return l >= MAXLV ? 1 : (xp - LEVELS[
 /* ---------- saves: one per player profile, on this device ---------- */
 const sid = i => (window.MG && MG.players()[i]?.id) || 'guest' + i;
 const nameOf = i => window.MG ? MG.label(i, COLORS[i].name) : COLORS[i].name;
+// Jack and Rex play with their own drawn faces (avatars/teal.svg and blue.svg) on the bunny
+const FACES = {};
+for (const [k, f] of [['jack', 'teal'], ['rex', 'blue']]) { const im = new Image(); im.src = '../avatars/' + f + '.svg'; FACES[k] = im }
+const kidOf = name => /jack/i.test(name) ? 'jack' : /rex/i.test(name) ? 'rex' : null;
+const faceImg = k => k && FACES[k]?.complete && FACES[k].naturalWidth ? FACES[k] : null;
 function load(i) {
   let d = null;
   try { d = JSON.parse(localStorage.getItem('starfall-save-' + sid(i))) } catch (e) {}
   d = d || {};
+  if (/jack/i.test(nameOf(i)) && !d.r1) { d = {v: 2, r1: 1}; try { localStorage.setItem('starfall-save-' + sid(i), JSON.stringify(d)) } catch (e) {} }
   // saves from the first version (2026-12-19) counted coins as stars: turn them into coins once
   if (d.xp && !d.v) d.coins = Math.floor((d.coins || 0) / PER_COIN);
-  return {v: 2, xp: d.xp || 0, coins: d.coins || 0, bank: d.bank || 0, best: d.best || 0, b: Object.assign({jar: 0, lucky: 0, time: 0, hat: 0, more: 0, long: 0}, d.b)};
+  return {v: 2, r1: d.r1, xp: d.xp || 0, coins: d.coins || 0, bank: d.bank || 0, best: d.best || 0, b: Object.assign({jar: 0, lucky: 0, time: 0, hat: 0, more: 0, long: 0}, d.b)};
 }
 function store(i, s) { try { localStorage.setItem('starfall-save-' + sid(i), JSON.stringify(s)) } catch (e) {} }
 
@@ -227,7 +233,7 @@ function start(n) {
   players = [];
   for (let i = 0; i < np; i++) {
     const [a, b] = lane(i), s = load(i);
-    players.push({i, s, lv: lvOf(s.xp), name: nameOf(i), x: (a + b) / 2, tx: (a + b) / 2, kd: 0, score: 0, stun: 0, hop: 0, cracks: 0, broken: 0, healT: 0,
+    players.push({i, s, lv: lvOf(s.xp), name: nameOf(i), kid: kidOf(nameOf(i)), x: (a + b) / 2, tx: (a + b) / 2, kd: 0, score: 0, stun: 0, hop: 0, cracks: 0, broken: 0, healT: 0,
       spawn: .6 + i * .25, ufoT: 8 + Math.random() * 8, fx: {bigjar: 0, magnet: 0, bubble: 0, shower: 0, snail: 0}});
   }
   // More Time: everyone plays as long as the player with the most of it
@@ -243,7 +249,8 @@ function card(i, s, extra = '') {
   const l = lvOf(s.xp), nx = NEW[l + 1];
   const next = l >= MAXLV ? `<div class="nx"><img src="${icon('crown')}" alt=""> Star Master!</div>`
     : `<div class="nx">Next: <img src="${icon(nx[0])}" alt=""> ${nx[1]}</div>`;
-  return `<div class="pc"><div class="nm">${esc(nameOf(i))}</div>${extra}<div class="lv">Level ${l}</div>
+  const k = kidOf(nameOf(i)), face = k ? `<img class="ic" src="../avatars/${k === 'jack' ? 'teal' : 'blue'}.svg" alt=""> ` : '';
+  return `<div class="pc"><div class="nm">${face}${esc(nameOf(i))}</div>${extra}<div class="lv">Level ${l}</div>
     <div class="bar"><i data-w="${Math.round(lvFrac(s.xp) * 100)}"></i></div>${next}<div class="coins">${coin()} ${s.coins} coin${s.coins === 1 ? '' : 's'}</div></div>`;
 }
 const esc = s => String(s).replace(/[<>&"]/g, c => ({'<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;'}[c]));
@@ -747,6 +754,15 @@ function bunny(p, t) {
     g.fillStyle = '#fff'; ell(-.115 * s, -1.33 * s, .018 * s, .018 * s); ell(.145 * s, -1.33 * s, .018 * s, .018 * s);
   }
   g.fillStyle = '#ff8fab'; ell(0, -1.2 * s, .04 * s, .03 * s);
+  const fi = faceImg(p.kid);
+  if (fi) {
+    const fr = .46 * s, cy = -1.3 * s;
+    g.save(); g.beginPath(); g.arc(0, cy, fr, 0, 7); g.fillStyle = '#eee9ff'; g.fill(); g.clip();
+    g.drawImage(fi, -fr * 1.15, cy - fr * 1.05, fr * 2.3, fr * 2.3 * fi.naturalHeight / fi.naturalWidth);
+    g.restore();
+    g.strokeStyle = COLORS[p.i].main; g.lineWidth = .06 * s; g.beginPath(); g.arc(0, cy, fr, 0, 7); g.stroke();
+    if (p.stun) { g.fillStyle = 'rgba(120,120,160,.35)'; g.beginPath(); g.arc(0, cy, fr, 0, 7); g.fill() }
+  }
   // hard hat from the shop, between the ears
   if (p.s?.b.hat) {
     g.fillStyle = '#ffc93c'; g.beginPath(); g.arc(0, -1.5 * s, .3 * s, Math.PI, 0); g.fill();
@@ -864,7 +880,7 @@ function draw() {
   if (mode === 'menu') {
     [0, 1].forEach(i => {
       const h = (T + i * .7) % 1.4;
-      bunny({i, x: W * (i ? .88 : .12), score: i ? 14 : 26, stun: 0, hop: h < .25 ? .25 - h : 0}, T);
+      bunny({i, kid: i ? 'rex' : 'jack', x: W * (i ? .88 : .12), score: i ? 14 : 26, stun: 0, hop: h < .25 ? .25 - h : 0}, T);
     });
   }
   if (mode !== 'shop') players.forEach(p => bunny(p, T));
