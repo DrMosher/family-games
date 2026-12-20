@@ -165,6 +165,8 @@ h1{font:700 min(14vw,clamp(44px,13vh,140px))/.95 Arial,Helvetica,sans-serif;colo
 #res li b{display:inline-block;min-width:1.8em;color:var(--gold)}
 #res li b.neg{color:#ff8f9b}
 #res p{font-size:clamp(17px,3vh,28px)}
+#log{font-size:clamp(16px,2.8vh,26px);text-align:left;display:grid;gap:.6vh;background:rgba(255,255,255,.07);border-radius:14px;padding:1.2vh 2vw}
+#log .r{color:#ff6b7d}#log .b{color:#fff;font-weight:700}#log .w{color:var(--gold)}
 .pic{height:1.35em;width:auto;vertical-align:middle;display:inline-block}
 .who .pic{height:1.5em;margin:-.15em 0}
 /* playing online */
@@ -304,7 +306,7 @@ h1{font:700 min(14vw,clamp(44px,13vh,140px))/.95 Arial,Helvetica,sans-serif;colo
 
 <script src="../profiles.js"></script>
 <!-- a page and its scripts must match. When they change together, put ?v=N on these two (here and in sw.js) -->
-<script src="engine2.js?v=3"></script>
+<script src="engine2.js?v=4"></script>
 <script src="net2.js"></script>
 <script>
 {
@@ -593,8 +595,14 @@ function result(w) {
   $('res').innerHTML = `${made && w < 0 ? `<span class="hour">${HOUR}</span>` : ''}<h2>${title}</h2>`
     + `<ul>${[0, 1, 2].map(line).join('')}</ul>`
     + `<p class="tot"><b>Score:</b> ${[0, 1, 2].map(p => `<span>${p ? esc(P[p].name) : 'You'} <b class="${G.scores[p] < 0 ? 'neg' : ''}">${G.scores[p]}</b></span>`).join(' · ')}</p>`
-    + note + (net?.role === 'guest' ? `<p>Waiting for ${esc(firstName())} to deal.</p>` : `<button id="go">${w >= 0 ? 'New game' : 'Next hand'}</button>`);
+    + note + ((h.log || []).length ? '<button id="seeh" class="alt">See the hand</button><div id="log" hidden></div>' : '') + (net?.role === 'guest' ? `<p>Waiting for ${esc(firstName())} to deal.</p>` : `<button id="go">${w >= 0 ? 'New game' : 'Next hand'}</button>`);
   $('res').hidden = false; $('msg').textContent = '';
+  if ($('seeh')) $('seeh').onclick = () => {   // the trump, then each trick: who played what, and who took it
+    const L = $('log'), who = p => p ? esc(P[p].name) : 'You', cd = c => `<span class="${col(E.suit(c))}">${RN[E.rank(c)]}${SU[E.suit(c)]}</span>`;
+    L.innerHTML = `<div><b>Trump:</b> ${h.trump >= E.NT ? CALL(h.trump) : SU[h.trump] + ' ' + SN[h.trump]} (${who(h.caller)} called ${h.n})</div>`
+      + h.log.map((t, k) => `<div>${k + 1}. ${t.cards.map(x => who(x.p) + ' ' + cd(x.c)).join(' · ')} → <span class="w">${who(t.winner)}</span></div>`).join('');
+    L.hidden = !L.hidden; $('seeh').textContent = L.hidden ? 'See the hand' : 'Hide the hand';
+  };
   if ($('go')) {
     $('go').onclick = () => { audio(); if (w >= 0 && net) G = newGame(); w >= 0 && !net ? fresh() : playHand() };
     $('go').focus({preventScroll: true});
@@ -742,7 +750,7 @@ function view(s) {                         // the table as seat s may see it
     h: h && {
       dealer: q(h.dealer), turn: q(h.turn), caller: q(h.caller), widowTaker: q(h.widowTaker), queue: h.queue.map(q), bids: turned(h.bids, s),
       hands: turned(h.hands, s).map((c, i) => i ? c.map(() => -1) : c),
-      phase: h.phase, forced: h.forced, trump: h.trump, n: h.n, reneged: turned(h.reneged, s), rn: q(h.rn),
+      phase: h.phase, forced: h.forced, trump: h.trump, n: h.n, reneged: turned(h.reneged, s), rn: q(h.rn), log: (h.log || []).map(t => ({winner: q(t.winner), cards: t.cards.map(x => ({p: q(x.p), c: x.c}))})),
       in: turned(h.in, s), tricks: turned(h.tricks, s), points: h.points && turned(h.points, s),
       trick: h.trick.map(x => ({p: q(x.p), c: x.c})), last: h.last && {winner: q(h.last.winner), cards: h.last.cards.map(x => ({p: q(x.p), c: x.c}))}
     }

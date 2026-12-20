@@ -48,7 +48,8 @@
       in: [null, null, null],
       trick: [], last: null, tricks: [0, 0, 0], played: [], voids: [[], [], []],
       gone: [[], [], []],      // cards each player alone knows are out of the hand
-      reneged: [false, false, false], rn: -1,   // who played off suit while holding it, and who just did
+      reneged: [false, false, false], rn: -1,
+      log: [],                 // every trick of the hand, for the See the hand button   // who played off suit while holding it, and who just did
       points: null
     };
   }
@@ -108,7 +109,7 @@
       h.trick.push({p, c: a.c}); h.played.push(a.c);
       if (h.trick.length < h.in.filter(Boolean).length) { h.turn = nextIn(h, p); return }
       const w = winning(h.trick, h.trump).p;
-      h.tricks[w]++; h.last = {cards: h.trick, winner: w}; h.trick = []; h.turn = w;
+      h.tricks[w]++; h.last = {cards: h.trick, winner: w}; (h.log = h.log || []).push(h.last); h.trick = []; h.turn = w;
       if (!h.hands[w].length) finish(h);
     } else bad('hand is over');
   }
