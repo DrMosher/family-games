@@ -28,7 +28,7 @@ button:disabled{opacity:.4;cursor:default}
 #game{height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) clamp(200px,25vw,330px);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #game[hidden]{display:none}
 #table{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:1vh;padding:1.4vh 1.2vw}
-/* the card table: Mabel left, Gus across, the Widow right, me at the bottom */
+/* the card table: Liz left, Gus across, the Widow right, me at the bottom */
 #felt{--side:clamp(88px,13vw,160px);isolation:isolate;--bk:calc(var(--cw)*.5);position:relative;min-height:0;display:grid;grid-template-columns:var(--side) minmax(0,1fr) var(--side);grid-template-rows:auto minmax(0,1fr) auto;
   grid-template-areas:"tl top tr" "left mid right" "me me me";gap:.6vh .6vw;padding:1.4vh 1vw;border-radius:clamp(28px,7vh,64px);border:clamp(7px,1.5vh,14px) solid #5d3420;
   background:radial-gradient(ellipse at 50% 45%,#4a2343 0%,#2b1330 80%);box-shadow:0 0 0 2px #8a5534 inset,0 0 0 2px #2c170d}
@@ -246,7 +246,7 @@ h1{font:700 min(14vw,clamp(44px,13vh,140px))/.95 Arial,Helvetica,sans-serif;colo
   #s2 .hb.deal::before{left:100%;top:50%;transform:translate(-2px,-50%);border-radius:0 8px 8px 0}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.tot{font-size:.9em;margin-top:.6em}.tot .neg{color:#ff8a8a}
+.tot{font-size:.9em;margin-top:.6em;white-space:nowrap}.tot .neg{color:#ff8a8a}
 </style>
 </head>
 <body>
@@ -321,7 +321,7 @@ const HOUR = '<svg viewBox="0 0 20 28" aria-hidden="true"><path d="M2 2h16L12 14
 
 const newId = () => crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16));
 // seats 1 and 2 belong to the computer unless a friend is sitting there
-const COMP = [null, {name: 'Mabel', av: '👵', bot: E.BOTS.careful}, {name: 'Gus', av: '🤠', bot: E.BOTS.bold}];
+const COMP = [null, {name: 'Liz', av: '👵', bot: E.BOTS.careful}, {name: 'Gus', av: '🤠', bot: E.BOTS.bold}];
 const P = [null, COMP[1], COMP[2]];
 let net = null;                            // the online game, or null when it's just you
 let meP, winKey;
@@ -592,7 +592,7 @@ function result(w) {
   const note = w < 0 && Math.max(...G.scores) >= 21 ? '<p>Past 21, but not 2 ahead. Play on!</p>' : '';
   $('res').innerHTML = `${made && w < 0 ? `<span class="hour">${HOUR}</span>` : ''}<h2>${title}</h2>`
     + `<ul>${[0, 1, 2].map(line).join('')}</ul>`
-    + `<p class="tot"><b>Score now:</b> ${[0, 1, 2].map(p => `<span>${p ? esc(P[p].name) : 'You'} <b class="${G.scores[p] < 0 ? 'neg' : ''}">${G.scores[p]}</b></span>`).join(' · ')}</p>`
+    + `<p class="tot"><b>Score:</b> ${[0, 1, 2].map(p => `<span>${p ? esc(P[p].name) : 'You'} <b class="${G.scores[p] < 0 ? 'neg' : ''}">${G.scores[p]}</b></span>`).join(' · ')}</p>`
     + note + (net?.role === 'guest' ? `<p>Waiting for ${esc(firstName())} to deal.</p>` : `<button id="go">${w >= 0 ? 'New game' : 'Next hand'}</button>`);
   $('res').hidden = false; $('msg').textContent = '';
   if ($('go')) {
