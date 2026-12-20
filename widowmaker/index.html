@@ -291,7 +291,7 @@ h1{font:700 min(14vw,clamp(44px,13vh,140px))/.95 Arial,Helvetica,sans-serif;colo
     <li>Make your bid and score that number, never more. Fall short and lose 5.</li>
     <li>Take the Widow and you swap your whole hand for hers, unseen. Only one player can take her each deal, and whoever does has to stay. Take no tricks with her hand and you lose 5.</li>
     <li>Whoever takes the Widow also bids last, after seeing her hand. If everyone else passes, you have to bid, and the others can fold. They don't know how good her hand is, so bluff. The risk: someone bids 5 first, or a bid you can't beat, and you're stuck playing their suit.</li>
-    <li>If you bid 4 or 5, you can name no trump (aces high) or reverse (9s high, aces low) in place of a suit. There's no trump suit and jacks are just jacks. The player on your right leads.</li>
+    <li>If you bid 4 or 5, you can name no trump (aces high) or reverse no trump (9s high, aces low) in place of a suit. There's no trump suit and jacks are just jacks. The player on your right leads.</li>
     <li>Once the suit is named, the others stay or fold, except that whoever took the Widow must stay. Stay and score a point for each trick, but lose 3 if you take none (5 if you took the Widow). Fold and score nothing. If everyone folds, the bidder scores the bid.</li>
     <li>Screw the dealer: if it gets to the dealer and nobody has bid or taken the Widow, the dealer has to bid. Nobody can fold, and anyone who takes no tricks loses 5. The dealer's way out is to take the Widow, then bid with her hand. Then the others can fold.</li>
     <li>The jack of trump is the highest card, then the other jack of the same color, then A, K, Q, 10, 9. Follow suit if you can.</li>
@@ -309,7 +309,7 @@ h1{font:700 min(14vw,clamp(44px,13vh,140px))/.95 Arial,Helvetica,sans-serif;colo
 {
 const $ = i => document.getElementById(i), E = WE;
 const SU = ['♠', '♥', '♣', '♦'].map(s => s + '\uFE0E'), SN = ['spades', 'hearts', 'clubs', 'diamonds'];
-const CALL = t => t === E.NT ? 'no trump' : t === E.REV ? 'reverse' : SN[t];        // words for a call
+const CALL = t => t === E.NT ? 'no trump' : t === E.REV ? 'reverse no trump' : SN[t];        // words for a call
 const MARK = t => t < 4 ? SU[t] : CALL(t);
 const RN = {9: '9', 10: '10', 11: 'J', 12: 'Q', 13: 'K', 14: 'A'};
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -461,7 +461,7 @@ function controls() {
     const op = (s, name, sub) => `<button class="op" data-s="${s}">${name}<small>${sub}</small></button>`;
     m.textContent = `You won the bid with ${h.n}. Name your suit.`;
     A.innerHTML = [0, 1, 2, 3].map(s => `<button class="su ${col(s)}" data-s="${s}" aria-label="${SN[s]}">${SU[s]}</button>`).join('')
-      + (E.canName(h.n, E.NT) ? '<span class="sep"></span>' + op(E.NT, 'No trump', 'aces high') + op(E.REV, 'Reverse', '9s high') : '');
+      + (E.canName(h.n, E.NT) ? '<span class="sep"></span>' + op(E.NT, 'No trump', 'aces high') + op(E.REV, 'Reverse no trump', '9s high') : '');
   } else if (h.phase === 'stay') {
     m.textContent = `${P[h.caller].name} called ${h.n} ${h.trump < 4 ? 'in ' : ''}${CALL(h.trump)}${h.trump === E.REV ? ' (9s high)' : h.trump === E.NT ? ' (aces high)' : ''}. Stay and you need at least 1 trick.`;
     A.innerHTML = '<button data-a="stay">Stay</button><button class="alt" data-a="fold">Fold</button>';
@@ -492,7 +492,7 @@ $('hand').onclick = e => {
 
 /* ---------- playing ---------- */
 function speak(a) {
-  if (a.t === 'name') return a.s === E.NT ? 'No trump!' : a.s === E.REV ? 'Reverse!' : `${SU[a.s]} ${SN[a.s][0].toUpperCase() + SN[a.s].slice(1)}!`;
+  if (a.t === 'name') return a.s === E.NT ? 'No trump!' : a.s === E.REV ? 'Reverse no trump!' : `${SU[a.s]} ${SN[a.s][0].toUpperCase() + SN[a.s].slice(1)}!`;
   if (a.t === 'bid') return `I bid ${a.n}.`;
   return {pass: 'Pass.', widow: "I'll take the Widow!", stay: "I'm in.", fold: 'Fold.'}[a.t] || '';
 }
