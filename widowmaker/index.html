@@ -35,8 +35,9 @@ button:disabled{opacity:.4;cursor:default}
 .seat{display:flex;align-items:center;gap:.6vh}
 #s1{grid-area:left;flex-direction:column;justify-content:center;text-align:center}
 #wid{grid-area:right;flex-direction:column;justify-content:center;text-align:center}
-#s2{grid-area:top;display:grid;grid-template-columns:1fr auto 1fr;gap:.8vw;align-items:center}
+#s2{grid-area:top;display:grid;grid-template-columns:minmax(max-content,1fr) auto 1fr;gap:.8vw;align-items:center}
 #s2 .id{display:flex;flex-direction:column;align-items:flex-end;gap:.5vh}
+#s2 .who{width:max-content}
 #s2 .say{justify-self:start}
 .who{display:flex;align-items:center;gap:.35em;font-weight:700;font-size:clamp(16px,2.8vh,26px);padding:.12em .55em;border-radius:999px;background:rgba(0,0,0,.35);max-width:100%}
 .who span.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -169,6 +170,7 @@ h1{font:700 min(14vw,clamp(44px,13vh,140px))/.95 Arial,Helvetica,sans-serif;colo
 #log .r{color:#ff6b7d}#log .b{color:#fff;font-weight:700}#log .w{color:var(--gold)}
 .pic{height:1.35em;width:auto;vertical-align:middle;display:inline-block}
 .who .pic{height:1.5em;margin:-.15em 0}
+.who .sc{flex:none;min-width:1.6em;padding:0 .3em;border-radius:999px;background:var(--cream);color:#2a1229;text-align:center;font-size:.9em}.who .sc.neg{background:#ff8f9b}
 /* playing online */
 #net{z-index:6;background:radial-gradient(ellipse at 50% 30%,#4a2044 0%,#1a0f1c 70%)}
 #rules{z-index:7}
@@ -384,7 +386,7 @@ function tags(p) {
 let drawnTrick = '';
 function draw() {
   const turn = p => h.phase !== 'done' && h.turn === p && !showTrick ? ' turn' : '';
-  const plate = p => `<div class="who${turn(p)}"><span>${MG.pic(P[p].av)}</span><span class="nm${P[p].name.length > 6 ? ' long' : ''}">${esc(P[p].name)}</span></div>`;
+  const plate = p => `<div class="who${turn(p)}"><span class="sc${G.scores[p] < 0 ? ' neg' : ''}" title="Score">${G.scores[p]}</span><span>${MG.pic(P[p].av)}</span><span class="nm${P[p].name.length > 6 ? ' long' : ''}">${esc(P[p].name)}</span></div>`;
   const backs = p => `<div class="hb${h.dealer === p ? ' deal' : ''}"><div class="backs">${back.repeat(h.hands[p].length)}</div></div>`, tg = p => `<div class="tags">${tags(p)}</div>`;
   for (const p of [1, 2]) $('s' + p).className = 'seat' + (h.in[p] === false ? ' out' : '');
   $('s1').innerHTML = plate(1) + tg(1) + backs(1) + `<div class="say">${say[1]}</div>`;
