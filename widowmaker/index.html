@@ -246,6 +246,7 @@ h1{font:700 min(14vw,clamp(44px,13vh,140px))/.95 Arial,Helvetica,sans-serif;colo
   #s2 .hb.deal::before{left:100%;top:50%;transform:translate(-2px,-50%);border-radius:0 8px 8px 0}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.tot{font-size:.9em;margin-top:.6em}.tot .neg{color:#ff8a8a}
 </style>
 </head>
 <body>
@@ -593,6 +594,7 @@ function result(w) {
   const note = w < 0 && Math.max(...G.scores) >= 21 ? '<p>Past 21, but not 2 ahead. Play on!</p>' : '';
   $('res').innerHTML = `${made && w < 0 ? `<span class="hour">${HOUR}</span>` : ''}<h2>${title}</h2>`
     + `<ul>${[0, 1, 2].map(line).join('')}</ul>`
+    + `<p class="tot"><b>Score now:</b> ${[0, 1, 2].map(p => `<span>${p ? esc(P[p].name) : 'You'} <b class="${G.scores[p] < 0 ? 'neg' : ''}">${G.scores[p]}</b></span>`).join(' · ')}</p>`
     + note + (net?.role === 'guest' ? `<p>Waiting for ${esc(firstName())} to deal.</p>` : `<button id="go">${w >= 0 ? 'New game' : 'Next hand'}</button>`);
   $('res').hidden = false; $('msg').textContent = '';
   if ($('go')) {
