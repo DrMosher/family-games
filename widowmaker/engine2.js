@@ -48,6 +48,7 @@
       in: [null, null, null],
       trick: [], last: null, tricks: [0, 0, 0], played: [], voids: [[], [], []],
       gone: [[], [], []],      // cards each player alone knows are out of the hand
+      reneged: [false, false, false], rn: -1,   // who played off suit while holding it, and who just did
       points: null
     };
   }
@@ -76,7 +77,7 @@
 
   function apply(h, a) {
     const p = h.turn, bad = m => { throw new Error('Not allowed: ' + m) };
-    h.last = null;
+    h.last = null; h.rn = -1;
     if (h.phase === 'bid') {
       if (a.t === 'bid') {
         if (![3, 4, 5].includes(a.n) || a.n <= h.n) bad('bid');
@@ -99,8 +100,10 @@
       askNext(h);
     } else if (h.phase === 'play') {
       if (!h.hands[p].includes(a.c)) bad('card');
-      if (!legal(h.hands[p], h.trick, h.trump).includes(a.c)) bad('must follow suit');
-      if (h.trick.length) { const led = ES[h.trump][h.trick[0].c]; if (ES[h.trump][a.c] !== led && !h.voids[p].includes(led)) h.voids[p].push(led) }
+      // any card may be played, as at a real table. Not following suit while holding it is a renege:
+      // that player loses the hand, whatever tricks they take.
+      if (!legal(h.hands[p], h.trick, h.trump).includes(a.c)) { h.reneged[p] = true; h.rn = p }
+      if (h.trick.length && h.rn !== p) { const led = ES[h.trump][h.trick[0].c]; if (ES[h.trump][a.c] !== led && !h.voids[p].includes(led)) h.voids[p].push(led) }
       h.hands[p].splice(h.hands[p].indexOf(a.c), 1);
       h.trick.push({p, c: a.c}); h.played.push(a.c);
       if (h.trick.length < h.in.filter(Boolean).length) { h.turn = nextIn(h, p); return }
@@ -112,6 +115,7 @@
   function pointsFor(s) {
     const folded = s.in.filter(Boolean).length === 1;
     return [0, 1, 2].map(p => !s.in[p] ? 0
+      : s.reneged?.[p] ? (p === s.caller || p === s.widowTaker || s.forced ? -5 : -3)
       : p === s.caller ? (folded || s.tricks[p] >= s.n ? s.n : -5)
       : s.tricks[p] || (p === s.widowTaker || s.forced ? -5 : -3));   // missing costs more with the Widow, or when the dealer was stuck
   }

@@ -295,7 +295,7 @@ h1{font:700 min(14vw,clamp(44px,13vh,140px))/.95 Arial,Helvetica,sans-serif;colo
     <li>If you bid 4 or 5, you can name no trump (aces high) or reverse no trump (9s high, aces low) in place of a suit. There's no trump suit and jacks are just jacks. The player on your right leads.</li>
     <li>Once the suit is named, the others stay or fold, except that whoever took the Widow must stay. Stay and score a point for each trick, but lose 3 if you take none (5 if you took the Widow). Fold and score nothing. If everyone folds, the bidder scores the bid.</li>
     <li>Screw the dealer: if it gets to the dealer and nobody has bid or taken the Widow, the dealer has to bid. Nobody can fold, and anyone who takes no tricks loses 5. The dealer's way out is to take the Widow, then bid with her hand. Then the others can fold.</li>
-    <li>The jack of trump is the highest card, then the other jack of the same color, then A, K, Q, 10, 9. Follow suit if you can.</li>
+    <li>The jack of trump is the highest card, then the other jack of the same color, then A, K, Q, 10, 9. Follow suit if you can. You can play any card, but not following suit when you could is a renege: you lose the hand (-5 if you bid, took the Widow or had to stay, -3 if you stayed).</li>
     <li>With friends, each person plays on their own device and sees only their own cards. One person starts the game and sends the link.</li>
     <li>First to 21 wins, if they're 2 ahead. Otherwise keep going.</li>
   </ul>
@@ -304,7 +304,7 @@ h1{font:700 min(14vw,clamp(44px,13vh,140px))/.95 Arial,Helvetica,sans-serif;colo
 
 <script src="../profiles.js"></script>
 <!-- a page and its scripts must match. When they change together, put ?v=N on these two (here and in sw.js) -->
-<script src="engine2.js"></script>
+<script src="engine2.js?v=3"></script>
 <script src="net2.js"></script>
 <script>
 {
@@ -414,10 +414,9 @@ function draw() {
   }
   $('game').classList.toggle('mine', !!pick);
 
-  const ok = pick && h.phase === 'play' ? E.legal(h.hands[0], h.trick, h.trump) : null;
   $('mybox').className = 'hb' + (h.dealer ? '' : ' deal');
   $('hand').className = h.in[0] === false ? 'out' : '';
-  $('hand').innerHTML = sorted(h.hands[0]).map(c => cardHTML(c, ok ? (ok.includes(c) ? 'ok' : 'no') : '', 'button')).join('');
+  $('hand').innerHTML = sorted(h.hands[0]).map(c => cardHTML(c, '', 'button')).join('');
   sheet();
 }
 function sheet() {
@@ -486,9 +485,7 @@ $('hand').onclick = e => {
   audio();
   const c = +b.dataset.c;
   if (h.phase !== 'play') return;
-  if (E.legal(h.hands[0], h.trick, h.trump).includes(c)) return pick({t: 'play', c});
-  const led = E.ES[h.trump][h.trick[0].c], left = h.hands[0].find(x => E.ES[h.trump][x] === led && E.suit(x) !== led);
-  $('msg').textContent = `You have to follow ${SN[led]}.` + (left != null ? ` Your ${RN[E.rank(left)]}${SU[E.suit(left)]} counts as ${SN[led]}.` : '');
+  return pick({t: 'play', c});   // any card, as at a real table; not following suit is a renege
 };
 
 /* ---------- playing ---------- */
@@ -537,6 +534,7 @@ async function playHand() {
 // show what a move did. h already holds the table after it.
 async function after(p, ph, a, dead) {
   if (a.t === 'widow') sfx.widow(); else if (a.t === 'play') sfx.card();
+  if (a.t === 'play' && h.rn === p) { say[p] = 'Oops!'; $('msg').textContent = (p ? `Renege! ${P[p].name} didn't follow suit and loses this hand.` : "Renege! You didn't follow suit, so you lose this hand.") ; draw(); await wait(2600); if (dead()) return }
   if (ph === 'name') {
     // anyone already in at this point, besides the caller, had no choice
     for (const q of [1, 2]) if (h.in[q] && q !== h.caller) say[q] = 'I have to stay.';
@@ -582,7 +580,7 @@ function result(w) {
   const line = p => {
     const t = h.tricks[p];
     const kind = h.trump >= E.NT ? ' ' + CALL(h.trump) : '';
-    const why = h.in[p] === false ? 'folded'
+    const why = h.in[p] === false ? 'folded' : h.reneged?.[p] ? "reneged (didn't follow suit)"
       : p === h.caller ? (alone ? `called ${h.n}${kind} and everyone folded` : `called ${h.n}${kind} and took ${t}`)
       : `${p === wt ? 'took the Widow, had to stay,' : h.forced ? 'had to stay' : 'stayed'} and took ${t || 'nothing'}`;
     return `<li><b class="${pts[p] < 0 ? 'neg' : ''}">${pts[p] > 0 ? '+' : ''}${pts[p]}</b> ${p ? esc(P[p].name) : 'You'} ${why}</li>`;
@@ -744,7 +742,7 @@ function view(s) {                         // the table as seat s may see it
     h: h && {
       dealer: q(h.dealer), turn: q(h.turn), caller: q(h.caller), widowTaker: q(h.widowTaker), queue: h.queue.map(q), bids: turned(h.bids, s),
       hands: turned(h.hands, s).map((c, i) => i ? c.map(() => -1) : c),
-      phase: h.phase, forced: h.forced, trump: h.trump, n: h.n,
+      phase: h.phase, forced: h.forced, trump: h.trump, n: h.n, reneged: turned(h.reneged, s), rn: q(h.rn),
       in: turned(h.in, s), tricks: turned(h.tricks, s), points: h.points && turned(h.points, s),
       trick: h.trick.map(x => ({p: q(x.p), c: x.c})), last: h.last && {winner: q(h.last.winner), cards: h.last.cards.map(x => ({p: q(x.p), c: x.c}))}
     }
