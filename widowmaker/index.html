@@ -251,6 +251,13 @@ h1{font:700 min(14vw,clamp(44px,13vh,140px))/.95 Arial,Helvetica,sans-serif;colo
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .tot{font-size:.9em;margin-top:.6em;white-space:nowrap}.tot .neg{color:#ff8a8a}
+/* the score sheet opens from a button and slides over the table, so the table has the whole screen */
+#game,#game[class]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#sheet{position:fixed;top:0;right:0;bottom:0;width:min(92vw,360px);z-index:8;box-shadow:-10px 0 30px rgba(0,0,0,.55)}
+#sheet:not(.open){display:none}
+#sheet .race{display:grid}
+#tools{position:absolute;top:max(1vh,6px);left:max(1vw,6px);z-index:4;display:flex;gap:.5em}
+#tools button{font-size:clamp(14px,2.4vh,20px);min-height:40px;min-width:44px;padding:.15em .8em;background:rgba(0,0,0,.55);color:#fff;box-shadow:none;border-radius:10px}
 </style>
 </head>
 <body>
@@ -266,9 +273,10 @@ h1{font:700 min(14vw,clamp(44px,13vh,140px))/.95 Arial,Helvetica,sans-serif;colo
     </div>
     <div><div id="msg" role="status" aria-live="polite"></div><div id="act"></div></div>
     <div id="res" hidden></div>
+    <div id="tools"><button id="pause" aria-label="Menu">&#9776;</button><button id="sheetb">Score sheet</button></div>
   </main>
   <aside id="sheet" aria-label="Score sheet">
-    <h2><span id="sht">Score sheet</span><button id="pause" aria-label="Menu">&#9776;</button></h2>
+    <h2><span id="sht">Score sheet</span><button id="sheetx" aria-label="Close the score sheet">&#10005;</button></h2>
     <div class="race" id="race"></div>
     <div class="cols" id="cols"></div>
     <div id="rows"></div>
@@ -892,6 +900,8 @@ function menu() {
 $('new').onclick = fresh;
 $('cont').onclick = () => { const {who, ...g} = get('widow-game', null); G = g; open() };
 $('friends').onclick = () => { audio(); friends() };
+$('sheetb').onclick = () => $('sheet').classList.add('open');
+$('sheetx').onclick = () => $('sheet').classList.remove('open');
 $('pause').onclick = () => net ? pauseNet() : menu();      // the hand in progress is dealt again; the score is kept
 $('how').onclick = () => { $('rules').hidden = false; $('rules').scrollTop = 0 };
 $('rback').onclick = () => { $('rules').hidden = true };
