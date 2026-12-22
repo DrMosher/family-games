@@ -3,11 +3,11 @@
 // Bump VERSION when files are added or removed, or when a page and its scripts change together.
 // Files are always checked against the site (no-cache): the browser's own 10-minute copies
 // could otherwise mix an old script with a new page.
-const VERSION = 'games-v28';
+const VERSION = 'games-v29';
 const FILES = [
   '/', '/index.html', '/manifest.webmanifest',
   '/icons/icon-180.png', '/icons/icon-192.png', '/icons/icon-512.png',
-  '/profiles.js', '/avatars/cap.svg', '/avatars/long.svg', '/avatars/teal.svg', '/avatars/blue.svg', '/starfall/', '/super-armor-warrior/', '/olympics/', '/widowmaker/', '/widowmaker/engine2.js?v=4', '/widowmaker/net2.js'
+  '/profiles.js', '/avatars/cap.svg', '/avatars/long.svg', '/avatars/teal.svg', '/avatars/blue.svg', '/starfall/', '/super-armor-warrior/', '/olympics/', '/cornell-survivors/', '/widowmaker/', '/widowmaker/engine2.js?v=4', '/widowmaker/net2.js'
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting()));
