@@ -283,16 +283,17 @@ function shove(o, r, slide) {   // push a round thing out of anything solid; cri
 
 // ---------- data ----------
 // Weapons: base numbers, then one entry per level up. d damage, cd seconds, n how many, a size, p goes through, dur seconds.
+// Jim's rule: every weapon covers both sides of you, or all the way around. For rod, axe and rifle, n counts pairs (one each way).
 // ev is what it evolves into, w the boost that lets it.
 const WEP = {
-  rod: {n: 'Fly Rod', ic: 'rod', t: "Dad's fly rod. Whips whatever is in front of you.", ev: 'trout', w: 'jam', b: {d: 11, cd: 1.25, n: 1, a: 1}, up: [[{n: 1}, 'Casts behind you too'], [{d: 5}, 'Damage +5'], [{d: 5, a: .15}, 'Damage +5, longer cast'], [{cd: -.2}, 'Casts faster'], [{n: 1, a: .1}, 'One more cast'], [{d: 10, a: .15}, 'Damage +10, longer cast']]},
-  axe: {n: 'Splitting Axe', ic: 'axe', t: 'From the woodshed. Thrown high, splits a line of them.', ev: 'bunyan', w: 'tackle', b: {d: 22, cd: 3, n: 1, a: 1, p: 4}, up: [[{n: 1}, 'One more axe'], [{d: 12}, 'Damage +12'], [{p: 3}, 'Splits 3 more'], [{n: 1}, 'One more axe'], [{d: 14, cd: -.5}, 'Damage +14, faster'], [{n: 1, p: 3}, 'One more axe, splits 3 more']]},
-  rifle: {n: 'Deer Rifle', ic: 'rifle', t: 'Shoots the closest critter.', ev: 'opening', w: 'coffee', b: {d: 13, cd: 1.15, n: 1, a: 1, p: 1}, up: [[{n: 1}, 'One more shot'], [{cd: -.2}, 'Reloads faster'], [{n: 1, d: 4}, 'One more shot, damage +4'], [{p: 1}, 'Goes through 1 more'], [{n: 1}, 'One more shot'], [{d: 10, p: 1}, 'Damage +10, goes through 1 more']]},
+  rod: {n: 'Fly Rod', ic: 'rod', t: "Dad's fly rod. Whips in front of you, then behind.", ev: 'trout', w: 'jam', b: {d: 9, cd: 1.25, n: 1, a: 1}, up: [[{d: 4}, 'Damage +4'], [{d: 5}, 'Damage +5'], [{d: 5, a: .15}, 'Damage +5, longer cast'], [{cd: -.2}, 'Casts faster'], [{n: 1, a: .1}, 'One more cast each way'], [{d: 10, a: .15}, 'Damage +10, longer cast']]},
+  axe: {n: 'Splitting Axe', ic: 'axe', t: 'From the woodshed. One thrown high to each side.', ev: 'bunyan', w: 'tackle', b: {d: 18, cd: 3, n: 1, a: 1, p: 4}, up: [[{d: 10}, 'Damage +10'], [{n: 1}, 'One more axe each way'], [{p: 3}, 'Splits 3 more'], [{d: 10}, 'Damage +10'], [{d: 10, cd: -.5}, 'Damage +10, faster'], [{n: 1, p: 3}, 'One more axe each way, splits 3 more']]},
+  rifle: {n: 'Deer Rifle', ic: 'rifle', t: 'Shoots the closest critter, and one behind you.', ev: 'opening', w: 'coffee', b: {d: 10, cd: 1.15, n: 1, a: 1, p: 1}, up: [[{d: 4}, 'Damage +4'], [{cd: -.2}, 'Reloads faster'], [{n: 1}, 'One more shot each way'], [{p: 1}, 'Goes through 1 more'], [{n: 1}, 'One more shot each way'], [{d: 10, p: 1}, 'Damage +10, goes through 1 more']]},
   sauna: {n: 'Sauna Steam', ic: 'sauna', t: 'A ring of heat that cooks anything close. Say SOW-na.', ev: 'sisu', w: 'kromer', b: {d: 5, cd: .5, n: 1, a: 1}, up: [[{a: .25, d: 1}, 'Bigger ring, damage +1'], [{d: 3}, 'Damage +3'], [{a: .2}, 'Bigger ring'], [{d: 3, cd: -.08}, 'Hotter, faster'], [{a: .25, d: 2}, 'Bigger ring, damage +2'], [{d: 5}, 'Damage +5']]},
   pasty: {n: 'Cast-Iron Pasties', ic: 'pasty', t: 'Circle around you, hot from the oven.', ev: 'paradise', w: 'boots', b: {d: 12, cd: 2.6, n: 2, a: 1, dur: 3.2}, up: [[{n: 1}, 'One more pasty'], [{a: .2, d: 4}, 'Wider circle, damage +4'], [{dur: .8, d: 4}, 'Lasts longer, damage +4'], [{n: 1}, 'One more pasty'], [{a: .15, dur: .6}, 'Wider, lasts longer'], [{n: 1, d: 8}, 'One more pasty, damage +8']]},
-  trout: {n: 'The Big Brown', ic: 'trout', from: 'rod', t: 'A monster brown trout on the line. Hits heal you.', b: {d: 48, cd: .85, n: 4, a: 1.7}},
+  trout: {n: 'The Big Brown', ic: 'trout', from: 'rod', t: 'A monster brown trout on the line. Hits heal you.', b: {d: 48, cd: .85, n: 2, a: 1.7}},
   bunyan: {n: "Bunyan's Axe", ic: 'bunyan', from: 'axe', t: 'Giant axes fly out in every direction.', b: {d: 62, cd: 1.7, n: 8, a: 1.9, p: 999}},
-  opening: {n: 'Opening Day', ic: 'opening', from: 'rifle', t: 'November 15th. The shooting never stops.', b: {d: 30, cd: .1, n: 1, a: 1.2, p: 3}},
+  opening: {n: 'Opening Day', ic: 'opening', from: 'rifle', t: 'November 15th. The shooting never stops.', b: {d: 30, cd: .16, n: 1, a: 1.2, p: 3}},
   sisu: {n: 'Sisu Steam', ic: 'sisu', from: 'sauna', t: 'Another ladle on the rocks. Kills may heal you.', b: {d: 26, cd: .36, n: 1, a: 2.15}},
   paradise: {n: 'Pasty Paradise', ic: 'paradise', from: 'pasty', t: 'They never stop circling.', b: {d: 38, cd: 0, n: 7, a: 1.6, dur: 1e9}}
 };
@@ -386,15 +387,18 @@ const stones = (x, y, r) => { for (const b of G.items) if (b.k === 'stone' && !b
 
 function fire(w, dt) {
   const s = w.s, k = w.k, c = cdm(); w.t -= dt;
-  if (k === 'rod' || k === 'trout') { if (w.t <= 0) { w.t = s.cd * c; for (let i = 0; i < s.n; i++) G.slash.push({dl: i * .11, d: i & 1 ? -G.dir : G.dir, oy: -(i >> 1) * 15 * s.a + (s.n > 2 ? 6 : 0), a: s.a, t: .24, w: k, dm: s.d}) } }
-  else if (k === 'axe') { if (w.t <= 0) { w.t = s.cd * c; for (let i = 0; i < s.n; i++) G.shots.push({k, x: G.x, y: G.y - 12, vx: G.dir * rnd(12, 34) + (i - (s.n - 1) / 2) * 34, vy: -rnd(215, 245), g: 390, r: 9, p: s.p, dm: s.d, t: 2.4, hit: new Set(), dl: i * .09}); sfx('throw') } }
+  if (k === 'rod' || k === 'trout') { if (w.t <= 0) { w.t = s.cd * c; for (let i = 0; i < s.n * 2; i++) G.slash.push({dl: i * .11, d: i & 1 ? -G.dir : G.dir, oy: -(i >> 1) * 15 * s.a + (s.n > 1 ? 6 : 0), a: s.a, t: .24, w: k, dm: s.d}) } }
+  else if (k === 'axe') { if (w.t <= 0) { w.t = s.cd * c; for (let i = 0; i < s.n * 2; i++) G.shots.push({k, x: G.x, y: G.y - 12, vx: (i & 1 ? -G.dir : G.dir) * (rnd(20, 40) + (i >> 1) * 36), vy: -rnd(215, 245), g: 390, r: 9, p: s.p, dm: s.d, t: 2.4, hit: new Set(), dl: (i >> 1) * .12}); sfx('throw') } }
   else if (k === 'bunyan') { if (w.t <= 0) { w.t = s.cd * c; w.on += .35; for (let i = 0; i < s.n; i++) { const a = w.on + i / s.n * TAU; G.shots.push({k, x: G.x, y: G.y - 8, vx: cos(a) * 125, vy: sin(a) * 125, curl: 1.1, r: 17, p: 999, dm: s.d, t: 2.6, hit: new Set(), dl: 0}) } sfx('throw') } }
   else if (k === 'rifle' || k === 'opening') {
     if (w.t <= 0) { w.t = s.cd * c; w.q = s.n; w.qt = 0 }
     if (w.q > 0 && (w.qt -= dt) <= 0) {
-      w.q--; w.qt = .09; let b = null, bd = 230, z = 5; for (const e of G.foes) { const d = hypot(e.x - G.x, e.y - G.y) * (k === 'opening' ? rnd(.4, 1) : 1); if (e.hp > 0 && d < bd) { bd = d; b = e; z = e.D.f || 5 } }
+      w.q--; w.qt = .09;
+      const aim = far => { let b = null, bd = 230; for (const e of G.foes) { const dx = e.x - G.x, dy = e.y - G.y, d = hypot(dx, dy) * (k === 'opening' ? rnd(.4, 1) : 1); if (e.hp > 0 && d < bd && (!far || dx * far[0] + dy * far[1] < -.5 * hypot(dx, dy))) { bd = d; b = e } } return b };
+      let b = aim();
       if (!b) b = G.items.find(i => i.k === 'stone' && hypot(i.x - G.x, i.y - G.y) < 110);
-      if (b) { const a = Math.atan2(b.y - z - (G.y - 9), b.x - G.x), u = cos(a), v = sin(a); G.shots.push({k: 'bullet', w: k, x: G.x + u * 9, y: G.y - 9 + v * 9, vx: u * 330, vy: v * 330, r: 4 * s.a, p: s.p, dm: s.d, t: .9, hit: new Set(), dl: 0}); G.fx.push({k: 'flash', x: G.x + u * 12, y: G.y - 9 + v * 12, t: .06}); sfx('shot') }
+      const angle = e => Math.atan2(e.y - (e.D ? e.D.f || 5 : 5) - (G.y - 9), e.x - G.x), a0 = b && angle(b), back = b && aim([cos(a0), sin(a0)]);   // the second shot goes to the closest one on the far side, or straight back
+      if (b) for (const a of [a0, back ? angle(back) : a0 + Math.PI]) { const u = cos(a), v = sin(a); G.shots.push({k: 'bullet', w: k, x: G.x + u * 9, y: G.y - 9 + v * 9, vx: u * 330, vy: v * 330, r: 4 * s.a, p: s.p, dm: s.d, t: .9, hit: new Set(), dl: 0}); G.fx.push({k: 'flash', x: G.x + u * 12, y: G.y - 9 + v * 12, t: .06}); sfx('shot') }
     }
   }
   else if (k === 'sauna' || k === 'sisu') { const R = w.R = 36 * s.a; if (w.t <= 0) { w.t = s.cd * c; near(G.x, G.y - 4, R, e => { const d = hypot(e.x - G.x, e.y - G.y) || 1; hurtFoe(e, s.d, (e.x - G.x) / d * 26, (e.y - G.y) / d * 26, k) }); stones(G.x, G.y, R) } }
