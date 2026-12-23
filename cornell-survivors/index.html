@@ -137,7 +137,7 @@ function makeSprites() {
     sally: {hair: SNOW, tall: 1, bob: 1, face: (p, y) => { glasses('#7f93b4')(p, y); p.r(6, 10 + y, 1, 1, '#2a4aa0') }, own: {top: ['#4a72b0', '#6a96d4', '#92b8ea'], legs: ['#3a4a70', '#50648e'], boots: ['#d8d8e0', '#fff'], trim: (p, y) => { p.r(6, 11 + y, 6, 1, '#f4f6fc') }}},
     mike: {hair: SNOW, tall: 3, short: 1, face: (p, y) => { p.r(8, 7 + y, 3, 2, '#3a2a34'); p.r(12, 7 + y, 2, 2, '#3a2a34'); p.r(6, 7 + y, 8, 1, '#6a5a60'); p.r(9, 9 + y, 4, 1, '#8c8078') }, own: {top: ['#7a2420', '#b43a30', '#d05a48'], legs: ['#2f4a86', '#3d61a8'], boots: ['#3a2a20', '#54402e'], trim: (p, y) => { p.r(4, 13 + y, 9, 1, '#3a1a20'); p.r(4, 16 + y, 9, 1, '#3a1a20'); p.r(6, 11 + y, 1, 6, '#3a1a20'); p.r(10, 11 + y, 1, 6, '#3a1a20') }}}
   };
-  // the kids. Rex, Jack, Micah and Simon follow their portraits; Maddie, Austin and Miles are guesses until Jim sends photos.
+  // the kids. Rex, Jack, Micah, Simon and Smiley Kitten follow their portraits; Maddie, Austin and Miles are guesses until Jim sends photos.
   const tee = (a, l, mark) => ({top: a, legs: l, boots: ['#c8c8d4', '#fff'], trim: (p, y) => p.r(7, 13 + y, 3, 2, mark)}), HB = ['#3a2618', '#5b3a24', '#7a5434', '#a0774a'];
   Object.assign(WHO, {
     maddie: {hair: ['#4a2c18', '#70482a', '#966640', '#c0905c'], tall: 1, bob: 1, own: tee(['#1a1822', '#2c2a38', '#454254'], ['#2f3a5a', '#44527a'], '#e0483f')},
@@ -145,6 +145,7 @@ function makeSprites() {
     miles: {hair: ['#5a3c20', '#84602f', '#a98348', '#d0ac70'], tall: 1, short: 1, own: tee(['#a83a20', '#e0602c', '#ff8a50'], ['#2c2c3c', '#3e3e52'], '#fff')},
     micah: {hair: ['#38241a', '#5b3a24', '#6a4a30', '#8e6844'], tall: 0, short: 1, own: tee(['#16458e', '#1f5fc4', '#4a86e4'], ['#2c2e34', '#3a3d42'], '#fff')},
     simon: {hair: ['#5c3c20', '#805a34', '#a0774a', '#c89c68'], tall: -1, bob: 1, own: tee(['#8c8f9e', '#b9bccb', '#dcdfea'], ['#a82c70', '#e2479b'], '#536c73')},
+    smiley: {hair: ['#3e2818', '#6e4a2e', '#8a6240', '#a67c50'], tall: -1, short: 1, own: {...tee(['#a4a9c0', '#e4e7f3', '#ffffff'], ['#3d5273', '#546c92'], '#4f9cc4'), trim: (p, y) => p.r(6, 13 + y, 5, 3, '#4f9cc4')}},
     rex: {hair: ['#8a4420', '#b8652c', '#d88a44', '#f0b070'], tall: -2, short: 1, face: glasses('#3a4a6a'), own: tee(['#2a6090', '#438ac1', '#70b0e0'], ['#454552', '#5c5c6c'], '#ffd84a')},
     jack: {hair: ['#8a6a3c', '#bd965f', '#dcba84', '#f4dcac'], tall: -3, short: 1, own: tee(['#1a6660', '#258c85', '#48b4ac'], ['#3a5878', '#4889aa'], '#fff')}
   });
@@ -490,7 +491,7 @@ const EVENTS = [[60, 'cloud'], [125, 'deer'], [180, 'bandit'], [235, 'cloud'], [
 const SLICK = {r: 120, w: 44, t: 10, odds: .6};   // "Slick as whale snot" (Bill's idea): half length and half width of the patch, seconds, chance when you step onto the road
 const END = 600, LATE = .5;   // LATE: extra health critters have gained by supper, starting at 7:00
 const HEROES = {jim: ['Jim', 'rod', 0, {xp: 1.12}, 'Levels up faster.'], todd: ['Todd', 'axe', 50, {d: 1.15, s: .95}, 'Hits hardest. A bit slower.'], bill: ['Bill', 'car', 50, {s: 1.08, r: 1.3, hp: -20}, 'Fast, long reach. Less health.'], sally: ['Sally', 'pasty', 80, {heal: .4, d: .94}, 'Heals over time. Hits softer.'], mike: ['Mike', 'rifle', 80, {arm: 1, r: .8}, 'Hits hurt 1 less. Short reach.'],
-  maddie: ['Maddie', 'bass', 60, {xp: 1.06, d: 1.06}, 'Learns faster, hits harder.'], austin: ['Austin', 'sauna', 60, {hp: 25}, 'More health.'], miles: ['Miles', 'dog', 40, {s: 1.05, d: 1.06}, 'Quick, and hits harder.'], micah: ['Micah', 'net', 40, {s: 1.13, hp: -10}, 'Fastest of all. Less health.'], simon: ['Simon', 'rocket', 40, {arm: 1}, 'Part robot. Hits hurt 1 less.'], rex: ['Rex', 'paddle', 40, {d: 1.12}, 'Strong for his size.'], jack: ['Jack', 'pop', 40, {s: 1.04, r: 1.15, hp: -10}, 'Always cruising. Quick. Less health.']},   // name, first weapon, price in cans, stats, in words
+  maddie: ['Maddie', 'bass', 60, {xp: 1.06, d: 1.06}, 'Learns faster, hits harder.'], austin: ['Austin', 'sauna', 60, {hp: 25}, 'More health.'], miles: ['Miles', 'dog', 40, {s: 1.05, d: 1.06}, 'Quick, and hits harder.'], micah: ['Micah', 'net', 40, {s: 1.13, hp: -10}, 'Fastest of all. Less health.'], simon: ['Simon', 'rocket', 40, {arm: 1}, 'Part robot. Hits hurt 1 less.'], rex: ['Rex', 'paddle', 40, {d: 1.12}, 'Strong for his size.'], jack: ['Jack', 'pop', 40, {s: 1.04, r: 1.15, hp: -10}, 'Always cruising. Quick. Less health.'], smiley: ['Smiley Kitten', 'pin', 40, {heal: .2, s: 1.03}, 'Smiles it off. Heals a little.']},   // name, first weapon, price in cans, stats, in words
    LEVELS = [['9802', 'Summer', 1], ["Kim's House"], ['Boney Falls'], ['Deer Camp'], ['Paper Mill'], ['Escanaba']];
 
 // The shop, paid in can money (prices are in cans, ten cents each). Buffs last forever; outfits are only for looks.
