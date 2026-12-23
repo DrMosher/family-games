@@ -275,16 +275,63 @@ const BDRAW = {
     el(c, 54, -6, 6, 6, '#fff', 0, 1.8); el(c, 56, -5, 3, 3.4, '#d01818', 0, 0); li(c, [44, -16, 60, -11], 3.4, INK, 0); blob(c, [20, -26, 30, -48, 54, -46, 62, -20, 40, -24], '#2f4a34', 2.4); blob(c, [30, -24, 62, -22, 74, -14, 40, -18], '#1c2c20', 1.8); for (const x of [38, 46, 54]) po(c, [x, -37, x + 1.5, -33, x + 5, -33, x + 2, -30, x + 3, -26, x, -28.5, x - 3, -26, x - 2, -30, x - 5, -33, x - 1.5, -33], '#ffd84a', .6);
     for (let i = 0; i < 3; i++) { c.fillStyle = ['#d0303a', '#3a6ad0', '#ffd84a'][i]; c.fillRect(6 + i * 7, -2, 6, 5) } c.restore();
   },
-  count(c, e, t) {
-    const w = i => sin(t * 3 + i) * 3, cast = e.cast > 0; c.globalAlpha *= e.fade ?? 1;
-    blob(c, [-18, -92, -40 + w(0), -50, -44 + w(1), 0, -20, -4 + w(2), 0, 0, 22, -4 + w(3), 38 + w(1), 0, 34, -52, 16, -92], '#1c1026', 2.8); blob(c, [-10, -88, -26, -46, -28, -6, -4, -8, 14, -8, 24, -46, 12, -88], '#a01828', 0);
-    blob(c, [-11, -84, 11, -84, 14, -46, 9, -4, -9, -4, -13, -46], '#241a34', 2.2); po(c, [-7, -84, 7, -84, 3, -60, -3, -60], '#f0ead8', 1.4); po(c, [-5, -82, 5, -82, 2, -72, -2, -72], '#c0202c', 1); el(c, 0, -77, 2.6, 2.6, '#ffd84a', 0, 1);
-    li(c, cast ? [12, -78, 32, -84, 48, -96] : [12, -78, 24, -62, 14, -52], 7, '#241a34', 2.2); li(c, cast ? [-12, -78, -28, -90, -36, -104] : [-12, -78, -22, -62, -8, -54], 7, '#1c1026', 2.2); for (const h of cast ? [[50, -98], [-37, -107]] : [[14, -51]]) po(c, [h[0] - 5, h[1], h[0], h[1] - 9, h[0] + 6, h[1] - 6, h[0] + 7, h[1] + 3], '#7ea878', 1.6);
-    po(c, [-18, -90, -26, -112, -8, -98], '#1c1026', 2.2); po(c, [18, -90, 24, -112, 9, -98], '#a01828', 2.2); trout(c, 4, -106, 1, t, cast); c.globalAlpha /= max(.01, e.fade ?? 1);
+  count(c, e, t) {   // the Count: tall, thin, torn cape, a trout's skull on a high collar
+    const w = i => sin(t * 2.6 + i) * 3, cast = e.cast > 0, K = '#15101f', G = '#c89a48';
+    po(c, [-13, -92, -30, -62, -42 + w(0), -30, -50 + w(1), 0, -40 + w(1), -7, -35 + w(2), 1, -26, -6, -19 + w(3), 1, -8, -5, 6, -5, 17 + w(2), 1, 23, -6, 32 + w(1), 1, 36 + w(0), -8, 45 + w(0), -1, 36, -34, 25, -64, 12, -92], K, 2);   // cape, outside
+    po(c, [-8, -88, -21, -52, -30 + w(1), -8, -18, -11, -8, -8, 8, -8, 17, -11, 29 + w(0), -7, 24, -50, 11, -88], grad(c, 0, -90, 0, 0, '#a01c30', '#6a1024', '#2a0818'), 0);
+    for (const k of [-1, 1]) for (const q of [10, 17, 24]) li(c, [k * q * .5, -80, k * q * .85, -40, k * q + w(q) * .5, -10], 1.2, '#3c0a1a', 0);
+    for (const k of [-6, 5]) { po(c, [k - 4, -44, k + 5, -44, k + 4, -6, k - 3, -6], '#1d1828', 1); po(c, [k - 4, -14, k + 4, -14, k + 9, -1, k + 9, 0, k - 4, 0], '#0d0a14', 1); li(c, [k - 3, -14, k + 4, -14], 1.4, G, 0) }   // legs, boots
+    po(c, [-10, -84, 10, -84, 8, -56, 14, -30, 6, -36, 0, -46, -6, -36, -15, -28, -8, -56], '#2b2440', 1.4);   // long coat
+    po(c, [-5, -82, 5, -82, 4, -56, 0, -47, -4, -56], '#6a1426', .8); li(c, [-6, -82, -4.5, -57, -13, -31], 1.1, G, 0); li(c, [6, -82, 4.5, -57, 12.5, -32], 1.1, G, 0); for (let i = 0; i < 4; i++) { c.fillStyle = '#ffd87a'; c.fillRect(-.7, -70 + i * 5, 1.5, 1.5) }
+    po(c, [-5, -86, 5, -86, 3, -77, 5, -71, 0, -73, -4, -70, -3, -77], '#e6dcc8', .8); el(c, 0, -80, 2, 2.4, '#d02038', 0, 1);
+    const arm = (a, col, f) => { li(c, a, 6.4, col, 1.4); const [hx, hy] = a.slice(-2), k = f; li(c, [lerp(a[2], hx, .7), lerp(a[3], hy, .7), hx, hy], 6.6, '#d8ccb8', 0); for (let i = -1; i <= 1; i++) po(c, cast ? [hx + i * 3 - 1.4, hy, hx + i * 5 + k * 3, hy - 11 + abs(i) * 2, hx + i * 3 + 1.6, hy] : [hx + i * 2 - 1, hy, hx + i * 2.4 + k * 2, hy + 9, hx + i * 2 + 1.4, hy], '#8f9a72', .7) };
+    arm(cast ? [-11, -80, -27, -88, -34, -104] : [-11, -80, -19, -66, -17, -50], '#1f1930', -1); arm(cast ? [11, -80, 30, -82, 45, -96] : [11, -80, 20, -66, 21, -50], '#2b2440', 1);
+    for (const k of [-1, 1]) { po(c, [k * 5, -86, k * 17, -86, k * 20, -78, k * 12, -76], '#3a3252', 1.2); li(c, [k * 7, -85, k * 16.5, -85, k * 19, -79], 1, G, 0) }   // shoulders
+    po(c, [-6, -84, -23, -96, -25, -121, -14, -108, -4, -98], K, 1.4); po(c, [-6, -86, -19, -97, -21, -113, -12, -104], '#a01c30', 0); po(c, [7, -84, 18, -92, 21, -106, 11, -96], '#7a1628', 1.2);   // collar
+    trout(c, 3, -106, .98, t, cast);
   },
-  beast(c, e, t) { c.save(); c.rotate(e.rot || 0); const s = sin(t * 6) * 8; po(c, [-70, -50, -122, -96 + s, -106, -50, -122, -8 + s], '#8a5a2a', 3); for (const k of [-1, 1]) blob(c, [-20, -78, -50 + k * 8, -128 + k * s, -92 + k * 14, -120 + k * s * 1.4, -70, -98, -78, -84, -44, -66], k < 0 ? '#3a1430' : '#6a1a38', 2.6); for (const [x, k] of [[-34, 1], [18, -1]]) { li(c, [x, -30, x + s * k * .5, -12, x + 6 + s * k * .6, -2], 15, '#8a6a34', 2.6); po(c, [x - 6, -6, x + 24, -6, x + 28, 0, x - 8, 0], '#c89a4a', 2) } blob(c, [-80, -52, -40, -88, 20, -92, 60, -72, 58, -40, 20, -20, -40, -24], '#a87c3a', 3); blob(c, [-60, -40, 0, -36, 50, -42, 18, -21, -40, -25], '#f2dca0', 0); for (let i = 0; i < 12; i++) el(c, -56 + i * 9, -62 - (i * 31 % 21), 3.4, 3, i % 3 ? '#5a3418' : '#d8402a', 0, i % 3 ? 0 : 1.4); trout(c, 62, -66, 2.3, t, e.open > 0); c.restore() }
+  beast(c, e, t) {   // the big one: starved, scaled, winged
+    c.save(); c.rotate(e.rot || 0); const run = abs(e.vx || 0) > 20, s = sin(t * 5) * 6, f = e.ground === 0 ? -16 : sin(t * 3) * 5, br = sin(t * 2.4) * 1.2;
+    const wing = (x, k, a, b, col) => { const P = [[x, -82], [x - 14 * k, -124 + f * .5], [x - 30 * k, -156 + f], [x - 72 * k, -146 + f * 1.5], [x - 98 * k, -118 + f * 1.8], [x - 92 * k, -86 + f]];
+      c.beginPath(); c.moveTo(...P[0]); c.lineTo(...P[1]); c.lineTo(...P[2]); const V = [P[2], P[3], P[4], P[5], [x - 26, -66]]; for (let i = 1; i < 5; i++) { const [ax, ay] = V[i - 1], [bx, by] = V[i], mx = (ax + bx) / 2 * .72 + (x - 18) * .28, my = (ay + by) / 2 * .72 - 88 * .28; c.lineTo(lerp(ax, mx, .5) + 2, lerp(ay, my, .5) + 5); c.lineTo(mx, my); c.lineTo(lerp(mx, bx, .55) - 2, lerp(my, by, .55) + 7); c.lineTo(bx, by) } c.closePath(); ink(c, 3); c.fillStyle = grad(c, x, -156, x - 40, -70, a, b); c.fill();
+      for (const q of [P[2], P[3], P[4], P[5]]) li(c, [...P[1], lerp(P[1][0], q[0], .5), lerp(P[1][1], q[1], .5) - 4, ...q], 1.6, col, .6); li(c, [...P[0], ...P[1], ...P[2]], 4, col, 1.4); po(c, [P[2][0] - 3, P[2][1] + 3, P[2][0] + 5, P[2][1] - 11, P[2][0] + 3, P[2][1] + 4], '#d8ccb0', 1) };
+    const leg = (x, k, col, hi) => { const q = run ? sin(t * 13 + k * 1.6) * 9 : 0, fx = x + 4 + q, fy = run ? -max(0, cos(t * 13 + k * 1.6)) * 7 : 0; po(c, [x - 11, -40, x + 11, -40, x + 13 + q * .3, -22 + fy, x + 5 + q * .3, -17 + fy, x - 5, -22], col, 1.6); po(c, [x + 4 + q * .3, -24 + fy, x + 12 + q * .3, -21 + fy, fx + 2, -5 + fy, fx - 5, -5 + fy], hi, 1.4); po(c, [fx - 7, -7 + fy, fx + 4, -8 + fy, fx + 17, -3 + fy, fx + 17, fy, fx - 7, fy], col, 1.4); for (let i = 0; i < 3; i++) po(c, [fx + 5 + i * 5, -5 + fy, fx + 9 + i * 5, -4 + fy, fx + 13 + i * 5, 1 + fy], '#e8dcc0', .7); po(c, [fx - 6, -5 + fy, fx - 13, fy, fx - 5, -1 + fy], '#e8dcc0', .7) };
+    wing(10, .86, '#2a0c22', '#180814', '#2c1c30');
+    po(c, [-66, -58, -90, -78 + s, -128, -108 + s, -117, -90 + s, -126, -84 + s, -111, -73 + s, -120, -62 + s, -106, -56 + s, -121, -42 + s, -109, -36 + s, -125, -9 + s, -92, -26 + s, -64, -40], grad(c, -128, 0, -60, 0, '#6a1c22', '#4a2a20', '#33281e'), 2);   // torn tail
+    for (const y of [-102, -84, -62, -42, -16]) li(c, [-72, -49, -96, lerp(-49, y, .5) + s * .6, -120, y + s], 1.1, '#1e1216', 0);
+    leg(-40, 0, '#2c2820', '#3a3226'); leg(26, 2, '#2c2820', '#3a3226');
+    const bk = []; for (let i = 0; i < 9; i++) { const x = -56 + i * 11, y = -80 - sin((i + 1) / 10 * PI) * 12; bk.push(x - 6, y - 9 - (i % 2) * 4 - sin(i / 8 * PI) * 9, x + 2, y - 1) } po(c, [-62, -70, ...bk, 44, -72], '#5a1a22', 1.6);   // spines
+    blob(c, [-82, -50, -66, -72, -30, -90, 18, -94, 58, -84, 70, -58, 52, -34, 14, -27 - br, -22, -38 - br, -58, -40], grad(c, 0, -94, 0, -26, '#2a2a22', '#5a4c2a', '#94713a', '#c8a870'), 2.4);
+    c.save(); c.clip();   // on the body: scales, spots, ribs, gill slits
+    c.beginPath(); for (let r = 0; r < 9; r++) for (let i = 0; i < 24; i++) { const x = -80 + i * 7 + (r % 2) * 3.5, y = -94 + r * 6; c.moveTo(x + 3.5, y); c.arc(x, y, 3.5, 0, PI) } c.strokeStyle = 'rgba(16,10,12,.5)'; c.lineWidth = 1; c.stroke();
+    for (let i = 0; i < 13; i++) { const x = -62 + i * 9, y = -60 - (i * 31 % 24); el(c, x, y, 3.8, 3.2, i % 2 ? '#1a1210' : '#9ab4c8', 0, 0); if (i % 2 === 0) el(c, x, y, 2.3, 2, '#e8321e', 0, 0) }
+    for (let i = 0; i < 6; i++) { const x = -34 + i * 11; c.beginPath(); c.moveTo(x + 4, -62); c.quadraticCurveTo(x - 7, -46, x + 1, -28); c.strokeStyle = 'rgba(28,12,14,.75)'; c.lineWidth = 2.6; c.stroke(); c.beginPath(); c.moveTo(x + 7, -61); c.quadraticCurveTo(x - 4, -46, x + 4, -29); c.strokeStyle = 'rgba(240,214,160,.5)'; c.lineWidth = 1.2; c.stroke() }
+    c.restore();
+    leg(-28, 1, '#4c4028', '#6a5530'); leg(38, 3, '#4c4028', '#6a5530');
+    wing(-8, 1, '#7a1830', '#2c0a1c', '#54344a');
+    po(c, [30, -50, 14, -36 + s * .3, 2, -18 + s * .5, 12, -23 + s * .4, 14, -13 + s * .5, 23, -22 + s * .3, 28, -13 + s * .4, 40, -44], '#5e2420', 1.6); for (const q of [[4, -19], [15, -15], [28, -15]]) li(c, [34, -46, q[0], q[1] + s * .4], 1, '#2a1014', 0);   // side fin
+    po(c, [44, -52, 58, -34, 76, -40, 70, -52], '#130d1c', 1.2); li(c, [48, -48, 60, -36, 74, -42], 1.6, '#c89a48', .6); el(c, 60, -33, 4, 5, '#d02038', 0, 1.2);
+    trout(c, 62, -68, 2.05, t, e.open > 0); c.restore();
+  }
 };
-function trout(c, x, y, k, t, open) { c.save(); c.translate(x, y); c.scale(k, k); const o = open ? 6 : 1; blob(c, [-10, 4, 8, 5, 24, 3 + o, 20, 9 + o, 2, 13, -12, 12], '#d8b878', 2.2 / sqrt(k)); if (open) blob(c, [4, 2, 22, 0, 21, 4 + o, 4, 8], '#6a1018', 0); blob(c, [-16, 8, -14, -10, 2, -16, 16, -10, 30, -2, 26, 3, 6, 5, -8, 10], '#a8803c', 2.2 / sqrt(k)); for (let i = 0; i < 6; i++) el(c, -10 + i * 5, -6 - (i * 7 % 6), 1.4, 1.4, i % 2 ? '#d8402a' : '#5a3418', 0, 0); for (const f of [12, 20]) po(c, [f, 3, f + 1.6, 9, f + 3.4, 2.4], '#fff', .7); el(c, 8, -6, 4, 4, '#ffe45a', 0, 1.3); el(c, 9.4, -5.6, 1.7, 2.6, '#c01010', 0, 0); li(c, [2, -13, 14, -9], 2.2, INK, 0); po(c, [-12, -11, 2, -17, 4, -12, 10, -14, 4, -10], '#120c1c', 1); po(c, [-14, 6, -20, -2, -20, 12], '#8a5a2a', 1.6); c.restore() }
+// the Count's head: a starved brown trout with a hooked jaw, sunk eyes and long swept-back hair
+function trout(c, x, y, k, t, open) {
+  c.save(); c.translate(x, y); c.scale(k, k); const o = open ? 7 : 1.5, w = 1.5 / sqrt(k), h = i => sin(t * 2.4 + i) * 1.5, D = '#17111a';
+  po(c, [-2, -13, -12, -14, -24, -9 + h(0), -32, 1 + h(1), -25, -2 + h(1), -29, 9 + h(2), -21, 3 + h(2), -22, 13 + h(3), -14, 5, -9, 8], '#2c2834', w);   // hair
+  for (let i = 0; i < 4; i++) li(c, [-3, -11 + i * 2, -14, -10 + i * 4, -25 + i * 2, -3 + i * 4 + h(i)], .7, i % 2 ? '#8c8898' : '#5a5668', 0);
+  po(c, [-9, 4, 4, 6, 14, 6 + o, 22, 4 + o, 24, -1.5 + o, 27.5, 2 + o, 25, 9 + o, 12, 11.5 + o * .8, 0, 12 + o * .3, -9, 11], grad(c, 0, 3, 0, 14 + o, '#6a5630', '#b89a68'), w);   // hooked lower jaw
+  po(c, [-2, 4, 26, 2, 23, 2 + o, 14, 6 + o, 3, 6], open ? '#7a0c1c' : '#1c080e', 0);
+  for (let i = 0; i < 5; i++) po(c, [6 + i * 3.6, 6 + o * (.3 + i * .15), 7.2 + i * 3.6, 2.2 + o * (.3 + i * .15), 8.6 + i * 3.6, 6 + o * (.3 + i * .15)], '#f0e6cc', 0);
+  blob(c, [-14, 9, -17, -4, -9, -13, 2, -15.5, 9, -11, 17, -9, 28, -4, 33, 2, 29, 5.5, 25, 3, 14, 3.4, 4, 4, -3, 11], grad(c, 0, -15, 0, 10, '#34321f', '#6e5a2e', '#b08c50'), w); c.save(); c.clip();
+  el(c, -3, 4, 7, 5, 'rgba(24,10,14,.5)', .5, 0); el(c, 17, .5, 8, 1.8, 'rgba(24,10,14,.45)', .15, 0);   // hollow cheek
+  for (const q of [-13, -9.5, -6]) { c.beginPath(); c.moveTo(q + 2, -8); c.quadraticCurveTo(q + 7, 1, q, 11); c.strokeStyle = q > -7 ? '#e0bc7c' : '#2a1614'; c.lineWidth = 1.1; c.stroke() }
+  for (const [a, b, r] of [[-12, -6, 0], [-8, -10, 1], [-3, -12.5, 0], [-9, 1, 0], [-3, 0, 1], [2, 1.5, 0], [17, -5.5, 0], [20, -2.5, 1], [25, -2, 0]]) { el(c, a, b, 1.7, 1.4, r ? '#9ab4c8' : '#1a1210', 0, 0); if (r) el(c, a, b, 1.05, .9, '#e8321e', 0, 0) } c.restore();
+  po(c, [1, -7.5, 8, -10, 16, -6, 13, -2, 6, -1.5], D, 0); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .8 + sin(t * 5) * .15; c.drawImage(glow('#ff5a1a'), 3, -11, 13, 13); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; po(c, [5, -5, 9.5, -6.8, 13.5, -4, 9, -3], '#ffd84a', 0); po(c, [9, -6.8, 10.4, -6.4, 10, -3.2, 9, -3.2], '#7a0808', 0);
+  po(c, [-1, -10, 7, -12.5, 18, -6.5, 9, -8.4, 0, -7], '#8a7440', w * .6);   // brow
+  po(c, [-13, -8, -8, -15.5, 3, -17.5, 9, -12.5, 2, -13, -3, -10, -8, -9.5], D, w * .5); li(c, [-8, -13.5, 2, -15.5], .8, '#77728a', 0);
+  for (const [f, l] of [[13, 7], [21, 9.5]]) po(c, [f - 1.6, 2.2, f + .6, 2.2 + l, f + 2.2, 2.2], '#fff8e4', w * .35); for (const f of [9, 17, 25]) po(c, [f - 1, 3, f, 6, f + 1, 3], '#e8dcc0', 0);
+  el(c, 29, -.6, .9, .6, '#1c0e10', 0, 0); c.restore();
+}
 
 // ---------- places: painted once into a canvas for each room and each backdrop ----------
 const AREA = {
@@ -734,7 +781,7 @@ function scene(t) {
   for (const q of picks) { const y = q.y - 14 + sin(t * 3) * 3; g.globalCompositeOperation = 'lighter'; const r = 36 + sin(t * 4) * 5; g.drawImage(glow(AB[q.k] ? '#ffd86a' : '#7ad0ff'), q.x - r, y - r, r * 2, r * 2); g.globalCompositeOperation = 'source-over'; icon(g, q.k, q.x, y, 1.15) }
   for (const d of drops) if (d.t < 11 || t * 10 % 2 < 1) icon(g, d.k, d.x, d.y - 7, .85);
   for (const e of foes) { if (e.x < X - 80 || e.x > X + W + 80) continue; solidFig(e.x, e.y, 62, c => { c.scale(e.f, 1); DRAW[e.k](c, e, e.t) }); g.save(); g.translate(e.x, e.y); if (e.flash > .04) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = .8; const r = e.h * .8; g.drawImage(glow('#ffffff'), -r, (FLY[e.k] ? 0 : -e.h / 2) - r, r * 2, r * 2) } g.restore() }
-  if (boss && !(boss.hide && boss.k === 'gen') && !(boss.fade === 0)) { const b = boss; g.save(); g.translate(b.x + (b.st === 'die' ? rnd(-3, 3) : 0), b.y); if (b.k === 'gen') { g.beginPath(); g.rect(-400, -900, 800, 900 + (R.H - 3) * T - b.y); g.clip(); g.translate(0, -20) } g.scale(b.f, 1); BDRAW[b.k](g, b, t); if (b.flash > .03) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = .55; const r = max(b.w, b.h) * .7; g.drawImage(glow('#ffffff'), -r, (b.k === 'buff' || b.k === 'gen' ? 0 : -b.h / 2) - r, r * 2, r * 2) } g.restore() }
+  if (boss && !(boss.hide && boss.k === 'gen') && !(boss.fade === 0)) { const b = boss; g.save(); g.translate(b.x + (b.st === 'die' ? rnd(-3, 3) : 0), b.y); if (b.k === 'gen') { g.beginPath(); g.rect(-400, -900, 800, 900 + (R.H - 3) * T - b.y); g.clip(); g.translate(0, -20) } if (b.k === 'count' || b.k === 'beast') { g.globalAlpha = b.fade ?? 1; solidFig(0, 0, b.k === 'beast' ? 142 : 84, c => { c.scale(b.f, 1); BDRAW[b.k](c, b, t) }); g.globalAlpha = 1; g.scale(b.f, 1) } else { g.scale(b.f, 1); BDRAW[b.k](g, b, t) } if (b.flash > .03) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = .55; const r = max(b.w, b.h) * .7; g.drawImage(glow('#ffffff'), -r, (b.k === 'buff' || b.k === 'gen' ? 0 : -b.h / 2) - r, r * 2, r * 2) } g.restore() }
   for (const s of trail) { g.globalAlpha = .3 * (1 - s.t / .3); g.globalCompositeOperation = 'lighter'; g.drawImage(glow(S.ab.burner && p.dash > 0 ? '#ff8a3a' : '#7ab0ff'), s.x - 26, s.y - 54, 52, 62) } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   if (!(p.inv > 0 && p.hurt <= 0 && t * 16 % 2 < 1) || mode !== 'play') heroDraw(t);
   if (orbit) for (let k = 0; k < 3; k++) { const a = orbit.t * 5.4 + k * TAU / 3, r = min(1, orbit.t * 3) * 58; icon(g, 'pasty', p.x + cos(a) * r, p.y - 24 + sin(a) * r * .8, 1) }
