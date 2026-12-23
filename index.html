@@ -15,61 +15,63 @@
 <meta name="theme-color" content="#3a1e0c">
 <style>
 @font-face{font-family:Sign;src:url(home/sign-font.woff2) format("woff2");font-weight:200 800;font-display:swap}
-:root{color-scheme:light;--ink:#2a1a10;--h:clamp(150px,min(23vw,30.5vh),440px)}
+:root{color-scheme:light;--ink:#2a1a10}
 *{box-sizing:border-box;margin:0}
 html,body{min-height:100%;background:#5a3216;color:var(--ink);font-family:Arial,Helvetica,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-body{min-height:100vh;min-height:100dvh;overflow-x:hidden;background:#5a3216 url(home/pine.webp) 50% 0/900px;padding:max(1.6vh,env(safe-area-inset-top)) 0 max(5vh,env(safe-area-inset-bottom))}
-/* lamp light in the middle, dim corners */
-body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 28%,rgba(255,196,110,.26),rgba(60,24,6,.12) 55%,rgba(24,8,2,.66) 100%)}
-h1{position:relative;width:min(82vw,62vh,860px);margin:0 auto;line-height:0;filter:drop-shadow(0 7px 5px rgba(20,8,0,.6))}
+body{min-height:100vh;min-height:100dvh;overflow-x:hidden;background:#3a1e0c url(home/pine.webp) 50% 0/900px;padding:0}
+/* The real bookshelf at Jim's mom's house. Everything is placed in pixels of the photo: --u is the size of one of them, (--ox,--oy) the photo's corner in this view. */
+html{overflow-x:clip}
+.room{--ox:56;--oy:360;--w:1820;--u:max(min(.46px,100vw/1820),min(100vw/1820,100vh/1340));--u:max(min(.46px,100vw/1820),min(100vw/1820,100dvh/1340));position:relative;width:calc(var(--w)*var(--u));height:calc(2190*var(--u));margin:0 auto}
+.room::before,.shelf::before,.couch::before{position:absolute;z-index:-1;left:calc(var(--ox)*-1*var(--u));top:0;width:calc(1932*var(--u));height:100%;background:url(home/room.webp) 0 calc((330 - var(--oy))*var(--u))/calc(1932*var(--u)) auto no-repeat}
+.room::before{content:""}
+.room{isolation:isolate}
+.at{position:absolute;left:calc((var(--x) - var(--ox))*var(--u));top:calc((var(--y) - var(--oy))*var(--u));width:calc(var(--wd)*var(--u))}
+h1{--x:1035;--y:372;--wd:730;line-height:0;filter:drop-shadow(0 6px 5px rgba(20,8,0,.6))}
 h1 img{width:100%;height:auto}
-.games{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-wrap:wrap;justify-content:center;column-gap:2.2vw;padding-top:1.6vh}
-.row{flex-basis:100%;height:1.6vh}
-a.game{position:relative;display:flex;flex-direction:column;align-items:center;text-decoration:none;color:var(--ink);touch-action:manipulation;outline:0}
-/* each game carries a piece of the shelf; together they make one long board */
-a.game::after{content:"";position:absolute;z-index:-1;left:-100vw;right:-100vw;bottom:0;height:var(--s);--s:clamp(46px,8.2vh,76px);background:url(home/shelf.webp) 50% 0/auto 100%;box-shadow:0 12px 14px rgba(20,8,0,.55),0 -14px 18px -8px rgba(20,8,0,.45)}
-.box{height:var(--h);width:auto;display:block;transform-origin:0 100%;margin-bottom:-6px;filter:drop-shadow(9px 4px 5px rgba(18,6,0,.6));transition:transform .14s}
-a.game:nth-of-type(3) .box{transform:rotate(-1.6deg)}
-a.game:nth-of-type(5) .box{transform:rotate(1.4deg);transform-origin:100% 100%}
-a.game:active .box{transform:translateY(-9px) rotate(-1deg) scale(1.02)}
-@media (hover:hover){a.game:hover .box{transform:translateY(-9px) rotate(-1deg) scale(1.02)}}
-a.game:focus-visible .box{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 5px #ffe07a) drop-shadow(0 0 9px #ffe07a)}
+/* the games. --y is where each one stands, so it is measured from the bottom */
+a.game:nth-of-type(-n+2){z-index:3}a.game:nth-of-type(n+3){z-index:2}a.game:nth-of-type(n+6){z-index:1}
+a.game{text-decoration:none;color:var(--ink);touch-action:manipulation;outline:0;transform:translateY(-100%) rotate(var(--r,0deg))}
+.box{width:100%;height:auto;display:block;transform-origin:50% 100%;filter:drop-shadow(calc(7*var(--u)) calc(2*var(--u)) calc(5*var(--u)) rgba(18,6,0,.75));transition:transform .14s}
+a.game:active .box{transform:scale(1.07)}
+@media (hover:hover){a.game:hover .box{transform:scale(1.07)}a.game:hover{z-index:4}}
+a.game:focus-visible{z-index:4}
+a.game:focus-visible .box{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px #ffe07a) drop-shadow(0 0 7px #ffe07a)}
 /* masking tape on the edge of the shelf */
-.tape{display:flex;flex-direction:column;justify-content:center;height:clamp(46px,8.2vh,76px);text-align:center;line-height:1.12}
-.tape span{background:linear-gradient(90deg,rgba(255,255,255,.22),transparent 12% 88%,rgba(120,90,40,.2)),#eadcae;padding:.22em .8em .16em;font-size:clamp(13px,1.95vh,19px);max-width:calc(var(--h)*1.4);box-shadow:0 1px 3px rgba(30,12,0,.55);clip-path:polygon(0 6%,1.2% 24%,0 42%,1.4% 60%,.2% 80%,1% 100%,99% 97%,100% 78%,98.7% 58%,100% 38%,98.9% 18%,99.8% 0)}
-.tape b{display:block;font:800 1.08em Sign,Arial,sans-serif;color:#9a1f1a}
-a.game:nth-of-type(odd) .tape span{transform:rotate(-.9deg)}
-a.game:nth-of-type(even) .tape span{transform:rotate(.7deg)}
-.new{position:absolute;z-index:1;top:calc(var(--h)*.6);right:1%;width:calc(var(--h)*.33);aspect-ratio:1;display:grid;place-items:center;transform:rotate(13deg);font:800 calc(var(--h)*.092)/1 Sign,Arial,sans-serif;color:#fff;background:radial-gradient(circle at 38% 30%,#f0503a,#c4201c 70%);clip-path:polygon(50% 0,59% 13%,73% 6%,77% 21%,93% 23%,88% 38%,100% 50%,88% 62%,93% 77%,77% 79%,73% 94%,59% 87%,50% 100%,41% 87%,27% 94%,23% 79%,7% 77%,12% 62%,0 50%,12% 38%,7% 23%,23% 21%,27% 6%,41% 13%)}
-.under{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:4vw;align-items:start;width:min(92vw,1180px);margin:6vh auto 0}
+.tape{position:absolute;left:50%;top:100%;transform:translate(-50%,-46%) rotate(var(--t,-.8deg));white-space:nowrap;text-align:center;font-size:max(11px,calc(19*var(--u)));line-height:1.1;padding:.2em .7em .16em;background:linear-gradient(90deg,rgba(255,255,255,.22),transparent 12% 88%,rgba(120,90,40,.2)),#eadcae;box-shadow:0 1px 3px rgba(30,12,0,.55);clip-path:polygon(0 6%,1.2% 24%,0 42%,1.4% 60%,.2% 80%,1% 100%,99% 97%,100% 78%,98.7% 58%,100% 38%,98.9% 18%,99.8% 0);font-weight:700}
+.new{position:absolute;z-index:1;top:-9%;left:-9%;width:27%;aspect-ratio:1;display:grid;place-items:center;transform:rotate(-13deg);font:800 calc(20*var(--u))/1 Sign,Arial,sans-serif;color:#fff;background:radial-gradient(circle at 38% 30%,#f0503a,#c4201c 70%);clip-path:polygon(50% 0,59% 13%,73% 6%,77% 21%,93% 23%,88% 38%,100% 50%,88% 62%,93% 77%,77% 79%,73% 94%,59% 87%,50% 100%,41% 87%,27% 94%,23% 79%,7% 77%,12% 62%,0 50%,12% 38%,7% 23%,23% 21%,27% 6%,41% 13%)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 h2{font:800 clamp(26px,4.8vh,46px)/1.05 Sign,Arial,sans-serif;text-align:center;margin-bottom:2.2vh}
-.who h2,.pick h2{color:#ffdf8a;text-shadow:0 -2px 1px rgba(20,8,0,.9),0 1px 0 rgba(255,220,160,.25)}
+.pick h2{color:#ffdf8a;text-shadow:0 -2px 1px rgba(20,8,0,.9),0 1px 0 rgba(255,220,160,.25)}
 button{font:700 clamp(18px,3.1vh,30px) Arial,Helvetica,sans-serif;border:0;border-radius:7px;padding:.45em 1.1em;min-height:48px;cursor:pointer;touch-action:manipulation;color:#fff3d0;background:#8c2318;box-shadow:0 .13em 0 #4a0f08,0 .3em .5em rgba(20,8,0,.5)}
 button:active{transform:translateY(.08em)}
 button:focus-visible,input:focus-visible{outline:4px solid #ffe07a;outline-offset:4px}
 .seats{display:flex;gap:1.6vw;justify-content:center;flex-wrap:wrap}
-/* name tags */
-.who .seats{flex-direction:column;align-items:center;gap:3vh}
-.seat{display:block;width:min(100%,340px);padding:0 0 .34em;overflow:hidden;border-radius:14px;color:#1c1c22;background:#fbf6ea;box-shadow:0 0 0 1px rgba(0,0,0,.15),4px 7px 10px rgba(20,8,0,.55);transform:rotate(-2.2deg);--c:#c22a20}
-.seat.p2{transform:rotate(1.7deg);--c:#1f5fa8}
-.seat:active{transform:rotate(0)}
-.seat small{display:block;background:var(--c);color:#fff;font:800 .74em Sign,Arial,sans-serif;letter-spacing:.06em;padding:.4em .5em .32em;margin-bottom:.4em}
-.seat strong{display:flex;align-items:center;justify-content:center;gap:.4em;min-height:1.7em;font-size:1.2em;line-height:1.1;overflow-wrap:anywhere}
-.seat .empty{color:#6b6257;font-size:.95em;font-weight:400}
+/* whoever is playing sits on the couch */
+.seat{--wd:416;aspect-ratio:26/63;padding:0;background:none;box-shadow:none;border-radius:20px;color:#1c1c22}
+.seat>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(calc(10*var(--u)) calc(7*var(--u)) calc(9*var(--u)) rgba(14,8,6,.6));transition:transform .14s;transform-origin:50% 60%}
+.seat:active{transform:none}.seat:active>svg{transform:scale(1.03)}
+.seat .em{position:absolute;left:0;right:0;top:4%;text-align:center;font-size:calc(225*var(--u));line-height:1;filter:drop-shadow(0 2px 3px rgba(14,8,6,.4))}
+.tag{position:absolute;left:50%;top:90%;transform:translateX(-50%) rotate(-1.6deg);min-width:74%;max-width:112%;padding-bottom:.3em;overflow:hidden;border-radius:10px;background:#fbf6ea;box-shadow:0 0 0 1px rgba(0,0,0,.15),3px 5px 8px rgba(10,5,0,.6);font-size:max(13px,calc(33*var(--u)));line-height:1.15;--c:#c22a20}
+.p2 .tag{transform:translateX(-50%) rotate(1.4deg);--c:#1f5fa8}
+.tag small{display:block;background:var(--c);color:#fff;font:800 .72em Sign,Arial,sans-serif;letter-spacing:.06em;padding:.35em .5em .25em;margin-bottom:.28em}
+.tag strong{display:block;padding:0 .6em;overflow-wrap:anywhere}
+.tag .empty{color:#6b6257;font-weight:400}
+.seat:focus-visible{outline-offset:0}
 .av{font-size:1.3em;line-height:1}
 .pic{height:1.25em;width:auto;vertical-align:middle;display:inline-block}
-/* the score pad */
-.boards{position:relative;padding:3.4vh 2.4vw 3vh 4.6vw;transform:rotate(.6deg);background:linear-gradient(90deg,transparent 3.2vw,#d9776a 3.2vw calc(3.2vw + 2px),transparent calc(3.2vw + 2px)),radial-gradient(circle at 88% 84%,transparent 0 40px,rgba(120,72,20,.2) 41px 46px,transparent 48px),linear-gradient(100deg,#f8eb9e,#f3e184 60%,#ecd672);box-shadow:0 3px 0 #dcc766,0 6px 0 #cdb757,6px 14px 20px rgba(20,8,0,.6);border-top:16px solid #7a2a1c}
-ol{list-style:none;padding:0;font-size:clamp(18px,3vh,28px)}
-ol li{display:flex;align-items:center;gap:.6em;min-height:2em;padding:.2em .4em;border-bottom:2px solid #a9c2cf}
-ol li .n{width:1.4em;color:#a32018;font:800 1.05em Sign,Arial,sans-serif}
+/* the score pad, hung on the pine */
+.boards{--x:1068;--y:560;--wd:660;min-height:calc(620*var(--u));font-size:calc(29*var(--u));padding:calc(30*var(--u)) calc(30*var(--u)) calc(16*var(--u)) calc(66*var(--u));transform:rotate(.6deg);background:linear-gradient(90deg,transparent calc(48*var(--u)),#d9776a 0 calc(48*var(--u) + 2px),transparent 0),linear-gradient(100deg,#f8eb9e,#f3e184 60%,#ecd672);box-shadow:0 2px 0 #dcc766,0 4px 0 #cdb757,6px 10px 16px rgba(20,8,0,.65);border-top:calc(18*var(--u)) solid #7a2a1c}
+.boards h2{font-size:1.65em;margin:0}
+.switch{display:flex;align-items:center;gap:.3em;margin:.25em 0 .3em}
+.switch strong{flex:1;text-align:center;line-height:1.05;color:#8c2318}
+.switch button{flex:none;width:44px;height:44px;min-height:0;padding:0;font-size:20px;line-height:1;border-radius:50%}
+ol{list-style:none;padding:0}
+ol li{display:flex;align-items:center;gap:.5em;min-height:1.88em;padding:.1em .3em;border-bottom:1px solid #a9c2cf;line-height:1.1}
+ol li .n{width:1.3em;color:#a32018;font:800 1.05em Sign,Arial,sans-serif}
 ol li .nm{flex:1;min-width:0;overflow-wrap:anywhere}
 ol li .sc{font-weight:700;text-align:right}
 ol li.me{background:linear-gradient(177deg,transparent 12%,rgba(255,150,40,.55) 14% 86%,transparent 88%)}
-.tabs{margin-bottom:1.6vh;gap:.6em}
-.tabs button{font-size:clamp(15px,2.2vh,21px);padding:.4em .8em;min-height:44px;border-radius:3px;background:#fbf4d2;color:var(--ink);box-shadow:0 1px 3px rgba(60,30,0,.5)}
-.tabs button[aria-pressed=true]{background:#8c2318;color:#fff3d0}
-.note{font-size:clamp(14px,2vh,18px);margin-top:1.5vh;color:#5b4a22}
+.note{font-size:max(11px,.72em);margin-top:.6em;color:#5b4a22}
 .pick{position:fixed;inset:0;z-index:5;background:linear-gradient(rgba(34,14,4,.86),rgba(34,14,4,.86)),url(home/pine.webp) 50% 0/900px;display:flex;flex-direction:column;align-items:center;gap:2.5vh;padding:4vh 4vw;overflow:auto}
 .pick::before,.pick::after{content:"";margin:auto}
 .pick[hidden]{display:none}
@@ -81,62 +83,63 @@ input{font:700 clamp(22px,4vh,38px) Arial,Helvetica,sans-serif;border-radius:7px
 .err{color:#ffc2b0;min-height:1.3em;font-size:clamp(16px,2.6vh,24px)}
 .ghost{background:#5d3a22;box-shadow:0 .13em 0 #2c180a}
 .grid .ghost{background:#d8c8a4}
-@media (max-width:699px){
-  :root{--h:min(30vw,210px)}
-  h1{width:92vw}.row{display:none}.games{gap:2.4vh 3vw;padding-top:2.4vh}
-  a.game::after,.tape{--s:38px;height:38px}.tape i{display:none}.tape b{font-size:1.12em}
-  .under{grid-template-columns:minmax(0,1fr);gap:5vh}.who .seats{flex-direction:row;flex-wrap:nowrap;gap:4vw}.seat{min-width:0;font-size:17px}
-  .boards{padding-left:7vw;padding-right:4vw;background-position:2.6vw 0,0 0,0 0}
+/* a wide TV or monitor shows wall on both sides; the photo fades into it */
+@media (min-aspect-ratio:3/2) and (min-height:500px){.room::before{-webkit-mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}}
+/* held upright (phone or iPad): sign, then a close-up of the shelf, then the couch, then the scores */
+@media (max-width:950px) and (orientation:portrait){
+  .room{width:100%;height:auto;--u:calc(100vw/1000)}
+  h1.at{position:relative;left:auto;top:auto;width:90vw;margin:max(12px,env(safe-area-inset-top)) auto 12px}
+  .room::before{content:none}.shelf::before,.couch::before{content:""}
+  .shelf,.couch{position:relative;isolation:isolate;overflow:hidden}
+  .shelf{--u:calc(100vw/760);--ox:210;--oy:385;height:calc(1050*var(--u))}
+  .couch{--u:calc(100vw/1270);--ox:640;--oy:1435;height:calc(1115*var(--u))}
+  .boards{position:relative;left:auto;top:auto;width:90vw;min-height:0;margin:30px auto 20px;font-size:clamp(17px,4.4vw,30px);padding:18px 18px 14px 40px;background:linear-gradient(90deg,transparent 28px,#d9776a 28px 30px,transparent 30px),linear-gradient(100deg,#f8eb9e,#f3e184 60%,#ecd672)}
 }
-.tape i{font-style:normal}
-@media (prefers-reduced-motion:reduce){.box{transition:none}a.game:active .box,a.game:hover .box,button:active{transform:none}}
+@media (prefers-reduced-motion:reduce){.box,.seat>svg{transition:none}a.game:active .box,a.game:hover .box,.seat:active>svg,button:active{transform:none}}
 </style>
 </head>
 <body>
-<h1><img src="home/sign.webp" width="1500" height="300" alt="Mosher Games"></h1>
-<nav class="games" aria-label="Games">
-  <a class="game" href="super-marquettevania/">
-    <img class="box" src="home/marquettevania.webp" width="866" height="613" alt="Super Marquettevania">
+<main class="room">
+<h1 class="at"><img src="home/sign.webp" width="1500" height="300" alt="Mosher Games"></h1>
+<nav class="shelf" aria-label="Games">
+  <a class="game at" href="olympics/" style="--x:506;--y:622;--wd:290;--r:-1deg">
+    <img class="box" src="home/olympics.webp" width="870" height="540" alt="Mosher Olympics">
+    <span class="tape">1 to 8 players</span>
+  </a>
+  <a class="game at" href="cornell-survivors/" style="--x:548;--y:832;--wd:244;--r:-0.4deg">
+    <img class="box" src="home/cornell.webp" width="732" height="528" alt="Cornell Survivors">
+    <span class="tape">1 player</span>
+  </a>
+  <a class="game at" href="super-marquettevania/" style="--x:356;--y:1026;--wd:234;--r:0deg">
+    <img class="box" src="home/marquettevania.webp" width="702" height="510" alt="Super Marquettevania">
     <span class="new">NEW!</span>
-    <span class="tape"><span><b>1 player</b> <i>Explore a haunted, snowbound Marquette.</i></span></span>
+    <span class="tape">1 player</span>
   </a>
-  <a class="game" href="cornell-survivors/">
-    <img class="box" src="home/cornell.webp" width="866" height="613" alt="Cornell Survivors">
-    <span class="tape"><span><b>1 player</b> <i>Outlast the U.P. for 10 minutes.</i></span></span>
+  <a class="game at" href="starfall/" style="--x:594;--y:1024;--wd:146;--r:0deg">
+    <img class="box" src="home/starfall.webp" width="438" height="480" alt="Starfall">
+    <span class="tape">1 or 2 players</span>
   </a>
-  <a class="game" href="starfall/">
-    <img class="box" src="home/starfall.webp" width="626" height="613" alt="Starfall">
-    <span class="tape"><span><b>1 or 2 players</b> <i>Catch stars, level up.</i></span></span>
+  <a class="game at" href="super-armor-warrior/" style="--x:478;--y:1216;--wd:226;--r:0deg">
+    <img class="box" src="home/super.webp" width="678" height="510" alt="Super Armor Warrior">
+    <span class="tape">1 or 2 players</span>
   </a>
-  <div class="row"></div>
-  <a class="game" href="super-armor-warrior/">
-    <img class="box" src="home/super.webp" width="866" height="613" alt="Super Armor Warrior">
-    <span class="tape"><span><b>1 or 2 players</b> <i>Bat space junk at giant cats.</i></span></span>
-  </a>
-  <a class="game" href="widowmaker/">
-    <img class="box" src="home/widowmaker.webp" width="455" height="613" alt="Widowmaker Euchre">
-    <span class="tape"><span><b>1 to 3 players</b> <i>Alone or online.</i></span></span>
-  </a>
-  <a class="game" href="olympics/">
-    <img class="box" src="home/olympics.webp" width="986" height="613" alt="Mosher Olympics">
-    <span class="tape"><span><b>1 to 8 players</b> <i>Eight family events, one iPad.</i></span></span>
+  <a class="game at" href="widowmaker/" style="--x:508;--y:1392;--wd:146;--r:0deg">
+    <img class="box" src="home/widowmaker.webp" width="438" height="486" alt="Widowmaker Euchre">
+    <span class="tape">1 to 3 players</span>
   </a>
 </nav>
-<div class="under">
-<section class="who" aria-labelledby="whoh">
-  <h2 id="whoh">Who's playing?</h2>
-  <div class="seats">
-    <button class="seat" data-slot="0"></button>
-    <button class="seat p2" data-slot="1"></button>
-  </div>
+<section class="couch" aria-labelledby="whoh">
+  <h2 id="whoh" class="sr">Who's playing?</h2>
+  <button class="seat at" data-slot="0" style="--x:768;--y:1482"></button>
+  <button class="seat p2 at" data-slot="1" style="--x:1232;--y:1494"></button>
 </section>
-<section class="boards" aria-labelledby="bh">
+<section class="boards at" aria-labelledby="bh">
   <h2 id="bh">Leaderboard</h2>
-  <div class="seats tabs" id="tabs"></div>
+  <div class="switch"><button id="prev" aria-label="Previous game">&#9664;&#xFE0E;</button><strong id="gname" aria-live="polite"></strong><button id="next" aria-label="Next game">&#9654;&#xFE0E;</button></div>
   <ol id="board"></ol>
   <p class="note" id="bnote"></p>
 </section>
-</div>
+</main>
 <div class="pick" id="pick" hidden role="dialog" aria-modal="true" aria-labelledby="pickh">
   <h2 id="pickh"></h2>
   <div class="grid" id="plist"></div>
@@ -153,12 +156,26 @@ input{font:700 clamp(22px,4vh,38px) Arial,Helvetica,sans-serif;border-radius:7px
 const $ = i => document.getElementById(i);
 let slot = 0, av = MG.AVATARS[0];
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+// The people on the couch. Someone with a drawn portrait (avatars/) sits there as themselves; anyone else gets their picture for a head.
+// An empty seat is kept warm by somebody from the games.
+const FACE = {jim: 'cap', dad: 'cap', joanna: 'long', jack: 'teal', rex: 'blue', trex: 'blue', micah: 'micah', simon: 'simon', smiley: 'smiley'};
+const SHIRT = {cap: '#59769a', long: '#a75982', teal: '#258c85', blue: '#438ac1', micah: '#1f5fc4', simon: '#b9bccb', smiley: '#e4e7f3'};
+const faceOf = p => p && (MG.PICS[p.avatar] ? p.avatar.slice(4) : FACE[p.name.toLowerCase().replace(/[^a-z ]/g, '').split(' ')[0]]);
+function sitter(face, i) {
+  const c = SHIRT[face] || ['#c8452f', '#2f6fdb'][i], pants = ['#3d4a63', '#4a4038'][i], skin = '#f3bd96', sock = '#f4f1ea';
+  const leg = m => `<g${m ? ' transform="matrix(-1 0 0 1 260 0)"' : ''}><path d="M24 420 Q34 480 50 536 L94 534 Q98 480 96 420 Z" fill="${pants}"/><path d="M24 420 Q34 480 50 536 L94 534 Q98 480 96 420 Z" fill="#140c14" opacity=".38" stroke="none"/><path d="M52 530 L54 556 L92 554 L92 528 Z" fill="${sock}"/><path d="M20 588 Q16 560 50 552 L92 552 Q102 566 98 584 Z" fill="${['#c22a20', '#1f5fa8'][i]}"/><path d="M19 588 L99 584" stroke="#fff" stroke-width="7"/><path d="M58 336 Q26 362 18 398 Q12 442 56 446 Q96 446 108 412 L129 372 L129 336 Z" fill="${pants}"/><path d="M32 398 Q42 376 70 366" fill="none" stroke="#fff" stroke-width="7" opacity=".16"/><path d="M22 432 Q54 446 88 428" fill="none" stroke-width="3" opacity=".5"/></g>`;
+  const arm = m => `<g${m ? ' transform="matrix(-1 0 0 1 260 0)"' : ''}><path d="M44 236 Q14 262 16 306 Q20 338 56 342 L98 338 L94 306 L62 304 Q60 288 74 268 Z" fill="${c}"/><path d="M90 304 Q112 300 116 318 Q116 340 94 340 Z" fill="${skin}"/></g>`;
+  return `<svg viewBox="0 20 260 630" aria-hidden="true"><ellipse cx="130" cy="402" rx="168" ry="34" fill="#120a0a" opacity=".42" style="filter:blur(12px)"/><g stroke="#292039" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M35 253 Q48 214 91 198 L169 198 Q212 214 225 253 L208 366 L52 366 Z" fill="${c}"/>${face === 'smiley' ? '<path d="M86 240 L174 240 L174 292 L86 292 Z" fill="#4f9cc4" stroke="none"/>' : ''}${face ? '' : `<path d="M110 176 L108 202 Q130 220 152 202 L150 176 Z" fill="${skin}"/>`}${leg(0)}${leg(1)}</g>`
+    + (face ? `<svg x="25" y="20" width="210" height="229" viewBox="0 0 210 229"><image href="${MG.picURL('pic-' + face)}" width="210" height="238"/></svg>` : '')
+    + `<g stroke="#292039" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${arm(0)}${arm(1)}<path d="M92 306 Q104 296 130 298 Q156 296 168 306 Q184 340 172 352 Q162 356 152 338 L108 338 Q98 356 88 352 Q76 340 92 306 Z" fill="#33363f"/><path d="M99 318 h14 M106 311 v14" stroke="#d9dbe2" stroke-width="4"/></g><circle cx="150" cy="323" r="4.5" fill="#ffd257"/><circle cx="160" cy="314" r="4.5" fill="#e2506b"/></svg>`;
+}
 function seats() {
-  const ps = MG.players();
+  const ps = MG.players(), used = [0, 1].map(i => faceOf(ps[i])), spare = ['cap', 'smiley', 'micah', 'simon'].filter(f => !used.includes(f));
   document.querySelectorAll('.seat').forEach(b => {
-    const i = +b.dataset.slot, p = ps[i];
-    b.innerHTML = `<small>PLAYER ${i + 1}</small><strong>${p ? `<span class="av">${MG.pic(p.avatar)}</span>${esc(p.name)}` : '<span class="empty">Tap to sign in</span>'}</strong>`;
-    b.setAttribute('aria-label', `Player ${i + 1}: ${p ? p.name : 'nobody picked'}`);
+    const i = +b.dataset.slot, p = ps[i], face = p ? used[i] : spare.shift();
+    b.innerHTML = sitter(face, i) + (face ? '' : `<span class="em">${MG.pic(p.avatar)}</span>`)
+      + `<span class="tag"><small>PLAYER ${i + 1}</small><strong>${p ? esc(p.name) : '<span class="empty">Tap to sign in</span>'}</strong></span>`;
+    b.setAttribute('aria-label', `Player ${i + 1}: ${p ? p.name : 'nobody picked, tap to sign in'}`);
   });
 }
 function openPick(i) {
@@ -193,14 +210,13 @@ $('pclose').onclick = () => { $('pick').hidden = true };
 addEventListener('keydown', e => { if (e.key === 'Escape') $('pick').hidden = true });
 document.querySelectorAll('.seat').forEach(b => b.onclick = () => openPick(+b.dataset.slot));
 
-let BOARD = Object.keys(MG.GAMES)[0];
-$('tabs').innerHTML = Object.entries(MG.GAMES).map(([k, n]) => `<button data-g="${k}" aria-pressed="${k === BOARD}">${n}</button>`).join('');
-$('tabs').onclick = e => {
-  const b = e.target.closest('button'); if (!b) return;
-  BOARD = b.dataset.g; $('tabs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); show();
-};
+const KEYS = Object.keys(MG.GAMES);
+let BOARD = KEYS[0];
+const turn = d => { BOARD = KEYS[(KEYS.indexOf(BOARD) + d + KEYS.length) % KEYS.length]; show() };
+$('prev').onclick = () => turn(-1); $('next').onclick = () => turn(1);
 async function show() {
-  const g = BOARD, {rows, live} = await MG.board(g);
+  const g = BOARD; $('gname').textContent = MG.GAMES[g];
+  const {rows, live} = await MG.board(g);
   if (g !== BOARD) return;
   const mine = MG.players().map(p => p?.id);
   $('board').innerHTML = rows.length ? rows.map((r, i) => `<li class="${mine.includes(r.id) ? 'me' : ''}"><span class="n">${i + 1}</span><span class="av">${MG.pic(r.avatar)}</span><span class="nm">${esc(r.name)}</span><span class="sc">${r.text}</span></li>`).join('')
