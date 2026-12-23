@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Mosher Games: who's been playing</title>
+<style>
+body{margin:0;background:#5d3a22;font:18px/1.4 Arial,Helvetica,sans-serif;color:#2b2a35}
+main{max-width:640px;margin:24px auto;padding:20px 22px 26px;background:#fbf4d2;border-radius:4px;box-shadow:0 6px 14px rgba(20,8,0,.5)}
+h1{font-size:26px;margin:0 0 14px}
+table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:2px solid #a9c2cf;text-align:right}th:first-child,td:first-child{text-align:left}
+th{font-size:15px;vertical-align:bottom}tr.sum td{font-weight:700;background:#ffe9a8}
+p{font-size:15px;color:#5b4a22;margin:14px 0 0}a{color:#8c2318}
+</style></head><body><main>
+<h1>Who's been playing</h1>
+<table><thead><tr><th>Day</th><th>Devices that visited</th><th>Devices that played Cornell Survivors</th><th>Cornell Survivors games started</th></tr></thead><tbody id="t"></tbody></table>
+<p id="n">Loading...</p>
+<p>Each device counts once a day, so an iPad shared by three boys is one. The totals add up the days, so someone who comes back tomorrow counts again. No names are kept.</p>
+<p><a href="../">Mosher Games</a></p>
+</main>
+<script src="../online.js" data-quiet></script>
+<script>
+(async () => {
+  const K = ['visit', 'player:cornell-survivors', 'play:cornell-survivors'], T = document.getElementById('t'), N = document.getElementById('n');
+  const row = (a, cls) => { const r = T.insertRow(); if (cls) r.className = cls; for (const v of a) r.insertCell().textContent = v };
+  try {
+    const D = {}, from = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
+    for (const r of await MGO.rows('counts?select=day,what,n&day=gte.' + from + '&order=day.desc')) (D[r.day] = D[r.day] || {})[r.what] = r.n;
+    const days = Object.keys(D).sort().reverse(), sum = n => K.map(k => days.slice(0, n).reduce((a, d) => a + (D[d][k] || 0), 0));
+    if (!days.length) return N.textContent = 'Nothing counted yet.';
+    row(['Last ' + days.length + (days.length === 1 ? ' day' : ' days') + ' with visitors', ...sum(days.length)], 'sum');
+    for (const d of days) row([new Date(d + 'T12:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}), ...K.map(k => D[d][k] || 0)]);
+    N.textContent = 'Shows the last 60 days.';
+  } catch (e) { N.textContent = "Couldn't reach the counts right now. Try again in a bit." }
+})();
+</script></body></html>
