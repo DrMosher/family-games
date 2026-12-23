@@ -12,96 +12,117 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Games">
-<meta name="theme-color" content="#0b0f2e">
+<meta name="theme-color" content="#3a1e0c">
 <style>
-:root{color-scheme:dark}
+@font-face{font-family:Sign;src:url(home/sign-font.woff2) format("woff2");font-weight:200 800;font-display:swap}
+:root{color-scheme:light;--ink:#2a1a10;--h:clamp(150px,min(23vw,30.5vh),440px)}
 *{box-sizing:border-box;margin:0}
-html,body{min-height:100%;background:#0b0f2e;color:#fff;font-family:Arial,Helvetica,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5vh;padding:max(4vh,env(safe-area-inset-top)) max(4vw,env(safe-area-inset-right)) max(4vh,env(safe-area-inset-bottom)) max(4vw,env(safe-area-inset-left));
-  background:radial-gradient(ellipse at 50% 0%,#2a2470 0%,#0b0f2e 65%) fixed}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.8;
-  background-image:radial-gradient(2px 2px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 78% 12%,#fff 50%,transparent 51%),radial-gradient(3px 3px at 88% 70%,#ffe9a8 50%,transparent 51%),radial-gradient(2px 2px at 30% 82%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 55% 30%,#cfe8ff 50%,transparent 51%),radial-gradient(3px 3px at 6% 60%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 66% 88%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 44% 8%,#ffe9a8 50%,transparent 51%)}
-h1{position:relative;font-size:min(13vw,clamp(44px,11vh,120px));font-weight:700;line-height:1;color:#ffd84d;text-shadow:0 .07em 0 #c2410c,0 0 .45em rgba(255,216,77,.4);text-align:center}
-.games{position:relative;display:flex;gap:4vw;flex-wrap:wrap;justify-content:center;width:100%}
-a.game{container-type:inline-size;display:flex;flex-direction:column;justify-content:flex-end;width:min(40vw,460px);min-width:260px;aspect-ratio:4/3;border-radius:28px;padding:4vh 3vw;text-decoration:none;color:#fff;box-shadow:0 10px 0 rgba(0,0,0,.35),0 0 0 4px rgba(255,255,255,.12) inset;touch-action:manipulation;transition:transform .1s}
-a.game:active{transform:translateY(5px)}
-a.game:focus-visible{outline:5px solid #fff;outline-offset:6px}
-.title{font-size:min(14cqi,clamp(34px,7.5vh,76px));line-height:1}
-.blurb{font-size:clamp(16px,2.8vh,26px);opacity:.92;margin-top:1vh}
-.super{background:radial-gradient(circle at 85% 20%,rgba(255,216,74,.75) 0,transparent 32%),linear-gradient(200deg,transparent 48%,rgba(255,216,74,.6) 49%,transparent 52%),linear-gradient(160deg,#7a1fb0 0%,#c0203a 60%,#ff8a3d 100%)}
-.super .title{font-weight:700;color:#ffd84a;text-shadow:0 .06em 0 #4a0c30;letter-spacing:.02em}
-.starfall{background:radial-gradient(circle at 70% 28%,#ffd84d 0 9%,transparent 10%),radial-gradient(circle at 25% 20%,#fff 0 1.2%,transparent 1.5%),radial-gradient(circle at 85% 60%,#fff 0 1%,transparent 1.3%),linear-gradient(160deg,#3b2d8f,#15124a)}
-.starfall .title{font-weight:700;color:#ffd84d;text-shadow:0 .07em 0 #c2410c}
-.widow{background:radial-gradient(ellipse at 80% 15%,rgba(211,38,58,.5) 0,transparent 45%),linear-gradient(160deg,#4a2044,#1a0f1c)}
-.widow .title{font-weight:700;color:#fff8ea;text-shadow:0 .06em 0 #d3263a;letter-spacing:.02em}
-.olym{background:radial-gradient(circle at 82% 18%,#fff3b0 0,#fff3b0 11%,transparent 12%),linear-gradient(180deg,#4fb1d8 0%,#2b8fbf 55%,#1f6b4f 56%,#174f3b 100%)}
-.olym .title{font-weight:700;color:#fff;text-shadow:0 .06em 0 #16264a}
-.mqt{background:radial-gradient(circle at 80% 20%,#fff6dc 0,#fff6dc 8%,transparent 9%),repeating-linear-gradient(90deg,#1d1636 0 5%,transparent 5% 9%) 0 62%/100% 22% no-repeat,linear-gradient(180deg,#0c0e2c 0%,#28306a 35%,#8a5a9a 68%,#dfeaff 69%,#8a9fd8 100%)}
-.mqt .title{font:900 min(11cqi,clamp(28px,6.2vh,62px))/1 Georgia,serif;color:#ffd070;text-shadow:0 .06em 0 #8a1428,0 0 .2em #12060f}
-.mqt .blurb{text-shadow:0 1px 4px #12060f,0 0 8px #12060f}
-.cornell{background:radial-gradient(circle at 76% 40%,#fff3b0 0,#ffe08a 10%,transparent 11%),linear-gradient(180deg,#2a1f52 0%,#b84a6c 32%,#ffa050 54%,#17122c 55%,#17122c 59%,#7c3674 60%,#2a1f52 100%)}
-.cornell .title{font-weight:700;color:#fff3b0;text-shadow:0 .06em 0 #d83a3a}
-.who,.boards{position:relative;width:min(92vw,960px);background:rgba(255,255,255,.07);border-radius:28px;padding:3vh 3vw;box-shadow:0 0 0 3px rgba(255,255,255,.1) inset}
-h2{font-size:clamp(26px,5vh,48px);color:#ffd84d;margin-bottom:2vh;text-align:center}
-.seats{display:flex;gap:3vw;justify-content:center;flex-wrap:wrap}
-button{font:700 clamp(20px,3.6vh,34px) Arial,Helvetica,sans-serif;border:0;border-radius:999px;padding:.4em 1.1em;min-height:48px;cursor:pointer;touch-action:manipulation;color:#2a0d02;background:#ffd84d;box-shadow:0 .14em 0 #c2410c}
+html,body{min-height:100%;background:#5a3216;color:var(--ink);font-family:Arial,Helvetica,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{min-height:100vh;min-height:100dvh;overflow-x:hidden;background:#5a3216 url(home/pine.webp) 50% 0/900px;padding:max(1.6vh,env(safe-area-inset-top)) 0 max(5vh,env(safe-area-inset-bottom))}
+/* lamp light in the middle, dim corners */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 28%,rgba(255,196,110,.26),rgba(60,24,6,.12) 55%,rgba(24,8,2,.66) 100%)}
+h1{position:relative;width:min(82vw,62vh,860px);margin:0 auto;line-height:0;filter:drop-shadow(0 7px 5px rgba(20,8,0,.6))}
+h1 img{width:100%;height:auto}
+.games{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-wrap:wrap;justify-content:center;column-gap:2.2vw;padding-top:1.6vh}
+.row{flex-basis:100%;height:1.6vh}
+a.game{position:relative;display:flex;flex-direction:column;align-items:center;text-decoration:none;color:var(--ink);touch-action:manipulation;outline:0}
+/* each game carries a piece of the shelf; together they make one long board */
+a.game::after{content:"";position:absolute;z-index:-1;left:-100vw;right:-100vw;bottom:0;height:var(--s);--s:clamp(46px,8.2vh,76px);background:url(home/shelf.webp) 50% 0/auto 100%;box-shadow:0 12px 14px rgba(20,8,0,.55),0 -14px 18px -8px rgba(20,8,0,.45)}
+.box{height:var(--h);width:auto;display:block;transform-origin:0 100%;margin-bottom:-6px;filter:drop-shadow(9px 4px 5px rgba(18,6,0,.6));transition:transform .14s}
+a.game:nth-of-type(3) .box{transform:rotate(-1.6deg)}
+a.game:nth-of-type(5) .box{transform:rotate(1.4deg);transform-origin:100% 100%}
+a.game:active .box{transform:translateY(-9px) rotate(-1deg) scale(1.02)}
+@media (hover:hover){a.game:hover .box{transform:translateY(-9px) rotate(-1deg) scale(1.02)}}
+a.game:focus-visible .box{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 5px #ffe07a) drop-shadow(0 0 9px #ffe07a)}
+/* masking tape on the edge of the shelf */
+.tape{display:flex;flex-direction:column;justify-content:center;height:clamp(46px,8.2vh,76px);text-align:center;line-height:1.12}
+.tape span{background:linear-gradient(90deg,rgba(255,255,255,.22),transparent 12% 88%,rgba(120,90,40,.2)),#eadcae;padding:.22em .8em .16em;font-size:clamp(13px,1.95vh,19px);max-width:calc(var(--h)*1.4);box-shadow:0 1px 3px rgba(30,12,0,.55);clip-path:polygon(0 6%,1.2% 24%,0 42%,1.4% 60%,.2% 80%,1% 100%,99% 97%,100% 78%,98.7% 58%,100% 38%,98.9% 18%,99.8% 0)}
+.tape b{display:block;font:800 1.08em Sign,Arial,sans-serif;color:#9a1f1a}
+a.game:nth-of-type(odd) .tape span{transform:rotate(-.9deg)}
+a.game:nth-of-type(even) .tape span{transform:rotate(.7deg)}
+.new{position:absolute;z-index:1;top:calc(var(--h)*.6);right:1%;width:calc(var(--h)*.33);aspect-ratio:1;display:grid;place-items:center;transform:rotate(13deg);font:800 calc(var(--h)*.092)/1 Sign,Arial,sans-serif;color:#fff;background:radial-gradient(circle at 38% 30%,#f0503a,#c4201c 70%);clip-path:polygon(50% 0,59% 13%,73% 6%,77% 21%,93% 23%,88% 38%,100% 50%,88% 62%,93% 77%,77% 79%,73% 94%,59% 87%,50% 100%,41% 87%,27% 94%,23% 79%,7% 77%,12% 62%,0 50%,12% 38%,7% 23%,23% 21%,27% 6%,41% 13%)}
+.under{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:4vw;align-items:start;width:min(92vw,1180px);margin:6vh auto 0}
+h2{font:800 clamp(26px,4.8vh,46px)/1.05 Sign,Arial,sans-serif;text-align:center;margin-bottom:2.2vh}
+.who h2,.pick h2{color:#ffdf8a;text-shadow:0 -2px 1px rgba(20,8,0,.9),0 1px 0 rgba(255,220,160,.25)}
+button{font:700 clamp(18px,3.1vh,30px) Arial,Helvetica,sans-serif;border:0;border-radius:7px;padding:.45em 1.1em;min-height:48px;cursor:pointer;touch-action:manipulation;color:#fff3d0;background:#8c2318;box-shadow:0 .13em 0 #4a0f08,0 .3em .5em rgba(20,8,0,.5)}
 button:active{transform:translateY(.08em)}
-button:focus-visible{outline:4px solid #fff;outline-offset:5px}
-.seat{display:flex;align-items:center;gap:.5em;background:#ff8a3d;box-shadow:0 .14em 0 #8a2c0a;min-width:min(40vw,360px);justify-content:center}
-.seat.p2{background:#7fd6ff;color:#06263d;box-shadow:0 .14em 0 #14507a}
-.seat small{font-size:.6em;opacity:.8}
-.av{font-size:1.4em;line-height:1}
+button:focus-visible,input:focus-visible{outline:4px solid #ffe07a;outline-offset:4px}
+.seats{display:flex;gap:1.6vw;justify-content:center;flex-wrap:wrap}
+/* name tags */
+.who .seats{flex-direction:column;align-items:center;gap:3vh}
+.seat{display:block;width:min(100%,340px);padding:0 0 .34em;overflow:hidden;border-radius:14px;color:#1c1c22;background:#fbf6ea;box-shadow:0 0 0 1px rgba(0,0,0,.15),4px 7px 10px rgba(20,8,0,.55);transform:rotate(-2.2deg);--c:#c22a20}
+.seat.p2{transform:rotate(1.7deg);--c:#1f5fa8}
+.seat:active{transform:rotate(0)}
+.seat small{display:block;background:var(--c);color:#fff;font:800 .74em Sign,Arial,sans-serif;letter-spacing:.06em;padding:.4em .5em .32em;margin-bottom:.4em}
+.seat strong{display:flex;align-items:center;justify-content:center;gap:.4em;min-height:1.7em;font-size:1.2em;line-height:1.1;overflow-wrap:anywhere}
+.seat .empty{color:#6b6257;font-size:.95em;font-weight:400}
+.av{font-size:1.3em;line-height:1}
 .pic{height:1.25em;width:auto;vertical-align:middle;display:inline-block}
-ol{list-style:none;padding:0;display:grid;gap:1vh;font-size:clamp(20px,3.4vh,32px)}
-ol li{display:flex;align-items:center;gap:.6em;background:rgba(0,0,0,.25);border-radius:16px;padding:.3em .8em}
-ol li .n{width:1.6em;color:#ffd84d;font-weight:700}
-ol li .nm{flex:1}
-ol li .sc{font-weight:700}
-ol li.me{box-shadow:0 0 0 3px #ffd84d inset}
-.tabs{margin-bottom:2vh}
-.tabs button{font-size:clamp(16px,2.6vh,24px);background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
-.tabs button[aria-pressed=true]{background:#ffd84d;color:#2a0d02}
-.note{text-align:center;opacity:.75;font-size:clamp(14px,2.2vh,20px);margin-top:1.5vh}
-.pick{position:fixed;inset:0;z-index:5;background:rgba(5,6,25,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5vh;padding:4vh 4vw;overflow:auto}
+/* the score pad */
+.boards{position:relative;padding:3.4vh 2.4vw 3vh 4.6vw;transform:rotate(.6deg);background:linear-gradient(90deg,transparent 3.2vw,#d9776a 3.2vw calc(3.2vw + 2px),transparent calc(3.2vw + 2px)),radial-gradient(circle at 88% 84%,transparent 0 40px,rgba(120,72,20,.2) 41px 46px,transparent 48px),linear-gradient(100deg,#f8eb9e,#f3e184 60%,#ecd672);box-shadow:0 3px 0 #dcc766,0 6px 0 #cdb757,6px 14px 20px rgba(20,8,0,.6);border-top:16px solid #7a2a1c}
+ol{list-style:none;padding:0;font-size:clamp(18px,3vh,28px)}
+ol li{display:flex;align-items:center;gap:.6em;min-height:2em;padding:.2em .4em;border-bottom:2px solid #a9c2cf}
+ol li .n{width:1.4em;color:#a32018;font:800 1.05em Sign,Arial,sans-serif}
+ol li .nm{flex:1;min-width:0;overflow-wrap:anywhere}
+ol li .sc{font-weight:700;text-align:right}
+ol li.me{background:linear-gradient(177deg,transparent 12%,rgba(255,150,40,.55) 14% 86%,transparent 88%)}
+.tabs{margin-bottom:1.6vh;gap:.6em}
+.tabs button{font-size:clamp(15px,2.2vh,21px);padding:.4em .8em;min-height:44px;border-radius:3px;background:#fbf4d2;color:var(--ink);box-shadow:0 1px 3px rgba(60,30,0,.5)}
+.tabs button[aria-pressed=true]{background:#8c2318;color:#fff3d0}
+.note{font-size:clamp(14px,2vh,18px);margin-top:1.5vh;color:#5b4a22}
+.pick{position:fixed;inset:0;z-index:5;background:linear-gradient(rgba(34,14,4,.86),rgba(34,14,4,.86)),url(home/pine.webp) 50% 0/900px;display:flex;flex-direction:column;align-items:center;gap:2.5vh;padding:4vh 4vw;overflow:auto}
+.pick::before,.pick::after{content:"";margin:auto}
 .pick[hidden]{display:none}
-.grid{display:flex;flex-wrap:wrap;gap:1.5vw;justify-content:center;max-width:960px}
-.grid button{background:rgba(255,255,255,.14);color:#fff;box-shadow:none;display:flex;align-items:center;gap:.4em}
-.grid button[aria-pressed=true]{background:#ffd84d;color:#2a0d02}
-.avs button{font-size:clamp(28px,5vh,46px);padding:.15em .3em;border-radius:18px}
-input{font:700 clamp(22px,4vh,38px) Arial,Helvetica,sans-serif;border-radius:999px;border:0;padding:.35em .9em;width:min(80vw,460px);text-align:center;background:#fff;color:#1a1030;-webkit-user-select:text;user-select:text}
-.err{color:#ff9a9a;min-height:1.3em;font-size:clamp(16px,2.6vh,24px)}
-.ghost{background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
-@media (prefers-reduced-motion:reduce){a.game{transition:none}a.game:active,button:active{transform:none}}
+.grid{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:960px}
+.grid button{background:#fbf6ea;color:#1c1c22;box-shadow:0 3px 7px rgba(0,0,0,.5);display:flex;align-items:center;gap:.4em}
+.grid button[aria-pressed=true]{background:#ffd257;box-shadow:0 0 0 4px #c22a20}
+.avs button{font-size:clamp(28px,5vh,46px);padding:.15em .3em}
+input{font:700 clamp(22px,4vh,38px) Arial,Helvetica,sans-serif;border-radius:7px;border:0;padding:.35em .9em;width:min(80vw,460px);text-align:center;background:#fbf6ea;color:#1c1c22;-webkit-user-select:text;user-select:text}
+.err{color:#ffc2b0;min-height:1.3em;font-size:clamp(16px,2.6vh,24px)}
+.ghost{background:#5d3a22;box-shadow:0 .13em 0 #2c180a}
+.grid .ghost{background:#d8c8a4}
+@media (max-width:699px){
+  :root{--h:min(30vw,210px)}
+  h1{width:92vw}.row{display:none}.games{gap:2.4vh 3vw;padding-top:2.4vh}
+  a.game::after,.tape{--s:38px;height:38px}.tape i{display:none}.tape b{font-size:1.12em}
+  .under{grid-template-columns:minmax(0,1fr);gap:5vh}.who .seats{flex-direction:row;flex-wrap:nowrap;gap:4vw}.seat{min-width:0;font-size:17px}
+  .boards{padding-left:7vw;padding-right:4vw;background-position:2.6vw 0,0 0,0 0}
+}
+.tape i{font-style:normal}
+@media (prefers-reduced-motion:reduce){.box{transition:none}a.game:active .box,a.game:hover .box,button:active{transform:none}}
 </style>
 </head>
 <body>
-<h1>Mosher Games</h1>
-<nav class="games">
-  <a class="game mqt" href="super-marquettevania/">
-    <span class="title">Super Marquettevania</span>
-    <span class="blurb">Explore a haunted, snowbound Marquette. New! Controller or touch. 1 player.</span>
+<h1><img src="home/sign.webp" width="1500" height="300" alt="Mosher Games"></h1>
+<nav class="games" aria-label="Games">
+  <a class="game" href="super-marquettevania/">
+    <img class="box" src="home/marquettevania.webp" width="866" height="613" alt="Super Marquettevania">
+    <span class="new">NEW!</span>
+    <span class="tape"><span><b>1 player</b> <i>Explore a haunted, snowbound Marquette.</i></span></span>
   </a>
-  <a class="game cornell" href="cornell-survivors/">
-    <span class="title">Cornell Survivors</span>
-    <span class="blurb">Outlast the U.P. for 10 minutes. First level. 1 player.</span>
+  <a class="game" href="cornell-survivors/">
+    <img class="box" src="home/cornell.webp" width="866" height="613" alt="Cornell Survivors">
+    <span class="tape"><span><b>1 player</b> <i>Outlast the U.P. for 10 minutes.</i></span></span>
   </a>
-  <a class="game starfall" href="starfall/">
-    <span class="title">Starfall</span>
-    <span class="blurb">Catch stars, level up, get power-ups. 1 or 2 players.</span>
+  <a class="game" href="starfall/">
+    <img class="box" src="home/starfall.webp" width="626" height="613" alt="Starfall">
+    <span class="tape"><span><b>1 or 2 players</b> <i>Catch stars, level up.</i></span></span>
   </a>
-  <a class="game super" href="super-armor-warrior/">
-    <span class="title">Super Armor Warrior</span>
-    <span class="blurb">Bat space junk at giant cats. Power-ups! 1 or 2 players.</span>
+  <div class="row"></div>
+  <a class="game" href="super-armor-warrior/">
+    <img class="box" src="home/super.webp" width="866" height="613" alt="Super Armor Warrior">
+    <span class="tape"><span><b>1 or 2 players</b> <i>Bat space junk at giant cats.</i></span></span>
   </a>
-  <a class="game widow" href="widowmaker/">
-    <span class="title">Widowmaker Euchre</span>
-    <span class="blurb">Three-hand euchre. Play the computer, or friends online.</span>
+  <a class="game" href="widowmaker/">
+    <img class="box" src="home/widowmaker.webp" width="455" height="613" alt="Widowmaker Euchre">
+    <span class="tape"><span><b>1 to 3 players</b> <i>Alone or online.</i></span></span>
   </a>
-  <a class="game olym" href="olympics/">
-    <span class="title">Mosher Olympics</span>
-    <span class="blurb">Eight family events, one iPad. Take turns, win medals.</span>
+  <a class="game" href="olympics/">
+    <img class="box" src="home/olympics.webp" width="986" height="613" alt="Mosher Olympics">
+    <span class="tape"><span><b>1 to 8 players</b> <i>Eight family events, one iPad.</i></span></span>
   </a>
 </nav>
+<div class="under">
 <section class="who" aria-labelledby="whoh">
   <h2 id="whoh">Who's playing?</h2>
   <div class="seats">
@@ -115,6 +136,7 @@ input{font:700 clamp(22px,4vh,38px) Arial,Helvetica,sans-serif;border-radius:999
   <ol id="board"></ol>
   <p class="note" id="bnote"></p>
 </section>
+</div>
 <div class="pick" id="pick" hidden role="dialog" aria-modal="true" aria-labelledby="pickh">
   <h2 id="pickh"></h2>
   <div class="grid" id="plist"></div>
@@ -134,7 +156,7 @@ function seats() {
   const ps = MG.players();
   document.querySelectorAll('.seat').forEach(b => {
     const i = +b.dataset.slot, p = ps[i];
-    b.innerHTML = p ? `<span class="av">${MG.pic(p.avatar)}</span>${esc(p.name)}` : `<small>Player ${i + 1}:</small> tap to pick`;
+    b.innerHTML = `<small>PLAYER ${i + 1}</small><strong>${p ? `<span class="av">${MG.pic(p.avatar)}</span>${esc(p.name)}` : '<span class="empty">Tap to sign in</span>'}</strong>`;
     b.setAttribute('aria-label', `Player ${i + 1}: ${p ? p.name : 'nobody picked'}`);
   });
 }
