@@ -274,6 +274,17 @@ function makeSprites() {
   duo('car', 'derby', p => { p.r(4, 4, 7, 4, '#ffb050'); p.r(5, 5, 2, 2, '#cfeaf8'); p.r(8, 5, 2, 2, '#cfeaf8'); p.r(1, 7, 14, 5, '#e88a20'); p.r(1, 7, 14, 1, '#ffc060'); p.r(6, 8, 4, 3, '#fff'); p.r(14, 8, 1, 2, '#fff2a0'); for (const x of [4, 12]) p.b(x, 12, 2, 2, ['#14121e', '#2a2838']) });
   pink('hans', p => { p.r(4, 4, 7, 1, '#ee5048'); p.r(3, 5, 9, 3, '#c4202a'); p.r(5, 5, 2, 2, '#a8dcf0'); p.r(8, 5, 3, 2, '#a8dcf0'); p.r(0, 7, 16, 5, '#c4202a'); p.r(0, 7, 16, 1, '#ee5048'); p.r(0, 11, 16, 1, '#7c1018'); p.r(14, 8, 2, 1, '#fff2a0'); p.r(0, 8, 1, 1, '#ff9a30'); p.r(13, 10, 3, 1, '#eef0f6'); p.r(0, 10, 2, 1, '#eef0f6'); for (const x of [4, 12]) { p.b(x, 12, 2, 2, ['#14121e', '#2a2838']); p.r(x - 1, 11, 1, 1, '#dfe3ec') } for (const x of [5, 7, 9]) p.r(x, 8, 1, 2, '#fff'); p.r(13, 1, 1, 4, '#ffe07a'); p.r(13, 1, 3, 1, '#ffe07a'); p.r(12, 4, 2, 2, '#ffe07a') });
   const pin = p => { p.l(1, 14, 14, 1, '#8a4a2c', 2); p.l(4, 11, 10, 5, '#e6c08c', 4); p.l(4, 11, 10, 5, '#fbe4bc', 1) }; duo('pin', 'sale', pin); SP.pins = spins(SP.pin);
+  const grem = p => { p.r(0, 3, 3, 3, '#5f9446'); p.r(13, 3, 3, 3, '#5f9446'); p.r(1, 4, 2, 1, '#ff9ad0'); p.r(13, 4, 2, 1, '#ff9ad0'); p.b(8, 5.5, 5.2, 4.6, ['#3b6b38', '#5f9446', '#8cc860', '#c0ec90']); p.b(8, 11.5, 3.4, 3.2, ['#3b6b38', '#5f9446', '#8cc860']); p.r(5, 14, 2, 2, '#3b6b38'); p.r(9, 14, 2, 2, '#3b6b38'); p.r(5, 4, 3, 3, '#fff'); p.r(9, 4, 3, 3, '#fff'); p.r(7, 5, 1, 2, '#1b1322'); p.r(11, 5, 1, 2, '#1b1322'); p.r(7, 8, 4, 1, '#1b1322'); p.r(8, 8, 1, 1, '#fff'); p.r(12, 10, 3, 3, '#ffe07a'); p.r(13, 11, 1, 1, '#fff'); p.r(11, 11, 1, 1, '#5f9446') };
+  duo('teeny', 'aurora', grem); SP.gremR = spr(16, 16, grem); SP.gremL = flip(SP.gremR);
+  const dia = p => { p.r(4, 2, 8, 1, '#fff'); p.r(3, 3, 10, 1, '#d8f4ff'); p.r(2, 4, 12, 1, '#b0e4ff'); p.r(1, 5, 14, 2, '#8cd0f8'); for (let i = 0; i < 7; i++) p.r(2 + i, 7 + i, 12 - i * 2, 1, i < 3 ? '#6ab4ec' : '#4a90d8'); p.r(5, 3, 2, 4, '#fff'); p.l(7, 7, 8, 12, '#d8f4ff'); p.r(11, 4, 2, 2, '#e8fbff'); p.r(1, 6, 14, 1, '#d8f4ff') };
+  duo('diamond', 'jewels', dia); SP.dia = spr(16, 14, dia);
+  const bow = p => { p.l(4, 1, 9, 2, '#3a5a3c', 2); p.l(9, 2, 13, 7, '#4d8a48', 2); p.l(13, 7, 14, 12, '#3a5a3c', 2); p.b(4, 2, 1.8, 1.8, ['#2a2236', '#8a8c9c']); p.b(14, 12, 1.8, 1.8, ['#2a2236', '#8a8c9c']); p.l(4, 3, 7, 9, '#e8ecf4'); p.l(7, 9, 13, 12, '#e8ecf4'); p.l(2, 14, 12, 4, '#a8743c'); p.r(12, 2, 3, 3, '#e8eef8'); p.r(1, 13, 3, 2, '#ff8a30') };
+  duo('bow', 'season', bow); pink('flame', p => { p.l(3, 13, 10, 6, '#7a4a24', 2); p.r(2, 12, 3, 3, '#fff'); p.b(11, 5, 3.6, 4, ['#d83a30', '#ff8a30', '#ffd84a']); p.r(11, 1, 2, 2, '#ff8a30'); p.r(11, 5, 2, 3, '#fff') });
+  pink('disco', p => { p.r(8, 0, 1, 3, '#8a8c9c'); p.b(8, 8, 5.4, 5.4, ['#5a6a9a', '#8cb0e0', '#d8f4ff', '#fff']); for (let y = 4; y < 13; y += 2) for (let x = 4 + (y >> 1 & 1); x < 13; x += 2) if (hypot(x - 7.5, y - 7.5) < 5) p.r(x, y, 1, 1, ['#ff9ad0', '#8cf08c', '#ffe07a', '#7ab8ff'][(x + y * 3) % 4]) });
+  pink('fetch', p => { p.b(7, 6, 5, 5, LIVER); p.r(6, 1, 2, 7, '#f4f0ec'); p.r(1, 3, 3, 7, LIVER[0]); p.r(11, 3, 3, 7, LIVER[0]); p.r(4, 5, 1, 2, '#1b1322'); p.r(9, 5, 1, 2, '#1b1322'); p.r(6, 8, 2, 1, '#1b1322'); p.b(7.5, 11.5, 5.6, 2.8, ['#5a2a14', '#a05628', '#d08040']); p.r(5, 11, 5, 1, '#fff'); p.r(6, 10, 1, 3, '#fff'); p.r(8, 10, 1, 3, '#fff') });
+  ic('broom', p => { p.l(13, 1, 7, 8, '#b48250', 2); p.r(4, 8, 6, 2, '#c8302c'); for (let i = 0; i < 4; i++) p.l(5 + i, 10, 1 + i * 3, 15, i & 1 ? '#f0d070' : '#c89a3c', 2) });
+  const LTH = ['#4a2010', '#8a4420', '#b8642e', '#e09450'], ballD = p => { for (const [x, y, r] of [[4, 12, 2], [6, 10, 3.6], [8, 8, 4.3], [10, 6, 3.6], [12, 4, 2]]) p.b(x, y, r, r, LTH); p.l(3, 10, 6, 13, '#fff'); p.l(10, 3, 13, 6, '#fff'); p.l(6, 8, 9, 5, '#fff'); p.r(6, 6, 1, 1, '#fff'); p.r(8, 8, 1, 1, '#fff') }; duo('ball', 'mary', ballD);
+  const ballH = spr(16, 10, p => { p.b(8, 5, 7.8, 4.4, LTH); p.r(3, 2, 1, 6, '#fff'); p.r(12, 2, 1, 6, '#fff'); p.r(6, 3, 5, 1, '#fff'); p.r(6, 2, 1, 3, '#fff'); p.r(8, 2, 1, 3, '#fff'); p.r(10, 2, 1, 3, '#fff') }), ballU = spr(16, 16, ballD); SP.balls = [ballH, quarter(ballU), quarter(ballH), ballU];
   pink('wood', p => { for (const [x, y] of [[4, 12], [8, 12], [12, 12], [6, 8.5], [10, 8.5], [8, 5]]) { p.b(x, y, 2.3, 2.1, ['#5e3a24', '#875a34']); p.r(x - 1, y - 1, 2, 2, '#e6c78c') } });
   pink('dayoff', p => { p.l(1, 14, 12, 1, '#d8b070'); p.l(12, 1, 14, 9, '#e8f0ff'); p.r(13, 9, 2, 2, '#ff8a3c'); p.l(1, 4, 5, 6, BRN[2], 3); p.l(5, 6, 14, 12, '#4c5468', 2) });
   ic('sew', p => { p.r(3, 2, 8, 2, '#c49c62'); p.r(3, 12, 8, 2, '#c49c62'); p.r(4, 4, 6, 8, '#d8404a'); for (const y of [5, 7, 9, 11]) p.r(4, y, 6, 1, '#ff8a80'); p.l(14, 2, 11, 14, '#eef0f6'); p.l(10, 6, 14, 3, '#d8404a') });
@@ -381,22 +392,34 @@ function shove(o, r, slide) {   // push a round thing out of anything solid; cri
 
 // ---------- data ----------
 // Weapons: base numbers, then one entry per level up. d damage, cd seconds, n how many, a size, p goes through, dur seconds.
-// Jim's rule: every weapon covers both sides of you, or all the way around. For rod, axe and rifle, n counts pairs (one each way).
+// Jim's rule (2026-12-23): a weapon may start out covering one side, as long as leveling up earns the other. w2: 0 means one side until an
+// upgrade adds the second, always at level 3; without w2 it has both from the start. n counts pairs (one each way), or singles while w2 is 0.
 // ev is what it evolves into, w the boost that lets it.
 const WEP = {
-  rod: {n: 'Fly Rod', ic: 'rod', t: "Dad's fly rod. Whips in front of you, then behind.", ev: 'trout', w: 'jam', b: {d: 9, cd: 1.25, n: 1, a: 1}, up: [[{d: 4}, 'Damage +4'], [{d: 5}, 'Damage +5'], [{d: 5, a: .15}, 'Damage +5, longer cast'], [{cd: -.2}, 'Casts faster'], [{n: 1, a: .1}, 'One more cast each way'], [{d: 10, a: .15}, 'Damage +10, longer cast']]},
-  axe: {n: 'Splitting Axe', ic: 'axe', t: 'From the woodshed. One thrown high to each side.', ev: 'bunyan', w: 'tackle', b: {d: 18, cd: 3, n: 1, a: 1, p: 4}, up: [[{d: 10}, 'Damage +10'], [{n: 1}, 'One more axe each way'], [{p: 3}, 'Splits 3 more'], [{d: 10}, 'Damage +10'], [{d: 10, cd: -.5}, 'Damage +10, faster'], [{n: 1, p: 3}, 'One more axe each way, splits 3 more']]},
-  rifle: {n: 'Deer Rifle', ic: 'rifle', t: 'Shoots the closest critter, and one behind you.', ev: 'opening', w: 'coffee', b: {d: 10, cd: 1.15, n: 1, a: 1, p: 1}, up: [[{d: 4}, 'Damage +4'], [{cd: -.2}, 'Reloads faster'], [{n: 1}, 'One more shot each way'], [{p: 1}, 'Goes through 1 more'], [{n: 1}, 'One more shot each way'], [{d: 10, p: 1}, 'Damage +10, goes through 1 more']]},
+  rod: {n: 'Fly Rod', ic: 'rod', t: "Dad's fly rod. Whips out in front of you.", ev: 'trout', w: 'jam', b: {d: 12, cd: 1.25, n: 1, a: 1, w2: 0}, up: [[{d: 6}, 'Damage +6'], [{w2: 1}, 'Now whips behind you too'], [{d: 5, a: .15}, 'Damage +5, longer cast'], [{cd: -.2}, 'Casts faster'], [{n: 1, a: .1}, 'One more cast each way'], [{d: 10, a: .15}, 'Damage +10, longer cast']]},
+  axe: {n: 'Splitting Axe', ic: 'axe', t: 'From the woodshed. Thrown high in front of you.', ev: 'bunyan', w: 'tackle', b: {d: 24, cd: 3, n: 1, a: 1, p: 4, w2: 0}, up: [[{d: 12}, 'Damage +12'], [{w2: 1}, 'Now one flies behind you too'], [{n: 1}, 'One more axe each way'], [{d: 6, p: 3}, 'Damage +6, splits 3 more'], [{d: 6, cd: -.5}, 'Damage +6, faster'], [{n: 1, p: 3}, 'One more axe each way, splits 3 more']]},
+  rifle: {n: 'Deer Rifle', ic: 'rifle', t: 'Shoots the closest critter.', ev: 'opening', w: 'coffee', b: {d: 17, cd: 1.1, n: 1, a: 1, p: 1, w2: 0}, up: [[{d: 2, cd: -.2}, 'Damage +2, reloads faster'], [{w2: 1}, 'Now shoots one behind you too'], [{n: 1}, 'One more shot each way'], [{p: 1}, 'Goes through 1 more'], [{n: 1}, 'One more shot each way'], [{d: 10, p: 1}, 'Damage +10, goes through 1 more']]},
   sauna: {n: 'Sauna Steam', ic: 'sauna', t: 'A ring of heat that cooks anything close. Say SOW-na.', ev: 'sisu', w: 'kromer', b: {d: 5, cd: .5, n: 1, a: 1}, up: [[{a: .25, d: 1}, 'Bigger ring, damage +1'], [{d: 3}, 'Damage +3'], [{a: .2}, 'Bigger ring'], [{d: 3, cd: -.08}, 'Hotter, faster'], [{a: .25, d: 2}, 'Bigger ring, damage +2'], [{d: 5}, 'Damage +5']]},
   pasty: {n: 'Cast-Iron Pasties', ic: 'pasty', t: 'Circle around you, hot from the oven.', ev: 'paradise', w: 'boots', b: {d: 12, cd: 2.6, n: 2, a: 1, dur: 3.2}, up: [[{n: 1}, 'One more pasty'], [{a: .2, d: 4}, 'Wider circle, damage +4'], [{dur: .8, d: 4}, 'Lasts longer, damage +4'], [{n: 1}, 'One more pasty'], [{a: .15, dur: .6}, 'Wider, lasts longer'], [{n: 1, d: 8}, 'One more pasty, damage +8']]},
   dog: {n: 'Hunting Dogs', ic: 'dog', t: 'Buddy the spaniel charges ahead, then behind.', ev: 'kennel', w: 'whistle', b: {d: 7, cd: 1.8, n: 1, a: 1}, up: [[{n: 1, d: 4}, 'Nubs the spaniel joins. Damage +4'], [{n: 1, d: 5, cd: -.2}, 'Sally the setter joins. Damage +5'], [{n: 1, d: 6, cd: -.3, a: .15}, 'Katie the setter joins. Damage +6']]},
-  rocket: {n: 'Bottle Rockets', ic: 'rocket', t: 'One each way. They pop and burn a circle.', ev: 'fourth', w: 'tape', b: {d: 15, cd: 2.1, n: 1, a: 1, dur: .5}, up: [[{d: 6}, 'Damage +6'], [{a: .2}, 'Bigger pop'], [{n: 1}, 'One more each way'], [{cd: -.4}, 'Lights faster'], [{d: 8, a: .15}, 'Damage +8, bigger pop'], [{n: 1, d: 6}, 'One more each way, damage +6']]},
+  rocket: {n: 'Bottle Rockets', ic: 'rocket', t: 'Flies at the closest critter, pops, and burns a circle.', ev: 'fourth', w: 'tape', b: {d: 18, cd: 2.1, n: 1, a: 1, dur: .5, w2: 0}, up: [[{d: 3, a: .2}, 'Damage +3, bigger pop'], [{w2: 1}, 'Now one goes behind you too'], [{n: 1}, 'One more each way'], [{cd: -.4}, 'Lights faster'], [{d: 8, a: .15}, 'Damage +8, bigger pop'], [{n: 1, d: 6}, 'One more each way, damage +6']]},
   pop: {n: 'Shaken Pop', ic: 'pop', t: 'Sticky puddles on both sides. Slows critters.', ev: 'jackpot', w: 'agate', b: {d: 6, cd: 3, n: 1, a: 1, dur: 2.4}, up: [[{d: 3}, 'Damage +3'], [{a: .25}, 'Bigger puddles'], [{n: 1}, 'One more can each way'], [{dur: .8, d: 3}, 'Lasts longer, damage +3'], [{cd: -.6}, 'Shakes faster'], [{n: 1, d: 4}, 'One more can each way, damage +4']]},
   paddle: {n: "Clyde's Paddle", ic: 'paddle', t: "Clyde's big swing goes all the way around. Knocks them back.", ev: 'voyageur', w: 'flannel', b: {d: 16, cd: 2.2, n: 1, a: 1}, up: [[{d: 7}, 'Damage +7'], [{a: .15}, 'Longer paddle'], [{cd: -.4}, 'Swings faster'], [{d: 10}, 'Damage +10'], [{n: 1}, 'Goes around twice'], [{d: 12, a: .2}, 'Damage +12, longer paddle']]},
   net: {n: 'Smelt Net', ic: 'net', t: 'A net on each side. Holds critters still.', ev: 'smelt', w: 'dope', b: {d: 13, cd: 2.8, n: 1, a: 1, dur: 1.1}, up: [[{d: 7}, 'Damage +7'], [{a: .2}, 'Bigger nets'], [{dur: .4}, 'Holds longer'], [{n: 1}, 'One more each way'], [{d: 9, cd: -.5}, 'Damage +9, faster'], [{n: 1, a: .15}, 'One more each way, bigger nets']]},
   bass: {n: 'Bass Guitar', ic: 'bass', t: 'Metal. Every note rolls out in a ring around you.', ev: 'metal', w: 'sketch', b: {d: 9, cd: 1.9, n: 1, a: 1}, up: [[{d: 4}, 'Damage +4'], [{a: .2}, 'Notes roll farther'], [{cd: -.3}, 'Plays faster'], [{d: 5}, 'Damage +5'], [{n: 1}, 'One more note'], [{d: 8, a: .2}, 'Damage +8, rolls farther']]},
-  car: {n: 'Stock Car', ic: 'car', t: 'One peels out each way. Runs everything over.', ev: 'derby', w: 'socket', b: {d: 13, cd: 2.5, n: 1, a: 1}, up: [[{d: 6}, 'Damage +6'], [{a: .2}, 'Bigger car, longer drive'], [{n: 1}, 'One more each way'], [{cd: -.5}, 'Starts faster'], [{d: 8, a: .15}, 'Damage +8, bigger car'], [{n: 1, d: 6}, 'One more each way, damage +6']]},
-  pin: {n: 'Rolling Pin', ic: 'pin', t: 'Rolls out each way, then rolls back.', ev: 'sale', w: 'sew', b: {d: 9, cd: 2.3, n: 1, a: 1}, up: [[{d: 4}, 'Damage +4'], [{a: .2}, 'Rolls farther'], [{d: 5}, 'Damage +5'], [{n: 1}, 'One more each way'], [{cd: -.5}, 'Rolls faster'], [{n: 1, d: 6}, 'One more each way, damage +6']]},
+  car: {n: 'Stock Car', ic: 'car', t: 'Peels out at the closest critter. Runs everything over.', ev: 'derby', w: 'socket', b: {d: 16, cd: 2.5, n: 1, a: 1, w2: 0}, up: [[{d: 3, a: .2}, 'Damage +3, bigger car, longer drive'], [{w2: 1}, 'Now one peels out behind you too'], [{n: 1}, 'One more each way'], [{cd: -.5}, 'Starts faster'], [{d: 8, a: .15}, 'Damage +8, bigger car'], [{n: 1, d: 6}, 'One more each way, damage +6']]},
+  pin: {n: 'Rolling Pin', ic: 'pin', t: 'Rolls at the closest critter, then rolls back.', ev: 'sale', w: 'sew', b: {d: 11, cd: 2.3, n: 1, a: 1, w2: 0}, up: [[{d: 4, a: .2}, 'Damage +4, rolls farther'], [{w2: 1}, 'Now one rolls behind you too'], [{d: 3}, 'Damage +3'], [{n: 1}, 'One more each way'], [{cd: -.5}, 'Rolls faster'], [{n: 1, d: 6}, 'One more each way, damage +6']]},
+  ball: {n: 'Bill Ball', ic: 'ball', t: 'Nobody knows where Bill will throw it. Takes funny bounces.', ev: 'mary', w: 'whistle', b: {d: 20, cd: 1.5, n: 1, a: 1, p: 3}, up: [[{d: 7}, 'Damage +7'], [{n: 1}, 'A second ball, thrown the opposite way'], [{p: 2}, 'Two more bounces'], [{d: 9}, 'Damage +9'], [{n: 1, cd: -.3}, 'One more ball, throws faster'], [{n: 1, d: 8}, 'One more ball, damage +8']]},
+  teeny: {n: 'Teeny Tiny', ic: 'teeny', t: 'A gremlin who tosses lights. They land in a circle around you.', ev: 'aurora', w: 'jam', b: {d: 18, cd: .34, n: 1, a: 1.12}, up: [[{d: 8}, 'Damage +8'], [{n: 1}, 'Lights on the other side too'], [{a: .25}, 'Bigger lights'], [{cd: -.08}, 'Tosses faster'], [{d: 8}, 'Damage +8'], [{d: 10, a: .2}, 'Damage +10, bigger lights']]},
+  diamond: {n: 'Diamond', ic: 'diamond', t: 'Goes through everything and bounces off the edges.', ev: 'jewels', w: 'agate', b: {d: 11, cd: 3, n: 1, a: 1, dur: 2.2}, up: [[{d: 5}, 'Damage +5'], [{n: 1}, 'A second one, the other way'], [{dur: .6}, 'Lasts longer'], [{d: 6}, 'Damage +6'], [{n: 1, cd: -.3}, 'One more, thrown faster'], [{d: 8, dur: .5}, 'Damage +8, lasts longer']]},
+  bow: {n: 'Bo', ic: 'bow', t: 'One heavy arrow, right through a line of critters.', ev: 'season', w: 'socket', b: {d: 26, cd: 1.9, n: 1, a: 1, p: 3, w2: 0}, up: [[{d: 8}, 'Damage +8'], [{w2: 1}, 'Now shoots one behind you too'], [{p: 2}, 'Goes through 2 more'], [{cd: -.4}, 'Draws faster'], [{n: 1}, 'One more arrow each way'], [{d: 14, p: 2}, 'Damage +14, goes through 2 more']]},
+  aurora: {n: 'Northern Lights', ic: 'aurora', from: 'teeny', t: 'The whole sky comes down to play.', b: {d: 34, cd: .2, n: 4, a: 1.6}},
+  jewels: {n: 'Crown Jewels', ic: 'jewels', from: 'diamond', t: 'They never stop bouncing.', b: {d: 38, cd: 2, n: 6, a: 1.5, dur: 3.2}},
+  season: {n: 'Bow Season', ic: 'season', from: 'bow', t: 'October 1st. Nothing stops these arrows.', b: {d: 66, cd: .85, n: 3, a: 1.5, p: 999}},
+  flame: {n: 'Flaming Arrows', ic: 'flame', from: 'bow', fuse: ['bow', 'rocket'], t: 'Every hit goes off like a firecracker.', b: {d: 46, cd: .9, n: 3, a: 1.4, p: 4}},
+  disco: {n: 'Teeny Tiny Disco', ic: 'disco', from: 'teeny', fuse: ['teeny', 'diamond'], mix: ['aurora', 'jewels'], t: 'Shine the lights through the diamonds. Dance.', b: {d: 1, cd: 1, n: 1, a: 1}},
+  fetch: {n: 'Fetch!', ic: 'fetch', from: 'ball', fuse: ['ball', 'dog'], mix: ['mary', 'kennel'], t: 'Every dog. Every ball. Nobody brings one back.', b: {d: 1, cd: 1, n: 1, a: 1}},
+  mary: {n: 'Hail Mary', ic: 'mary', from: 'ball', t: 'Everybody go long!', b: {d: 44, cd: 1.1, n: 8, a: 1.5, p: 8}},
   metal: {n: 'Heavy Metal', ic: 'metal', from: 'bass', t: 'Turn it up until the windows rattle.', b: {d: 34, cd: .9, n: 2, a: 1.75}},
   derby: {n: 'Demolition Derby', ic: 'derby', from: 'car', t: 'Fair week. Cars go every which way.', b: {d: 44, cd: 1.15, n: 4, a: 1.5}},
   sale: {n: 'Bake Sale', ic: 'sale', from: 'pin', t: 'Pins roll everywhere. Hits may heal you.', b: {d: 30, cd: 1.1, n: 4, a: 1.6}},
@@ -452,14 +475,14 @@ const BUFF = {
   cook: {n: "Mom's Cooking", ic: 'bread', t: 'Start with 10 more health.', c: COST}, wood: {n: 'Chop Wood', ic: 'axe', t: 'Every weapon hits 5% harder.', c: COST},
   chores: {n: 'Morning Chores', ic: 'boots', t: 'Move 3% faster.', c: COST}, arms: {n: 'Long Arms', ic: 'tackle', t: 'Pick things up from 15% farther.', c: COST},
   route: {n: 'Can Route', ic: 'can', t: 'Cans pay 10% more.', c: COST}, second: {n: 'Second Helping', ic: 'toast', t: 'Get back up, once a run.', c: [150]},
-  reroll: {n: 'Picky Eater', ic: 'plate3', t: 'One more reroll a run.', c: [15, 30, 50, 80, 120]}
+  reroll: {n: 'Picky Eater', ic: 'plate3', t: 'One more reroll a run.', c: [15, 30, 50, 80, 120]}, remove: {n: 'Spring Cleaning', ic: 'broom', t: 'Remove one more thing a run.', c: [15, 30, 50, 80, 120]}
 };
 const SKINS = {
   play: {n: 'Play Clothes', t: 'The everyday ones.', c: 0}, blaze: {n: 'Blaze Orange', t: 'Nobody will mistake you for a deer.', c: 30}, sled: {n: 'Snowmobile Suit', t: 'Warm. Very warm. It is July.', c: 60},
   picture: {n: 'Picture Day', t: 'Red vest, white turtleneck. Smile!', c: 40}, gold: {n: 'Green and Gold', t: 'For Sundays in the fall.', c: 100}, dnr: {n: 'Ranger Suit', t: "Still won't fool the DNR.", c: 180}, solid: {n: 'Solid Gold', t: 'That is a lot of pop cans.', c: 400}
 };
 // Hard opens after the first win. hp, s speed, d damage, sp time between spawns, pay for cans
-const HARD = {hp: 2, s: 1.14, d: 2, sp: .68, pay: 1.5}, EASY = {hp: 1.42, s: 1.06, d: 1.55, sp: .85, pay: 1};
+const HARD = {hp: 1.82, s: 1.14, d: 1.92, sp: .68, pay: 1.5}, EASY = {hp: 1.31, s: 1.06, d: 1.5, sp: .85, pay: 1};
 
 // ---------- game ----------
 let mode = 'load', T = 0, G = null, shake = 0, menuT = 0, ui = [], sel = 0, stick = null, bot = null, tab = 0, page = -1, note = '', ask = '', save = {best: 0, wins: 0, cans: 0, mute: false, buffs: {}, own: ['play'], skin: 'play', who: 'jim', heroes: ['jim'], found: {}, hard: false, bestH: 0, winsH: 0};
@@ -477,7 +500,7 @@ function choose(k) {   // first tap says who it is and the price, the second one
 }
 function newGame() {
   const S = {xp: 1, d: 1, s: 1, r: 1, hp: 0, heal: 0, arm: 0, ...HEROES[who()][3]}, hp0 = 100 + 10 * U('cook') + S.hp;
-  G = {S, pools: [], food: 20, bl: 55, plate: 0, pl: 70, power: 0, rings: [], as: {}, re: 1 + U('reroll'), auto: '', say: random() < .2 ? {s: words(), t: -3.6} : null, M: save.hard && save.wins ? HARD : EASY, lives: U('second'), safe: 0, t: 0, x: HX + 30, y: HY + 105, hp: hp0, mhp: hp0, dir: 1, mv: 0, an: 0, hurt: 0, lv: 1, xp: 0, need: 5, kills: 0, cans: 0, weps: [], boosts: {}, foes: [], shots: [], gems: [], items: [], fx: [], nums: [], slash: [], sp: 0, ev: 0, grid: new Map(), id: 0, banner: null, done: 0, won: false, dealt: {}, bugs: Array.from({length: 26}, () => ({x: random() * 700, y: random() * 700, p: random() * 9}))};
+  G = {S, pools: [], food: 20, bl: 55, plate: 0, pl: 70, power: 0, rings: [], as: {}, re: 1 + U('reroll'), rm: 1 + U('remove'), rmv: 0, out: {}, auto: '', say: random() < .2 ? {s: words(), t: -3.6} : null, M: save.hard && save.wins ? HARD : EASY, lives: U('second'), safe: 0, t: 0, x: HX + 30, y: HY + 105, hp: hp0, mhp: hp0, dir: 1, mv: 0, an: 0, hurt: 0, lv: 1, xp: 0, need: 5, kills: 0, cans: 0, weps: [], boosts: {}, foes: [], shots: [], gems: [], items: [], fx: [], nums: [], slash: [], sp: 0, ev: 0, grid: new Map(), id: 0, banner: null, done: 0, won: false, dealt: {}, bugs: Array.from({length: 26}, () => ({x: random() * 700, y: random() * 700, p: random() * 9}))};
   note = ''; ask = ''; addWep(HEROES[who()][1]); for (const [x, y] of stones0) G.items.push({k: 'stone', x, y});
   banner(G.M === HARD ? '9802, Hard' : '9802', 'Make it to supper: 10 minutes'); mode = 'play'; stick = null; song(1);
 }
@@ -490,8 +513,8 @@ const reach = () => 30 * (1 + .35 * B('tackle')) * (1 + .15 * U('arms')) * G.S.r
 function options() {
   const o = [];
   const full = G.weps.length >= SLOTS, bfull = Object.keys(G.boosts).length >= SLOTS;
-  for (const k in WEP) { const D = WEP[k]; if (D.from || has(D.ev) || FUSED.some(f => WEP[f].fuse.includes(k) && has(f))) continue; const w = has(k); if (w ? w.lv < topLv(k) : !full) o.push({t: 'w', k, lv: w ? w.lv + 1 : 1, wt: w ? 1.35 : 1}) }
-  for (const k in BOOST) if (B(k) < BMAX && (B(k) || !bfull)) o.push({t: 'b', k, lv: B(k) + 1, wt: .85});
+  for (const k in WEP) { const D = WEP[k]; if (D.from || G.out[k] || has(D.ev) || FUSED.some(f => WEP[f].fuse.includes(k) && has(f))) continue; const w = has(k); if (w ? w.lv < topLv(k) : !full) o.push({t: 'w', k, lv: w ? w.lv + 1 : 1, wt: w ? 1.35 : 1}) }
+  for (const k in BOOST) if (!G.out[k] && B(k) < BMAX && (B(k) || !bfull)) o.push({t: 'b', k, lv: B(k) + 1, wt: .85});
   return o;
 }
 function deal(n) { const o = options(), r = []; while (r.length < n && o.length) { let s = o.reduce((a, b) => a + b.wt, 0) * random(), i = 0; while ((s -= o[i].wt) > 0 && i < o.length - 1) i++; r.push(o.splice(i, 1)[0]) } if (!r.length) r.push({t: 'toast'}, {t: 'cans'}); return r }
@@ -502,7 +525,7 @@ function info(o) {
   return o.t === 'toast' ? {n: 'Trenary Toast', ic: 'toast', t: 'Heals 40.', lv: ''} : {n: 'Pop Cans', ic: 'can', t: 'Ten cents each. Worth ' + cash(pay(5)) + '.', lv: ''};
 }
 function take(o) {
-  if (o.t === 'e' || o.t === 'f') { const w = has(o.a); if (o.t === 'f') G.weps = G.weps.filter(q => q.k !== o.b); Object.assign(w, {k: o.k, lv: 1, t: 0, on: 0, dogs: null, pos: null, R: 0, sw: null, sub: null, car: null}); calc(w); if (!bot) { save.found[o.k] = 1; store() } G.got = [{t: 'w', k: o.k, lv: 1}]; return }
+  if (o.t === 'e' || o.t === 'f') { const w = has(o.a); if (o.t === 'f') G.weps = G.weps.filter(q => q.k !== o.b); Object.assign(w, {k: o.k, lv: 1, t: 0, on: 0, dogs: null, pos: null, R: 0, sw: null, sub: null, car: null, gx: undefined}); calc(w); if (!bot) { save.found[o.k] = 1; store() } G.got = [{t: 'w', k: o.k, lv: 1}]; return }
   if (o.t === 'wait') return regular();
   if (o.t === 'w') { const w = has(o.k); if (w) { w.lv++; calc(w) } else addWep(o.k) } else if (o.t === 'b') { G.boosts[o.k] = B(o.k) + 1; if (o.k === 'whistle' || o.k === 'tape') G.weps.forEach(calc); if (o.k === 'flannel') { G.mhp += 15; G.hp += 15 } if (o.k === 'jam') { G.mhp += 10; G.hp += 10 } } else if (o.t === 'toast') heal(40); else G.cans += pay(5) }
 const heal = n => { G.hp = min(G.mhp, G.hp + n) };
@@ -511,10 +534,17 @@ function ready() {
   const full = k => { const w = has(k); return w && w.lv >= topLv(k) }, r = [];
   for (const [a, b, k] of COMBOS) if (WEP[k].fuse ? full(a) && full(b) : full(a) && B(b)) r.push({t: WEP[k].fuse ? 'f' : 'e', a, b, k}); return r;
 }
-function levelUp() { G.xp -= G.need; G.lv++; heal(5 * B('sew')); G.need = round(5 + (G.lv - 1) * 3.6 + (G.lv > 16 ? (G.lv - 16) * 5 : 0)); if (G.auto && !options().length) return extra(); G.hdr = 'Level up!'; G.cards = deal(3 + (random() < .15 * B('agate'))); mode = 'level'; menuT = 0; sel = 0; stick = null; sfx('level') }
+function levelUp() { G.xp -= G.need; G.lv++; heal(5 * B('sew')); G.need = round(5 + (G.lv - 1) * 3.6 + (G.lv > 16 ? (G.lv - 16) * 5 : 0)); if (G.auto && !options().length) return extra(); G.hdr = 'Level up!'; G.rmv = 0; G.cards = deal(3 + (random() < .15 * B('agate'))); mode = 'level'; menuT = 0; sel = 0; stick = null; sfx('level') }
 const AUTO = {toast: 'Always health', cans: 'Always cans', mix: 'Mix it up'};
 function extra() { const t = G.auto === 'mix' ? pick(['toast', 'cans']) : G.auto; take({t}); G.nums.push({x: G.x, y: G.y - 34, n: t === 'toast' ? 'Trenary Toast +40' : 'Cans +' + cash(pay(5)), t: 1.2, c: t === 'toast' ? '#8cf08c' : '#ffe07a'}); sfx('level') }
-function reroll() { if (G.re > 0 && G.cards[0].t !== 'toast' && G.hdr === 'Level up!') { G.re--; G.cards = deal(G.cards.length); menuT = 0; sel = 0; sfx('pick') } }
+function reroll() { if (G.re > 0 && !G.rmv && G.cards[0].t !== 'toast' && G.hdr === 'Level up!') { G.re--; G.cards = deal(G.cards.length); menuT = 0; sel = 0; sfx('pick') } }
+// Remove: pick a card you don't have yet, and it never comes up again this run
+const canRemove = o => o.t === 'w' ? !has(o.k) : o.t === 'b' && !B(o.k);
+function removing() { if (G.hdr !== 'Level up!' || G.cards[0].t === 'toast') return; if (G.rmv) G.rmv = 0; else if (G.rm > 0 && G.cards.some(canRemove)) G.rmv = 1; else return; menuT = 0; sel = 0; sfx('pick') }
+function removeCard(i) {
+  const o = G.cards[i]; if (!canRemove(o)) return sfx('ouch'); G.out[o.k] = 1; G.rm--; G.rmv = 0; menuT = 0; sel = 0; sfx('crack');
+  const L = options().filter(q => !G.cards.some(c => c.k === q.k && c.t === q.t)); if (L.length) G.cards[i] = pick(L); else G.cards.splice(i, 1); if (!G.cards.length) G.cards = deal(1);
+}
 function regular() { const got = G.got = []; for (let i = random() < .25 ? 3 : 1; i--;) { const o = options().filter(o => o.t === 'w' ? has(o.k) : B(o.k)); const c = o.length ? pick(o) : {t: 'toast'}; take(c); got.push(c) } }
 function openCooler() {   // with something ready, you choose; otherwise it holds regular upgrades
   const r = ready(); G.cans += pay(10); menuT = 0; sel = 0; stick = null; sfx('chest');
@@ -559,17 +589,18 @@ function crack(b) {   // a river rock splits open
 const stones = (x, y, r) => { for (const b of G.items) if (b.k === 'stone' && !b.dead && hypot(b.x - x, b.y - 5 - y) < r + 7) crack(b) };
 
 function closest(far, r = 200) { let b = null; for (const e of G.foes) { const dx = e.x - G.x, dy = e.y - G.y, d = hypot(dx, dy); if (e.hp > 0 && d < r && (!far || dx * far[0] + dy * far[1] < -.5 * d)) { r = d; b = e } } return b }
-function ways(n) {   // n pairs of [angle, distance]: at the closest critter and the closest behind, then evenly around
+function ways(n, one) {   // one: only the closest critter's side. n pairs of [angle, distance]: at the closest critter and the closest behind, then evenly around
   const at = e => [Math.atan2(e.y - G.y, e.x - G.x), hypot(e.x - G.x, e.y - G.y)], f = closest(), p = f ? at(f) : [G.dir > 0 ? 0 : Math.PI, 50], b = closest([cos(p[0]), sin(p[0])]), q = b ? at(b) : [p[0] + Math.PI, 50], r = [p, q];
-  for (let i = 1; i < n; i++) r.push([p[0] + i * Math.PI / n, 55], [p[0] + i * Math.PI / n + Math.PI, 55]); return r;
+  for (let i = 1; i < n; i++) r.push([p[0] + i * Math.PI / n, 55], [p[0] + i * Math.PI / n + Math.PI, 55]); return one ? r.filter((_, i) => !(i & 1)) : r;
 }
 const lob = (k, net, [a, d], s, r) => { d = clamp(d, 22, 80); G.pools.push({w: k, net, x: G.x + cos(a) * d, y: G.y + sin(a) * d, x0: G.x, y0: G.y - 10, r: r * s.a, t: s.dur, m: s.dur, dm: s.d, tk: 0, dl: .25}) };
+const LIGHTS = ['#8cf08c', '#7ab8ff', '#ff9ad0', '#ffe07a', '#c8a0ff'];
 const wave = (k, s, dl) => { G.rings.push({w: k, r: 4, R: 62 * s.a, dm: s.d, dl, hit: new Set()}); sfx('bass') };
 function fire(w, dt) {
   if (w.sub) { for (const o of w.sub) fire(o, dt); w.R = (w.sub.find(o => o.R) || w).R; return }   // two powered-up weapons in one
-  const s = w.s, k = w.k, c = cdm(); w.t -= dt;
-  if (k === 'rod' || k === 'trout' || k === 'limit') { if (w.t <= 0) { w.t = s.cd * c; for (let i = 0; i < s.n * 2; i++) G.slash.push({dl: i * .11, d: i & 1 ? -G.dir : G.dir, oy: -(i >> 1) * 15 * s.a + (s.n > 1 ? 6 : 0), a: s.a, t: .24, w: k, dm: s.d}) } }
-  else if (k === 'axe') { if (w.t <= 0) { w.t = s.cd * c; for (let i = 0; i < s.n * 2; i++) G.shots.push({k, x: G.x, y: G.y - 12, vx: (i & 1 ? -G.dir : G.dir) * (rnd(20, 40) + (i >> 1) * 36), vy: -rnd(215, 245), g: 390, r: 9, p: s.p, dm: s.d, t: 2.4, hit: new Set(), dl: (i >> 1) * .12}); sfx('throw') } }
+  const s = w.s, k = w.k, c = cdm(), one = s.w2 === 0; w.t -= dt;
+  if (k === 'rod' || k === 'trout' || k === 'limit') { if (w.t <= 0) { w.t = s.cd * c; for (let i = 0; i < s.n * 2; i += one ? 2 : 1) G.slash.push({dl: i * .11, d: i & 1 ? -G.dir : G.dir, oy: -(i >> 1) * 15 * s.a + (s.n > 1 ? 6 : 0), a: s.a, t: .24, w: k, dm: s.d}) } }
+  else if (k === 'axe') { if (w.t <= 0) { w.t = s.cd * c; for (let i = 0; i < s.n * 2; i += one ? 2 : 1) G.shots.push({k, x: G.x, y: G.y - 12, vx: (i & 1 ? -G.dir : G.dir) * (rnd(20, 40) + (i >> 1) * 36), vy: -rnd(215, 245), g: 390, r: 9, p: s.p, dm: s.d, t: 2.4, hit: new Set(), dl: (i >> 1) * .12}); sfx('throw') } }
   else if (k === 'bunyan') { if (w.t <= 0) { w.t = s.cd * c; w.on += .35; for (let i = 0; i < s.n; i++) { const a = w.on + i / s.n * TAU; G.shots.push({k, x: G.x, y: G.y - 8, vx: cos(a) * 125, vy: sin(a) * 125, curl: 1.1, r: 17, p: 999, dm: s.d, t: 2.6, hit: new Set(), dl: 0}) } sfx('throw') } }
   else if (k === 'rifle' || k === 'opening') {
     if (w.t <= 0) { w.t = s.cd * c; w.q = s.n; w.qt = 0 }
@@ -579,13 +610,26 @@ function fire(w, dt) {
       let b = aim();
       if (!b) b = G.items.find(i => i.k === 'stone' && hypot(i.x - G.x, i.y - G.y) < 110);
       const angle = e => Math.atan2(e.y - (e.D ? e.D.f || 5 : 5) - (G.y - 9), e.x - G.x), a0 = b && angle(b), back = b && aim([cos(a0), sin(a0)]);   // the second shot goes to the closest one on the far side, or straight back
-      if (b) for (const a of [a0, back ? angle(back) : a0 + Math.PI]) { const u = cos(a), v = sin(a); G.shots.push({k: 'bullet', w: k, x: G.x + u * 9, y: G.y - 9 + v * 9, vx: u * 330, vy: v * 330, r: 4 * s.a, p: s.p, dm: s.d, t: .9, hit: new Set(), dl: 0}); G.fx.push({k: 'flash', x: G.x + u * 12, y: G.y - 9 + v * 12, t: .06}); sfx('shot') }
+      if (b) for (const a of one ? [a0] : [a0, back ? angle(back) : a0 + Math.PI]) { const u = cos(a), v = sin(a); G.shots.push({k: 'bullet', w: k, x: G.x + u * 9, y: G.y - 9 + v * 9, vx: u * 330, vy: v * 330, r: 4 * s.a, p: s.p, dm: s.d, t: .9, hit: new Set(), dl: 0}); G.fx.push({k: 'flash', x: G.x + u * 12, y: G.y - 9 + v * 12, t: .06}); sfx('shot') }
     }
   }
-  else if (k === 'rocket' || k === 'fourth') { if (w.t <= 0) { w.t = s.cd * c; for (const [a, d] of ways(s.n)) G.shots.push({k: 'rocket', w: k, x: G.x, y: G.y - 8, vx: cos(a) * 190, vy: sin(a) * 190, r: 5, p: 1, dm: s.d * .5, bd: s.d, br: 24 * s.a, t: min(s.dur, max(.18, d / 190 + .05)), hit: new Set(), dl: 0}); sfx('throw') } }
+  else if (k === 'rocket' || k === 'fourth') { if (w.t <= 0) { w.t = s.cd * c; for (const [a, d] of ways(s.n, one)) G.shots.push({k: 'rocket', w: k, x: G.x, y: G.y - 8, vx: cos(a) * 190, vy: sin(a) * 190, r: 5, p: 1, dm: s.d * .5, bd: s.d, br: 24 * s.a, t: min(s.dur, max(.18, d / 190 + .05)), hit: new Set(), dl: 0}); sfx('throw') } }
   else if (k === 'bass' || k === 'metal') { if (w.t <= 0) { w.t = s.cd * c; for (let i = 0; i < s.n; i++) wave(k, s, i * .22) } }
-  else if (k === 'car' || k === 'derby') { if (w.t <= 0) { w.t = s.cd * c; for (const [a] of ways(s.n)) G.shots.push({k: 'car', w: k, x: G.x, y: G.y - 5, vx: cos(a) * 185, vy: sin(a) * 185, r: 9 * s.a, p: 999, dm: s.d, t: .62 * s.a, hit: new Set(), dl: 0}); sfx('car') } }
-  else if (k === 'pin' || k === 'sale') { if (w.t <= 0) { w.t = s.cd * c; for (const [a] of ways(s.n)) G.shots.push({k: 'pin', w: k, x: G.x, y: G.y - 5, vx: cos(a) * 165, vy: sin(a) * 165, r: 8, p: 999, dm: s.d, t: .9 * s.a, turn: .45 * s.a, hit: new Set(), dl: 0}); sfx('throw') } }
+  else if (k === 'car' || k === 'derby') { if (w.t <= 0) { w.t = s.cd * c; for (const [a] of ways(s.n, one)) G.shots.push({k: 'car', w: k, x: G.x, y: G.y - 5, vx: cos(a) * 185, vy: sin(a) * 185, r: 9 * s.a, p: 999, dm: s.d, t: .62 * s.a, hit: new Set(), dl: 0}); sfx('car') } }
+  else if (k === 'pin' || k === 'sale') { if (w.t <= 0) { w.t = s.cd * c; for (const [a] of ways(s.n, one)) G.shots.push({k: 'pin', w: k, x: G.x, y: G.y - 5, vx: cos(a) * 165, vy: sin(a) * 165, r: 8, p: 999, dm: s.d, t: .9 * s.a, turn: .45 * s.a, hit: new Set(), dl: 0}); sfx('throw') } }
+  else if (k === 'teeny' || k === 'aurora') {   // the gremlin floats at your shoulder; his lights fall on spots that circle you
+    const gx = G.x - G.dir * 17, gy = G.y - 25 + sin(G.t * 3) * 3; w.gx = w.gx === undefined || abs(w.gx - gx) > 90 ? gx : w.gx + (gx - w.gx) * min(1, dt * 7); w.gy = w.gy === undefined || abs(w.gy - gy) > 90 ? gy : w.gy + (gy - w.gy) * min(1, dt * 7); w.a = (w.a || 0) + dt * 1.5;
+    if (w.t <= 0) { w.t = s.cd * c; for (let i = 0; i < s.n; i++) { const a = w.a + i / s.n * TAU, R = 48 * sqrt(s.a) * rnd(.7, 1.25), x = G.x + cos(a) * R + rnd(-9, 9), y = G.y - 4 + sin(a) * R * .85 + rnd(-9, 9); G.shots.push({k: 'light', w: k, x: w.gx, y: w.gy, vx: (x - w.gx) / .26, vy: (y - w.gy) / .26, r: 0, p: 0, dm: 0, bd: s.d, br: 13 * s.a, t: .26, c: pick(LIGHTS), hit: new Set(), dl: 0}) } }
+  }
+  else if (k === 'diamond' || k === 'jewels') {
+    if (w.t <= 0) { w.t = s.cd * c; const a0 = ways(1)[0][0]; for (let i = 0; i < s.n; i++) { const a = a0 + i / s.n * TAU + rnd(-.14, .14); G.shots.push({k: 'dia', w: k, x: G.x, y: G.y - 8, vx: cos(a) * 210, vy: sin(a) * 210, r: 7 * s.a, z: s.a, p: 999, dm: s.d, t: s.dur, hit: new Set(), dl: 0}) } sfx('gem') }
+  }
+  else if (k === 'bow' || k === 'season' || k === 'flame') {
+    if (w.t <= 0) { w.t = s.cd * c; for (const [a] of ways(s.n, one)) G.shots.push({k: 'arrow', w: k, x: G.x, y: G.y - 9, vx: cos(a) * 300, vy: sin(a) * 300, r: 6 * sqrt(s.a), p: s.p, dm: s.d, fl: k === 'flame' ? s : 0, t: .75 * s.a, hit: new Set(), dl: 0}); sfx('whip') }
+  }
+  else if (k === 'ball' || k === 'mary') {   // any old direction; two or more spread evenly around, so the second one covers the other side
+    if (w.t <= 0) { w.t = s.cd * c; const a0 = random() * TAU; for (let i = 0; i < s.n; i++) { const a = a0 + i / s.n * TAU; G.shots.push({k: 'ball', w: k, x: G.x, y: G.y - 8, vx: cos(a) * 190, vy: sin(a) * 190, r: 8, p: s.p, dm: s.d, t: .75 * s.a, hit: new Set(), dl: 0}) } sfx('throw') }
+  }
   else if (k === 'hans') {   // a lap every .8 seconds, and a wave from the stereo
     w.h = (w.h || 0) + dt * TAU / .8; const R = 44 * s.a; w.car = [G.x + cos(w.h) * R, G.y - 4 + sin(w.h) * R * .75, -sin(w.h)];
     near(w.car[0], w.car[1], 17, e => { if (G.t - (e.hh ?? -9) > .35) { e.hh = G.t; const d = hypot(e.x - G.x, e.y - G.y) || 1; hurtFoe(e, s.d, (e.x - G.x) / d * 150, (e.y - G.y) / d * 150, k) } }); stones(w.car[0], w.car[1], 12); if (w.t <= 0) { w.t = s.cd * c; wave(k, {...s, d: s.d * .6}, 0) }
@@ -671,8 +715,9 @@ function step(dt) {
   for (const s of G.shots) {
     if (s.dl > 0) { s.dl -= dt; s.x = G.x; s.y = G.y - 12; continue }
     s.t -= dt; if (s.turn && s.t < s.turn) { s.turn = 0; s.vx *= -1; s.vy *= -1; s.hit.clear() } if (s.g) s.vy += s.g * dt; if (s.curl) { const a = s.curl * dt, c = cos(a), q = sin(a), vx = s.vx; s.vx = vx * c - s.vy * q; s.vy = vx * q + s.vy * c } s.x += s.vx * dt; s.y += s.vy * dt; const q = hypot(s.vx, s.vy) || 1;
-    near(s.x, s.y + 5, s.r, e => { if (s.hit.has(e.id) || s.p <= 0) return; s.hit.add(e.id); s.p--; hurtFoe(e, s.dm, s.vx / q * 80, s.vy / q * 50, s.w || s.k); if (s.p <= 0) { s.t = 0; return false } }); stones(s.x, s.y, s.r);
-    if (s.bd && s.t <= 0) { near(s.x, s.y, s.br, e => { const d = hypot(e.x - s.x, e.y - s.y) || 1; hurtFoe(e, s.bd, (e.x - s.x) / d * 60, (e.y - s.y) / d * 60, s.w) }); stones(s.x, s.y, s.br); G.fx.push({k: 'boom', x: s.x, y: s.y, r: s.br, t: .28, m: .28, c: pick(['#ff5a4a', '#ffe07a', '#7ab8ff', '#8cf08c'])}); sfx('pop') }
+    if (s.k === 'dia') { const dx = s.x - G.x, dy = s.y - G.y; if (abs(dx) > W / 2 - 6 && dx * s.vx > 0) { s.vx *= -1; s.hit.clear() } if (abs(dy) > H / 2 - 6 && dy * s.vy > 0) { s.vy *= -1; s.hit.clear() } }   // off the edges of the screen
+    near(s.x, s.y + 5, s.r, e => { if (s.hit.has(e.id) || s.p <= 0) return; s.hit.add(e.id); s.p--; hurtFoe(e, s.dm, s.vx / q * 80, s.vy / q * 50, s.w || s.k); if (s.fl) G.shots.push({k: 'light', w: s.w, x: s.x, y: s.y, vx: 0, vy: 0, r: 0, p: 0, dm: 0, bd: s.fl.d * .6, br: 20 * s.fl.a, t: .01, c: pick(['#ff5a4a', '#ff8a30', '#ffe07a']), hit: new Set(), dl: 0}); if (s.p <= 0) { s.t = 0; return false } if (s.k === 'ball') { const a = Math.atan2(s.vy, s.vx) + rnd(.9, 2.6) * (random() < .5 ? -1 : 1); s.vx = cos(a) * 190; s.vy = sin(a) * 190; s.t = max(s.t, .35); return false } }); stones(s.x, s.y, s.r);
+    if (s.bd && s.t <= 0) { near(s.x, s.y, s.br, e => { const d = hypot(e.x - s.x, e.y - s.y) || 1; hurtFoe(e, s.bd, (e.x - s.x) / d * 60, (e.y - s.y) / d * 60, s.w) }); stones(s.x, s.y, s.br); G.fx.push({k: 'boom', x: s.x, y: s.y, r: s.br, t: .28, m: .28, c: s.c || pick(['#ff5a4a', '#ffe07a', '#7ab8ff', '#8cf08c'])}); if (s.k !== 'light' || random() < .25) sfx('pop') }
   }
   // pickups
   const R = reach();
@@ -712,7 +757,7 @@ function drawGame() {
   // everything standing, back to front
   const L = [G];
   for (const o of objs) if (o.y > cy - 4 && o.y - o.oy < cy + H && o.x + o.ox > cx && o.x - o.ox < cx + W) L.push(o);
-  for (const e of G.foes) if (on(e.x, e.y, 50)) L.push(e); for (const w of G.weps) if (w.dogs) L.push(...w.dogs); for (const i of G.items) if (on(i.x, i.y)) L.push(i); L.sort((a, b) => a.y - b.y);
+  for (const e of G.foes) if (on(e.x, e.y, 50)) L.push(e); const parts = G.weps.flatMap(w => w.sub || [w]); for (const w of parts) if (w.dogs) L.push(...w.dogs); for (const i of G.items) if (on(i.x, i.y)) L.push(i); L.sort((a, b) => a.y - b.y);
   for (const o of L) {
     const X = round(o.x - cx), Y = round(o.y - cy);
     if (o === G) {
@@ -725,8 +770,11 @@ function drawGame() {
       if (o.t === 'house') for (let i = 0; i < 6; i++) { const p = (now * .25 + i / 6) % 1, im = SP.puff[floor(p * 3)]; g.globalAlpha = .4 * (1 - p); g.drawImage(im, round(X - o.ox + 118 + p * 16 + sin(p * 6 + i) * 3 - im.width / 2), round(Y - o.oy - p * 38 - im.height / 2)); g.globalAlpha = 1 }
     } else { const im = SP[o.k], b = o.k === 'stone' ? 0 : round(abs(sin(now * 3 + o.x)) * 3); g.drawImage(SP.shadow(6), X - 6, Y - 3); g.drawImage(im, X - (im.width >> 1), Y - im.height + 1 - b) }
   }
+  for (const w of parts) if (w.gx !== undefined) g.drawImage(SP[G.dir > 0 ? 'gremR' : 'gremL'], round(w.gx - cx - 8), round(w.gy - cy - 9));
   for (const w of G.weps) if (w.pos) for (const [x, y] of w.pos) g.drawImage(SP.pasty, round(x - cx - 9), round(y - cy - 9));
-  for (const s of G.shots) if (s.dl <= 0) { if (s.k === 'rocket') { const q = hypot(s.vx, s.vy); for (let i = 0; i < 7; i++) { g.fillStyle = i < 3 ? '#d83a30' : pick(['#ffd84a', '#ff8a30', '#fff']); g.fillRect(round(s.x - s.vx / q * i * 2 - cx), round(s.y - s.vy / q * i * 2 - cy), i < 3 ? 3 : 2, i < 3 ? 3 : 2) } } else if (s.k === 'bullet') { const q = hypot(s.vx, s.vy); for (let i = 0; i < 9; i++) { g.fillStyle = i < 3 ? '#fff' : i < 6 ? '#ffd84a' : '#f0801c'; g.fillRect(round(s.x - s.vx / q * i * 1.6 - cx), round(s.y - s.vy / q * i * 1.6 - cy), i < 6 ? 2 : 1, i < 6 ? 2 : 1) } } else if (s.k === 'car') { const im = SP[(s.w === 'derby' && s.vy > 0 ? 'auto2' : 'auto') + (s.vx < 0 ? 'L' : '')], z = s.r / 9; g.drawImage(im, round(s.x - cx - im.width * z / 2), round(s.y - cy - im.height * z / 2 + (floor(now * 20) & 1)), round(im.width * z), round(im.height * z)) } else if (s.k === 'pin') { const im = SP.pins[floor(now * 14) % 4]; g.drawImage(im, round(s.x - cx - im.width / 2), round(s.y - cy - im.height / 2)) } else { const im = (s.k === 'axe' ? SP.axes : SP.bigaxes)[floor(now * 16) % 4]; g.drawImage(im, round(s.x - cx - im.width / 2), round(s.y - cy - im.height / 2)) } }
+  for (const s of G.shots) if (s.dl <= 0) { if (s.k === 'rocket') { const q = hypot(s.vx, s.vy); for (let i = 0; i < 7; i++) { g.fillStyle = i < 3 ? '#d83a30' : pick(['#ffd84a', '#ff8a30', '#fff']); g.fillRect(round(s.x - s.vx / q * i * 2 - cx), round(s.y - s.vy / q * i * 2 - cy), i < 3 ? 3 : 2, i < 3 ? 3 : 2) } } else if (s.k === 'bullet') { const q = hypot(s.vx, s.vy); for (let i = 0; i < 9; i++) { g.fillStyle = i < 3 ? '#fff' : i < 6 ? '#ffd84a' : '#f0801c'; g.fillRect(round(s.x - s.vx / q * i * 1.6 - cx), round(s.y - s.vy / q * i * 1.6 - cy), i < 6 ? 2 : 1, i < 6 ? 2 : 1) } } else if (s.k === 'car') { const im = SP[(s.w === 'derby' && s.vy > 0 ? 'auto2' : 'auto') + (s.vx < 0 ? 'L' : '')], z = s.r / 9; g.drawImage(im, round(s.x - cx - im.width * z / 2), round(s.y - cy - im.height * z / 2 + (floor(now * 20) & 1)), round(im.width * z), round(im.height * z)) } else if (s.k === 'light') { for (let i = 0; i < 4; i++) { g.fillStyle = i ? s.c : '#fff'; g.fillRect(round(s.x - s.vx * i * .016 - cx) - 1, round(s.y - s.vy * i * .016 - cy) - 1, i > 2 ? 1 : 3, i > 2 ? 1 : 3) } } else if (s.k === 'dia') { const im = SP.dia, D = im.width * s.z, E = im.height * s.z; for (const i of [2, 1, 0]) { g.globalAlpha = i ? .3 / i : 1; g.drawImage(im, round(s.x - s.vx * i * .03 - cx - D / 2), round(s.y - s.vy * i * .03 - cy - E / 2), round(D), round(E)) } g.globalAlpha = 1 }
+    else if (s.k === 'arrow') { const q = hypot(s.vx, s.vy), u = s.vx / q, v = s.vy / q, n = s.w === 'bow' ? 16 : 21; for (let i = 0; i < n; i++) { const X = s.x - u * i - cx, Y = s.y - v * i - cy, z = i < 3 ? 3 : i > n - 5 ? 3 : 2; g.fillStyle = s.fl && i < 7 ? pick(['#ffd84a', '#ff8a30', '#fff', '#ff5a4a']) : i < 3 ? '#e8eef8' : i > n - 5 ? (i & 1 ? '#fff' : s.w === 'season' ? '#ffd84a' : '#ff8a30') : i & 1 ? '#5a3a20' : '#8a5a30'; const Z = s.fl && i < 7 ? 4 : z; g.fillRect(round(X - Z / 2), round(Y - Z / 2), Z, Z) } }
+    else if (s.k === 'pin' || s.k === 'ball') { const im = (s.k === 'pin' ? SP.pins : SP.balls)[floor(now * 14) % 4]; g.drawImage(im, round(s.x - cx - im.width / 2), round(s.y - cy - im.height / 2)) } else { const im = (s.k === 'axe' ? SP.axes : SP.bigaxes)[floor(now * 16) % 4]; g.drawImage(im, round(s.x - cx - im.width / 2), round(s.y - cy - im.height / 2)) } }
   for (const w of G.weps) if (w.sw && w.sw.R) { const o = w.sw, a = o.a + o.q * TAU; for (let j = 8; j >= 0; j--) { const b = a - j * .09; g.globalAlpha = j ? (1 - j / 9) * .4 : 1; for (let r = 10; r < o.R; r += 2) { const wd = r > o.R * .68 ? 6 : 2; g.fillStyle = j ? '#ffe9c8' : wd > 2 ? '#c88a4a' : '#8a5a30'; g.fillRect(round(G.x - cx + cos(b) * r - wd / 2), round(G.y - 6 - cy + sin(b) * r - wd / 2), wd, wd) } } g.globalAlpha = 1 }
   for (const o of G.rings) if (!(o.dl > 0)) { const n = round(o.r * 1.6), al = 1 - o.r / o.R; for (let i = 0; i < n; i++) { const a = i / n * TAU, z = o.r + sin(a * 12 + now * 30) * 3; g.globalAlpha = .35 + .6 * al; g.fillStyle = i % 3 ? '#ff5a4a' : '#ffe07a'; g.fillRect(round(G.x - cx + cos(a) * z), round(G.y - 4 - cy + sin(a) * z), 2, 2) } g.globalAlpha = 1 }
   for (const w of G.weps) if (w.car) { const [x, y, d] = w.car, im = SP[d < 0 ? 'hansL' : 'hansR'], X = round(x - cx), Y = round(y - cy); g.drawImage(SP.shadow(16), X - 16, Y + 2); g.drawImage(im, X - (im.width >> 1), Y - (im.height >> 1)) }
@@ -742,7 +790,7 @@ function drawGame() {
   const dark = clamp((255 - a[1]) / 150, 0, 1), lamp = (im, x, y, r, al) => { lq.globalAlpha = al * dark; lq.drawImage(im, (x - cx - r) / 2, (y - cy - r) / 2, r, r) };
   if (dark > .05) {
     lamp(SP.gWarm, G.x, G.y - 8, 88 + sin(now * 5) * 2, .8); for (const [x, y, r] of [[-51, -46, 46], [52, -46, 46], [0, -84, 40], [0, -18, 74]]) if (on(HX + x, HY + y, 80)) lamp(SP.gWarm, HX + x, HY + y, r, .85);
-    for (const s of G.shots) if (s.k === 'bullet') lamp(SP.gWarm, s.x, s.y, 26, .6); for (const e of G.foes) if (e.k === 'dnr') lamp(SP.gCool, e.x, e.y - 8, 90, 1); for (const i of G.items) if (i.k === 'cooler') lamp(SP.gCool, i.x, i.y - 6, 46, .9); for (const f of G.fx) if (f.k === 'flash') lamp(SP.gWarm, f.x, f.y, 60, 1);
+    for (const s of G.shots) if (s.k === 'bullet' || s.k === 'light' || s.fl) lamp(SP.gWarm, s.x, s.y, 26, .6); for (const w of G.weps.flatMap(w => w.sub || [w])) if (w.gx !== undefined) lamp(SP.gWarm, w.gx, w.gy, 34, .7); for (const e of G.foes) if (e.k === 'dnr') lamp(SP.gCool, e.x, e.y - 8, 90, 1); for (const i of G.items) if (i.k === 'cooler') lamp(SP.gCool, i.x, i.y - 6, 46, .9); for (const f of G.fx) if (f.k === 'flash') lamp(SP.gWarm, f.x, f.y, 60, 1);
   }
   g.globalCompositeOperation = 'multiply'; g.imageSmoothingEnabled = true; g.drawImage(LC, 0, 0, w2 * 2, h2 * 2); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'lighter';
   if (t > 200) { const k = clamp((t - 200) / 120, 0, 1), mod = v => (v % 700 + 700) % 700 - 100; for (const b of G.bugs) { const x = mod(b.x + sin(now * .5 + b.p) * 26 - cx), y = mod(b.y + cos(now * .4 + b.p * 2) * 20 - cy), l = max(0, sin(now * 1.6 + b.p * 3)) * k; if (l > .05 && x < W + 12 && y < H + 12) { g.globalAlpha = l; g.drawImage(SP.gBug, round(x - 12), round(y - 12)); g.fillStyle = '#eaff90'; g.fillRect(round(x), round(y), 1, 1) } } }
@@ -845,31 +893,35 @@ function shopScreen() {
     const by = y + ch - 12; if (!tab) for (let j = 0; j < D.c.length; j++) { g.fillStyle = '#120d1e'; g.fillRect(x + 32 + j * 8, by, 7, 7); g.fillStyle = j < lv ? '#ffd84a' : '#4a4468'; g.fillRect(x + 33 + j * 8, by + 1, 5, 5) }
     text(g, cost !== undefined ? cash(cost) : !tab ? 'Full' : save.skin === k ? 'Wearing' : 'Wear it', x + w - 10, by, cost === undefined ? '#8cf08c' : ok ? '#ffe07a' : '#a08a9c', {a: 1}); ui.push({x, y, w: w - 3, h: ch, i, f: () => { tab ? wear(k) : buy(k); menuT = 0 }});
   });
-  if (tab === 2) comboList(55);
+  if (tab === 2) comboList(54, 4);
   ['Buffs', 'Outfits', 'Combos'].forEach((n, i) => { const x = 4 + i * (tw2 + 3); panel(x, 29, tw2, 22, tab === i || sel === L.length + i); text(g, n, x + tw2 / 2, 36, tab === i ? '#ffe07a' : '#fff', {a: .5}); ui.push({x, y: 27, w: tw2, h: 26, i: L.length + i, f: () => { tab = i; sel = i === 2 ? 2 : 0; menuT = 0 }}) });
   text(g, m, W - 8, 36, '#ffe07a', {a: 1}); g.drawImage(SP.can, W - 8 - tw(m) - 13, 34); panel(4, 4, 46, 20, sel === L.length + 2); text(g, 'Back', 27, 10, '#fff', {a: .5}); ui.push({x: 0, y: 0, w: 56, h: 27, i: L.length + 2, f: () => { mode = 'pick'; menuT = 0; sel = 0 }}); mute();
 }
-function comboList(y0) {   // the names only; the recipe shows once you have made it
-  const c = W < 300 ? 1 : 2, w = min(200, floor((W - 8) / c)), X = W - w * c >> 1, rows = ceil(COMBOS.length / c), h = min(28, floor((H - y0 - 2) / rows));
-  COMBOS.forEach(([a, b, k], i) => {
+let cpage = 0;
+function comboList(y0, i0) {   // the names only; the recipe shows once you have made it
+  const LIST = COMBOS.filter(q => !WEP[q[2]].fuse === !cpage), bw = min(130, W / 2 - 5); ['Weapon + boost', 'Weapon + weapon'].forEach((t, i) => { const x = W / 2 + (i ? 2 : -bw - 2); panel(x, y0, bw, 18, cpage === i || sel === i0 + i); text(g, t, x + bw / 2, y0 + 5, cpage === i ? '#ffe07a' : '#fff', {a: .5}); ui.push({x, y: y0 - 1, w: bw, h: 21, i: i0 + i, f: () => { cpage = i; menuT = 0 }}) }); y0 += 22;
+  const c = W < 300 ? 1 : 2, w = min(200, floor((W - 8) / c)), X = W - w * c >> 1, rows = ceil(LIST.length / c), h = min(28, floor((H - y0 - 2) / rows));
+  LIST.forEach(([a, b, k], i) => {
     const x = X + floor(i / rows) * w, y = y0 + i % rows * h, ok = save.found[k], f = WEP[k].fuse, iy = y + (h - 20 >> 1), ty = y + h / 2 - 5, nx = h < 26 ? 60 : 78; panel(x, y, w - 3, h - 2, ok); text(g, '+', x + 24, ty, '#fff'); text(g, '=', x + 51, ty, '#fff');
     if (ok) { g.drawImage(SP[WEP[a].ic], x + 5, iy); g.drawImage(SP[f ? WEP[b].ic : b], x + 31, iy); if (nx > 60) g.drawImage(SP[WEP[k].ic], x + 58, iy) } else for (const q of nx > 60 ? [14, 40, 67] : [14, 40]) text(g, '?', x + q, ty, '#a8a0c8', {a: .5});
     const l = wrap(WEP[k].n, w - nx - 5).slice(0, 2); l.forEach((t, j) => text(g, t, x + nx, ty + (j - (l.length - 1) / 2) * 9, ok ? '#ffe07a' : f ? '#ff9ad0' : '#cfc8e8'));
   });
 }
-function combosScreen() { drawGame(); ui = []; dim(.8); gold('Combos', 7); text(g, 'Fill up a weapon, find its partner, open a cooler.', W / 2, 30, '#cfc8e8', {a: .5}); comboList(43); button('Back', 4, 4, 46, 20, () => { mode = 'pause'; menuT = 0; sel = 0 }, 0) }
+function combosScreen() { drawGame(); ui = []; dim(.8); gold('Combos', 7); text(g, 'Fill up a weapon, find its partner, open a cooler.', W / 2, 30, '#cfc8e8', {a: .5}); comboList(42, 1); button('Back', 4, 4, 46, 20, () => { mode = 'pause'; menuT = 0; sel = 0 }, 0) }
 function hint(o) {
   if (o.t === 'f') return 'Uses ' + WEP[o.a].n + ' + ' + WEP[o.b].n; if (o.t === 'e') return 'Uses ' + WEP[o.a].n;
 }
 function levelScreen() {
   const last = G.cards[0].t === 'toast', foot = last || G.hdr === 'Level up!' ? 26 : 0, n = G.cards.length;
-  drawGame(); ui = []; dim(.55); const w = min(290, W - 12), h = min(52, floor((H - 32 - foot) / n) - 4), x = W - w >> 1, y0 = max(30, (H - foot - n * (h + 4)) / 2 + 8); gold(G.hdr, y0 - 22);
+  drawGame(); ui = []; dim(.55); const w = min(290, W - 12), h = min(52, floor((H - 32 - foot) / n) - 4), x = W - w >> 1, y0 = max(30, (H - foot - n * (h + 4)) / 2 + 8); gold(G.rmv ? 'Remove which one?' : G.hdr, y0 - 22);
   G.cards.forEach((o, i) => {
     const f = info(o), y = y0 + i * (h + 4), im = SP[f.ic]; panel(x, y, w, h, sel === i); g.drawImage(im, x + 17 - (im.width >> 1), y + 11); text(g, f.n, x + 34, y + 8, '#fff'); text(g, f.lv, x + w - 9, y + 8, f.lv === 'New!' ? '#ffe07a' : '#a8d8ff', {a: 1}); wrap(f.t, w - 46).slice(0, 2).forEach((l, j) => text(g, l, x + 34, y + 20 + j * 10, '#cfc8e8'));
-    ui.push({x, y, w, h, i, f: () => { take(o); mode = ['e', 'f', 'wait'].includes(o.t) ? 'cooler' : 'play'; menuT = 0; sfx(mode === 'cooler' ? 'win' : 'pick') }});
+    if (G.rmv && !canRemove(o)) { g.globalAlpha = .6; g.fillStyle = '#120d1e'; g.fillRect(x, y, w, h); g.globalAlpha = 1; text(g, 'You already have it', x + w - 9, y + h - 14, '#cfc8e8', {a: 1}) }
+    ui.push({x, y, w, h, i, f: () => { if (G.rmv) return removeCard(i); take(o); mode = ['e', 'f', 'wait'].includes(o.t) ? 'cooler' : 'play'; menuT = 0; sfx(mode === 'cooler' ? 'win' : 'pick') }});
   });
   const y = y0 + n * (h + 4); if (last) { const b = w / 3; Object.entries(AUTO).forEach(([k, t], i) => button(t, x + i * b, y, b - 3, 22, () => { G.auto = k; extra(); mode = 'play'; menuT = 0 }, n + i)) }
-  else if (foot) { if (G.re > 0) button('Reroll (' + G.re + ' left)', W / 2 - 60, y, 120, 22, reroll, n); else text(g, 'No rerolls left', W / 2, y + 7, '#8a84b0', {a: .5}) }
+  else if (foot && G.rmv) button('Never mind', W / 2 - 60, y, 120, 22, removing, n);
+  else if (foot) { const b = w / 2, can = G.rm > 0 && G.cards.some(canRemove); let i = n; if (G.re > 0) button('Reroll (' + G.re + ' left)', x, y, b - 2, 22, reroll, i++); else text(g, 'No rerolls left', x + b / 2, y + 7, '#8a84b0', {a: .5}); if (can) button('Remove (' + G.rm + ' left)', x + b + 2, y, b - 2, 22, removing, i); else text(g, G.rm > 0 ? 'Nothing to remove' : 'No removes left', x + b * 1.5, y + 7, '#8a84b0', {a: .5}) }
 }
 function coolerScreen() {
   drawGame(); ui = []; dim(.55); const w = min(260, W - 12), n = G.got.length, h = 80 + n * 30, x = W - w >> 1, y = max(4, H - h - 30 >> 1), open = menuT > .7; panel(x, y, w, h); text(g, 'Deer camp cooler', W / 2, y + 9, '#ffe88a', {a: .5}); g.drawImage(SP.bigcooler, round(W / 2 - 25 + (open ? 0 : sin(menuT * 40) * 2)), y + 18);
@@ -898,7 +950,7 @@ function menuKey(k) { const L = ui.filter(b => !b.hud), n = L.length; if (!n) re
 addEventListener('keydown', e => {
   if (e.repeat) return; const k = e.key.toLowerCase(); keys[k] = 1; audio(); if (k.startsWith('arrow') || k === ' ') e.preventDefault();
   if (mode === 'play') { if (k === 'escape' || k === 'p') pause(); return } if (mode === 'pause' && (k === 'escape' || k === 'p')) { mode = 'play'; return } if (mode === 'shop' && k === 'escape') { mode = 'pick'; sel = 0; menuT = 0; return }
-  if (['arrowdown', 'arrowright', 's', 'd'].includes(k)) menuKey('next'); else if (['arrowup', 'arrowleft', 'w', 'a'].includes(k)) menuKey('prev'); else if (k === 'enter' || k === ' ') menuKey('go'); else if (mode === 'level' && '1234'.includes(k)) menuKey(+k - 1); else if (mode === 'level' && k === 'r') reroll();
+  if (['arrowdown', 'arrowright', 's', 'd'].includes(k)) menuKey('next'); else if (['arrowup', 'arrowleft', 'w', 'a'].includes(k)) menuKey('prev'); else if (k === 'enter' || k === ' ') menuKey('go'); else if (mode === 'level' && '1234'.includes(k)) menuKey(+k - 1); else if (mode === 'level' && k === 'r') reroll(); else if (mode === 'level' && k === 'x') removing();
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0 }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; pause() });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (ac) ac.suspend() } else if (ac) ac.resume() }); addEventListener('contextmenu', e => e.preventDefault());
@@ -953,6 +1005,6 @@ function frame(ms) {
 text(g, 'Loading Cornell...', W / 2, H / 2, '#ffe07a', {a: .5});
 setTimeout(() => {
   makeSprites(); makeWorld(); mode = 'title'; requestAnimationFrame(frame);
-  if (['127.0.0.1', 'localhost'].includes(location.hostname)) window.CS = {step, newGame, draw, take, addWep, spawn, event, crack, SP, WEP, calc, region, choose, HEROES, ready, COMBOS, BOOST, options, has, top: topLv, buy, wear, finish, shop: openShop, save, BUFF, SKINS, FOOD, PLATE, levelUp, deal, reroll, HARD, EASY, get G() { return G }, get mode() { return mode }, set mode(m) { mode = m; menuT = 9 }, set bot(b) { bot = b }, openCooler};   // for tests only
+  if (['127.0.0.1', 'localhost'].includes(location.hostname)) window.CS = {step, newGame, draw, take, addWep, spawn, event, crack, SP, WEP, calc, region, choose, HEROES, ready, COMBOS, BOOST, options, has, top: topLv, buy, wear, finish, shop: openShop, save, BUFF, SKINS, FOOD, PLATE, levelUp, deal, reroll, removing, removeCard, canRemove, set cpage(v) { cpage = v }, HARD, EASY, get G() { return G }, get mode() { return mode }, set mode(m) { mode = m; menuT = 9 }, set bot(b) { bot = b }, openCooler};   // for tests only
 }, 60);
 </script></body></html>
