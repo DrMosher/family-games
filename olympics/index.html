@@ -470,16 +470,17 @@ function jog(p){const DUR=30,beats=[],TEMPO=[.56,.5,.45];for(let b=1.6;b<DUR-.1;
   if(t<4)hint(c,'Tap a side when its ring closes, left then right',H*.2)}}}
 
 /* ---------- the family as characters in the events ---------- */
-// Jim, Jack and Rex use their drawn portraits. Uncle Bill, Micah and Simon have simple drawn faces until there are portraits.
+// Jim, Jack and Rex use their drawn portraits. Micah and Simon have portraits in avatars/ (not in profiles.js). Uncle Bill has a simple drawn face until there is a photo.
+// NICK: the names Jim calls the kids, used when someone is tagged. WEAR: shirt and shorts from the photos.
+const NICK={Micah:'Birdman',Rex:'Rexamilian',Simon:'Cyborg',Jack:"Cruisin' Jackie Jones"},WEAR={Micah:['#1f5fc4','#3a3d42'],Simon:['#b9bccb','#e2479b']},TALL={Micah:.225,Simon:.21,Rex:.2,Jack:.18};
 const cast={};
-function npc(name){let p=cast[name];if(p)return p;const pic={Jim:'pic-cap',Jack:'pic-teal',Rex:'pic-blue'}[name];
+function npc(name){let p=cast[name];if(p)return p;const pic={Jim:'pic-cap',Jack:'pic-teal',Rex:'pic-blue'}[name],own={Micah:'micah',Simon:'simon'}[name];
  p=cast[name]={name,skin:'#f3bd96',color:'#ff7a1a',num:1};const o=document.createElement('canvas');o.width=HW*2;o.height=HH*2;const c=o.getContext('2d');
- if(pic){const im=new Image();im.onload=()=>{c.drawImage(im,0,0,HW*2,476);p.head=o};im.src=MG.picURL(pic);return p}
- const[hair,hat]={'Uncle Bill':['#8b8f96','cap'],Micah:['#6b4526','beanie'],Simon:['#c9995a','camo']}[name];
+ if(pic||own){const im=new Image();im.onload=()=>{c.drawImage(im,0,0,HW*2,476);p.head=o};im.src=pic?MG.picURL(pic):'../avatars/'+own+'.svg';return p}
+ const hair='#8b8f96';
  c.fillStyle='#e0a67e';c.fillRect(178,270,64,74);oval(c,210,196,104,112,hair);oval(c,108,212,20,28,'#eeb28a');oval(c,312,212,20,28,'#eeb28a');oval(c,210,210,98,106,'#f3bd96');
  for(const x of[172,248]){oval(c,x,206,15,17,'#fff');circ(c,x+2,208,9,'#2c3b5c');c.fillStyle=hair;c.fillRect(x-19,176,38,8)}oval(c,210,238,11,9,'#e0a07a');c.strokeStyle='#8c3b32';c.lineWidth=8;c.lineCap='round';c.beginPath();c.arc(210,248,34,.35,PI-.35);c.stroke();
- const k=hat==='camo'?'#6d7a4a':'#ff7a1a';c.fillStyle=k;c.beginPath();c.arc(210,160,108,PI,0);c.fill();if(hat==='beanie'){rr(c,96,138,228,42,18);c.fillStyle='#d95f08';c.fill();circ(c,210,48,24,'#fff')}else{rr(c,96,146,228,20,8);c.fill();oval(c,210,166,96,18,hat==='camo'?'#4e5a33':'#d95f08')}
- if(hat==='camo'){for(const[x,y]of[[150,110],[215,84],[270,122],[195,132]])oval(c,x,y,24,13,'#4e5a33')}p.head=o;return p}
+ c.fillStyle='#ff7a1a';c.beginPath();c.arc(210,160,108,PI,0);c.fill();rr(c,96,146,228,20,8);c.fill();oval(c,210,166,96,18,'#d95f08');p.head=o;return p}
 function bike(c,p,x,y,s,ph,lean,col,o){   // rider on a bicycle; y = the ground
  const w=s*.24;if(!o||!o.flat)oval(c,x,y+2,s*.52,s*.035,'rgba(0,0,0,.25)');c.save();c.translate(x,y);c.rotate(lean);
  for(const q of[-1,1]){c.strokeStyle='#20283a';c.lineWidth=s*.035;c.beginPath();c.arc(q*s*.32,-w,w*.94,0,7);c.stroke();c.strokeStyle='rgba(230,236,245,.9)';c.lineWidth=1.5;c.beginPath();for(let i=0;i<5;i++){const a=ph+i*PI/5;c.moveTo(q*s*.32-Math.cos(a)*w*.85,-w-Math.sin(a)*w*.85);c.lineTo(q*s*.32+Math.cos(a)*w*.85,-w+Math.sin(a)*w*.85)}c.stroke()}
@@ -541,11 +542,11 @@ function shipsAcross(p){const DUR=45,r=R(seed),SAFE=.12,TOP=.5,BOT=.93,ORDER=['U
   if(tag>0){tag-=dt;if(tag<=0){x=goal?.06:.94;tx=x;ty=y;safe=1}}
   else{const dx=tx-x,dy=(ty-y)*k,l=Math.hypot(dx,dy),s=Math.min(l,.35*dt);mv=l>.006?1:0;if(l>.001){x+=dx/l*s;y+=dy/l*s/k}ph+=mv*dt*15;
    if(goal?x>1-SAFE:x<SAFE){trips++;score+=10;pp.push({x:x*W,y:y*H-H*.25,t:0,s:'+10',c:'#ffd84d'});goal^=1;snd('star');
-    const nx=all.find(a=>!a.it);if(nx){nx.it=true;nx.x=clamp(nx.x,.3,.7);say=all.every(a=>a.it)?'Now everyone is It!':'Now '+nx.n+' is It too!';homes()}else say='Across again!';sayT=1.5}}
+    const nx=all.find(a=>!a.it);if(nx){nx.it=true;nx.x=clamp(nx.x,.3,.7);say=all.every(a=>a.it)?'Now everyone is It!':'Now '+(NICK[nx.n]||nx.n)+' is It too!';homes()}else say='Across again!';sayT=1.5}}
   const sea=x>SAFE&&x<1-SAFE&&tag<=0;
   for(const a of all){let gx,gy,v;
    if(a.it){const d=Math.hypot(a.x-x,(a.y-y)*k),ch=sea&&d<.17;gx=ch?x:a.hx+Math.sin(tt*.9+a.off)*.05;gy=ch?y:a.hy+Math.cos(tt*.7+a.off)*.04;v=ch?a.v+t/DUR*.03:.07;
-    if(sea&&safe<=0&&d<.03){tag=1.2;score=Math.max(0,score-5);say=a.n+' tagged you! -5';sayT=1.3;snd('bad')}}
+    if(sea&&safe<=0&&d<.03){tag=1.2;score=Math.max(0,score-5);say=(NICK[a.n]||a.n)+' tagged you! -5';sayT=1.3;snd('bad')}}
    else{const cross=goal?x>.3:x<.7;if(sea&&cross)a.go=goal;{const e=.03+(all.indexOf(a)%2)*.06;gx=a.go?1-e:e}gy=a.hy2=a.hy2||a.y;v=.3}
    const dx=gx-a.x,dy=(gy-a.y)*k,l=Math.hypot(dx,dy),s=Math.min(l,v*dt);if(l>.002){a.x+=dx/l*s;a.y+=dy/l*s/k;a.ph+=v*dt*70}if(a.it)a.x=clamp(a.x,SAFE+.025,1-SAFE-.025);a.mv=l>.01}
   const L=all.filter(a=>a.it);for(const a of L)for(const b of L)if(a!==b){const dx=a.x-b.x,dy=(a.y-b.y)*k,l=Math.hypot(dx,dy)||.01;if(l<.07){a.x+=dx/l*dt*.12;a.y=clamp(a.y+dy/l*dt*.12/k,TOP,BOT)}}
@@ -573,7 +574,7 @@ function shipsAcross(p){const DUR=45,r=R(seed),SAFE=.12,TOP=.5,BOT=.93,ORDER=['U
    for(const s of[0,1]){const e=s?w*(1-SAFE):0;k.fillStyle='rgba(120,190,110,.5)';k.fillRect(e,h*.47,w*SAFE,h*.53);const g=s?w*(1-SAFE):w*SAFE;k.save();k.translate(g,0);for(let i=0;i<6;i++){rr(k,-h*.012,h*(.475+i*.09),h*.024,h*.08,8);k.fillStyle='#7a4e2c';k.fill();k.fillStyle='#966640';k.fillRect(-h*.005,h*(.485+i*.09),4,h*.06)}k.restore()}});
   for(let i=0;i<8;i++){const q=(tt*.09+i*.127)%1;oval(c,W*((i*.137+.06)%1)+Math.sin(tt*1.6+i*2)*W*.02,H*(.12+q*.5),6,3.5,'rgba('+(i%2?'214,150,60,':'170,100,45,')+Math.min(1,4*(1-q))+')')}
   const glow=goal?W*(1-SAFE):0;c.fillStyle='rgba(255,216,77,'+(.22+.14*Math.sin(tt*5))+')';c.fillRect(glow,H*.47,W*SAFE,H*.53);if(!thumb)T(c,goal?'▶':'◀',glow+W*SAFE/2,H*.53,H*.08,'#fff','center');
-  const L=all.map(a=>({y:a.y,f:()=>{const s=H*(a.n==='Jack'||a.n==='Rex'||a.n==='Micah'||a.n==='Simon'?.2:.24);if(a.it)oval(c,a.x*W,a.y*H,s*.3,s*.09,'rgba(226,40,60,.75)');avatar(c,npc(a.n),a.x*W,a.y*H,s,{run:a.mv?a.ph:0,shirt:a.it?'#ff6a00':'#8a9a5b',shorts:'#4a5136',front:a.it&&a.mv});if(!thumb){const z=H*.024;c.font='700 '+z+'px Arial';const w=c.measureText(a.n).width+14;rr(c,a.x*W-w/2,a.y*H+H*.008,w,z*1.35,z*.6);c.fillStyle=a.it?'#c4203a':'rgba(22,38,74,.75)';c.fill();T(c,a.n,a.x*W,a.y*H+H*.008+z*.7,z,'#fff','center')}}}));
+  const L=all.map(a=>({y:a.y,f:()=>{const s=H*(TALL[a.n]||.24),wr=WEAR[a.n]||['#8a9a5b','#4a5136'];if(a.it)oval(c,a.x*W,a.y*H,s*.3,s*.09,'rgba(226,40,60,.75)');avatar(c,npc(a.n),a.x*W,a.y*H,s,{run:a.mv?a.ph:0,shirt:a.it?'#ff6a00':wr[0],shorts:wr[1],front:a.it&&a.mv});if(!thumb){const z=H*.024;c.font='700 '+z+'px Arial';const w=c.measureText(a.n).width+14;rr(c,a.x*W-w/2,a.y*H+H*.008,w,z*1.35,z*.6);c.fillStyle=a.it?'#c4203a':'rgba(22,38,74,.75)';c.fill();T(c,a.n,a.x*W,a.y*H+H*.008+z*.7,z,'#fff','center')}}}));
   L.push({y,f:()=>{const s=H*.24;oval(c,x*W,y*H,s*.36,s*.11,'#ffd84d');if(tag>0)avatar(c,p,x*W,y*H,s,{up:true,lean:Math.sin(tt*30)*.12});else if(safe<=0||Math.floor(tt*12)%2)avatar(c,p,x*W,y*H,s,{run:mv?ph+.01:0,shorts:'#2c3b5c'})}});
   L.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
   pops(c,pp);if(sayT>0&&t<DUR)BIG(c,say,W/2,H*.24,H*.065,say.includes('you!')?'#ff9fb0':'#ffd84d');
