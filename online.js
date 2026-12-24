@@ -1,9 +1,9 @@
 // Anonymous daily counts, and the line to the database that save codes use.
 // A count is only a number per day: no names, no device ids, nothing about who.
-// READY stays false until db/2026-12-23-counts-and-saves.sql has been run; until then nothing is sent
-// and the Save code button is hidden. Address and public key are the same as in profiles.js.
+// READY: db/2026-12-23-counts-and-saves.sql was run on 2026-12-23. Set it to false to stop all sending
+// and hide the Save code button. Address and public key are the same as in profiles.js.
 (() => {
-  const READY = false;
+  const READY = true;
   const TEST = window.MGO_TEST;   // tests put their own address here
   const URL_ = TEST || 'https://xnacjzeqclisxftlrfdm.supabase.co', KEY = 'sb_publishable_w7rO0TEJBgizYm8A6yrsOw_YfrEYGPm';
   const on = !!TEST || READY && !['127.0.0.1', 'localhost'].includes(location.hostname) && !navigator.webdriver;
