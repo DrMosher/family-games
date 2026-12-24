@@ -3,10 +3,10 @@
 // Bump VERSION when files are added or removed, or when a page and its scripts change together.
 // Files are always checked against the site (no-cache): the browser's own 10-minute copies
 // could otherwise mix an old script with a new page.
-const VERSION = 'games-v47';
+const VERSION = 'games-v48';
 const FILES = [
   '/', '/index.html', '/manifest.webmanifest',
-  '/icons/icon-180.png', '/icons/icon-192.png', '/icons/icon-512.png',
+  '/icons/icon-180.png?v=2', '/icons/icon-192.png?v=2', '/icons/icon-512.png?v=2',
   '/home/cornell.webp', '/home/marquettevania.webp', '/home/olympics.webp', '/home/pine.webp', '/home/room.webp', '/home/sign-font.woff2', '/home/sign.webp', '/home/starfall.webp', '/home/super.webp', '/home/widowmaker.webp', '/profiles.js', '/online.js', '/counts/', '/avatars/cap.svg', '/avatars/long.svg', '/avatars/teal.svg', '/avatars/blue.svg', '/avatars/micah.svg', '/avatars/simon.svg', '/avatars/smiley.svg', '/avatars/bill.svg', '/starfall/', '/super-armor-warrior/', '/olympics/', '/cornell-survivors/', '/super-marquettevania/', '/widowmaker/', '/widowmaker/engine2.js?v=4', '/widowmaker/net2.js'
 ];
 self.addEventListener('install', e => {
