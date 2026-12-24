@@ -471,17 +471,13 @@ function jog(p){const DUR=30,beats=[],TEMPO=[.56,.5,.45];for(let b=1.6;b<DUR-.1;
   if(t<4)hint(c,'Tap a side when its ring closes, left then right',H*.2)}}}
 
 /* ---------- the family as characters in the events ---------- */
-// Jim, Jack and Rex use their drawn portraits. Micah, Simon and Smiley Kitten have portraits in avatars/ (not in profiles.js). Uncle Bill has a simple drawn face until there is a photo.
+// Jim, Jack and Rex use their drawn portraits. Micah, Simon, Smiley Kitten and Uncle Bill have portraits in avatars/ (not in profiles.js). Uncle Bill has the look of Bill in Cornell Survivors (Jim: same person).
 // NICK: the names Jim calls the kids, used when someone is tagged. WEAR: shirt and shorts from the photos.
-const NICK={Micah:'Birdman',Rex:'Rexamilian',Simon:'Cyborg',Jack:"Cruisin' Jackie Jones"},WEAR={Micah:['#1f5fc4','#3a3d42'],Simon:['#b9bccb','#e2479b'],'Smiley Kitten':['#e4e7f3','#3d5273','#4f9cc4']},TALL={Micah:.225,Simon:.21,'Smiley Kitten':.205,Rex:.2,Jack:.18};
+const NICK={Micah:'Birdman',Rex:'Rexamilian',Simon:'Cyborg',Jack:"Cruisin' Jackie Jones"},WEAR={Micah:['#1f5fc4','#3a3d42'],Simon:['#b9bccb','#e2479b'],'Smiley Kitten':['#e4e7f3','#3d5273','#4f9cc4'],'Uncle Bill':['#c4c0e4','#6b5a3c']},TALL={Micah:.225,Simon:.21,'Smiley Kitten':.205,Rex:.2,Jack:.18};
 const cast={};
-function npc(name){let p=cast[name];if(p)return p;const pic={Jim:'pic-cap',Jack:'pic-teal',Rex:'pic-blue'}[name],own={Micah:'micah',Simon:'simon','Smiley Kitten':'smiley'}[name];
+function npc(name){let p=cast[name];if(p)return p;const pic={Jim:'pic-cap',Jack:'pic-teal',Rex:'pic-blue'}[name],own={Micah:'micah',Simon:'simon','Smiley Kitten':'smiley','Uncle Bill':'bill'}[name];
  p=cast[name]={name,skin:'#f3bd96',color:'#ff7a1a',num:1};const o=document.createElement('canvas');o.width=HW*2;o.height=HH*2;const c=o.getContext('2d');
- if(pic||own){const im=new Image();im.onload=()=>{c.drawImage(im,0,0,HW*2,476);p.head=o};im.src=pic?MG.picURL(pic):'../avatars/'+own+'.svg';return p}
- const hair='#8b8f96';
- c.fillStyle='#e0a67e';c.fillRect(178,270,64,74);oval(c,210,196,104,112,hair);oval(c,108,212,20,28,'#eeb28a');oval(c,312,212,20,28,'#eeb28a');oval(c,210,210,98,106,'#f3bd96');
- for(const x of[172,248]){oval(c,x,206,15,17,'#fff');circ(c,x+2,208,9,'#2c3b5c');c.fillStyle=hair;c.fillRect(x-19,176,38,8)}oval(c,210,238,11,9,'#e0a07a');c.strokeStyle='#8c3b32';c.lineWidth=8;c.lineCap='round';c.beginPath();c.arc(210,248,34,.35,PI-.35);c.stroke();
- c.fillStyle='#ff7a1a';c.beginPath();c.arc(210,160,108,PI,0);c.fill();rr(c,96,146,228,20,8);c.fill();oval(c,210,166,96,18,'#d95f08');p.head=o;return p}
+ const im=new Image();im.onload=()=>{c.drawImage(im,0,0,HW*2,476);p.head=o};im.src=pic?MG.picURL(pic):'../avatars/'+own+'.svg';return p}
 function bike(c,p,x,y,s,ph,lean,col,o){   // rider on a bicycle; y = the ground
  const w=s*.24;if(!o||!o.flat)oval(c,x,y+2,s*.52,s*.035,'rgba(0,0,0,.25)');c.save();c.translate(x,y);c.rotate(lean);
  for(const q of[-1,1]){c.strokeStyle='#20283a';c.lineWidth=s*.035;c.beginPath();c.arc(q*s*.32,-w,w*.94,0,7);c.stroke();c.strokeStyle='rgba(230,236,245,.9)';c.lineWidth=1.5;c.beginPath();for(let i=0;i<5;i++){const a=ph+i*PI/5;c.moveTo(q*s*.32-Math.cos(a)*w*.85,-w-Math.sin(a)*w*.85);c.lineTo(q*s*.32+Math.cos(a)*w*.85,-w+Math.sin(a)*w*.85)}c.stroke()}
@@ -616,7 +612,7 @@ function logCabin(p){const N=12,r=R(seed);let k=0,m=0,tt=0,st='swing',ft=0,x=0,d
    if(!thumb&&k<11){c.setLineDash([10,10]);c.fillStyle='rgba(20,30,50,.35)';c.fillRect(cx+target(k)-width(k)/2,rowY(k)-LH()/2,width(k),LH());c.strokeStyle='#fff';c.lineWidth=3;c.strokeRect(cx+target(k)-width(k)/2,rowY(k)-LH()/2,width(k),LH());c.setLineDash([])}else if(!thumb){c.setLineDash([8,8]);c.strokeStyle='#ffd84d';c.lineWidth=3;c.strokeRect(cx+target(k)-width(k)/2,rowY(k)-LH()*1.2,width(k),LH()*2.4);c.setLineDash([])}
    if(st==='swing'){c.strokeStyle='#d9c7a2';c.lineWidth=4;for(const s of[-1,1]){c.beginPath();c.moveTo(hx,y0-H*.1);c.lineTo(hx+s*width(k)*.36,cy);c.stroke()}c.beginPath();c.moveTo(hx,0);c.lineTo(hx,y0-H*.1);c.stroke();circ(c,hx,y0-H*.1,9,'#f2b01e')}
    piece(c,k,hx,cy,st==='swing'?Math.cos(m*(1.7+k*.12)+ph)*.04:0)}
-  avatar(c,p,W*.13,H*.95,H*.28,{up:lit||sayT>.3&&say[0]==='P',shirt:'#c0392b',shorts:'#2c4a7c'});avatar(c,npc('Uncle Bill'),W*.8,H*.95,H*.28,{up:lit,shirt:'#ff7a1a',shorts:'#4a5136'});
+  avatar(c,p,W*.13,H*.95,H*.28,{up:lit||sayT>.3&&say[0]==='P',shirt:'#c0392b',shorts:'#2c4a7c'});avatar(c,npc('Uncle Bill'),W*.8,H*.95,H*.28,{up:lit,shirt:'#c4c0e4',shorts:'#6b5a3c'});
   if(lit&&!thumb)confetti(c,et,['#ffd84d','#e2506b','#2fa36b','#fff'],50);
   pops(c,pp);if(sayT>0)BIG(c,say,W/2,H*.2,H*.075,say[0]==='T'?'#ff9fb0':'#ffd84d');
   hud(c,p,'Log Cabin, up at camp',this.fmt(score),k<N?'piece '+(k+1)+' of '+N:'finished');

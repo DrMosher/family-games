@@ -293,6 +293,8 @@ function makeSprites() {
   for (const c of [SP.hansR, SP.hansL]) { const q = c.getContext('2d'); q.fillStyle = '#fff'; [0, 1, 2].forEach(i => { for (let y = 0; y < 5; y++) for (let x = 0; x < 3; x++) if ([[7, 5, 5, 5, 7], [7, 1, 7, 4, 7], [7, 4, 7, 5, 7]][i][y] >> (2 - x) & 1) q.fillRect(16 + i * 4 + x, 9 + y, 1, 1) }) }   // the number, painted on after the flip so it always reads 026
   duo('car', 'derby', p => { p.r(4, 4, 7, 4, '#ffb050'); p.r(5, 5, 2, 2, '#cfeaf8'); p.r(8, 5, 2, 2, '#cfeaf8'); p.r(1, 7, 14, 5, '#e88a20'); p.r(1, 7, 14, 1, '#ffc060'); p.r(6, 8, 4, 3, '#fff'); p.r(14, 8, 1, 2, '#fff2a0'); for (const x of [4, 12]) p.b(x, 12, 2, 2, ['#14121e', '#2a2838']) });
   pink('hans', p => { p.r(4, 4, 7, 1, '#ee5048'); p.r(3, 5, 9, 3, '#c4202a'); p.r(5, 5, 2, 2, '#a8dcf0'); p.r(8, 5, 3, 2, '#a8dcf0'); p.r(0, 7, 16, 5, '#c4202a'); p.r(0, 7, 16, 1, '#ee5048'); p.r(0, 11, 16, 1, '#7c1018'); p.r(14, 8, 2, 1, '#fff2a0'); p.r(0, 8, 1, 1, '#ff9a30'); p.r(13, 10, 3, 1, '#eef0f6'); p.r(0, 10, 2, 1, '#eef0f6'); for (const x of [4, 12]) { p.b(x, 12, 2, 2, ['#14121e', '#2a2838']); p.r(x - 1, 11, 1, 1, '#dfe3ec') } for (const x of [5, 7, 9]) p.r(x, 8, 1, 2, '#fff'); p.r(13, 1, 1, 4, '#ffe07a'); p.r(13, 1, 3, 1, '#ffe07a'); p.r(12, 4, 2, 2, '#ffe07a') });
+  duo('glasses', 'twenty', p => { for (const x of [4, 11.8]) { p.b(x, 8, 3.9, 4.2, ['#b07818', '#e8b83a', '#ffe07a']); p.b(x, 8, 2.9, 3.2, ['#7ab0d0', '#b8e0f4', '#f0fbff']); p.b(x + .2, 8.4, 1.5, 1.7, ['#5a94b8', '#8cc8e4']); p.r(x - 2, 6, 1, 2, '#fff') } p.r(7, 7, 2, 1, '#e8b83a'); p.r(0, 6, 1, 2, '#b07818'); p.r(15, 6, 1, 2, '#b07818') });
+  duo('golf', 'ace', p => { p.l(13, 0, 6, 11, '#c8d0dc', 2); p.l(13, 0, 11, 4, '#2a2236', 2); p.r(2, 11, 6, 3, '#e8eef8'); p.r(2, 13, 6, 1, '#8a94a6'); p.b(12, 12.5, 2.5, 2.5, ['#a8b0c0', '#e8ecf4', '#fff']) });
   const pin = p => { p.l(1, 14, 14, 1, '#8a4a2c', 2); p.l(4, 11, 10, 5, '#e6c08c', 4); p.l(4, 11, 10, 5, '#fbe4bc', 1) }; duo('pin', 'sale', pin); SP.pins = spins(SP.pin);
   const grem = p => { p.r(0, 3, 3, 3, '#5f9446'); p.r(13, 3, 3, 3, '#5f9446'); p.r(1, 4, 2, 1, '#ff9ad0'); p.r(13, 4, 2, 1, '#ff9ad0'); p.b(8, 5.5, 5.2, 4.6, ['#3b6b38', '#5f9446', '#8cc860', '#c0ec90']); p.b(8, 11.5, 3.4, 3.2, ['#3b6b38', '#5f9446', '#8cc860']); p.r(5, 14, 2, 2, '#3b6b38'); p.r(9, 14, 2, 2, '#3b6b38'); p.r(5, 4, 3, 3, '#fff'); p.r(9, 4, 3, 3, '#fff'); p.r(7, 5, 1, 2, '#1b1322'); p.r(11, 5, 1, 2, '#1b1322'); p.r(7, 8, 4, 1, '#1b1322'); p.r(8, 8, 1, 1, '#fff'); p.r(12, 10, 3, 3, '#ffe07a'); p.r(13, 11, 1, 1, '#fff'); p.r(11, 11, 1, 1, '#5f9446') };
   duo('teeny', 'aurora', grem); SP.gremR = spr(16, 16, grem); SP.gremL = flip(SP.gremR);
@@ -320,34 +322,59 @@ function makeSprites() {
 }
 
 // ---------- the world: 9802 ----------
-const WS = 2048, HX = 1010, HY = 900;   // the house's front step
-const rx = y => 1530 + 58 * sin(y / 250) + 26 * sin(y / 91 + 1), RW = 74, lane = y => 660 + 22 * sin(y / 330);
+// Laid out like the real place (Jim's map and photos, 2026-12-23): long and low, west on the left. The river runs along the top, the house
+// sits between the river and the road, then fields, woods and a gravel pit. Distances are squeezed. No address or real names in here.
+const WW = 4096, WH = 960, HX = 1560, HY = 690, RW = 52;   // HX, HY: the front of the house. RW: half the river's width
+const curve = P => {   // a smooth line through points, one height for every x
+  const a = new Float32Array(WW + 1), m = i => { const p = P[max(0, i - 1)], q = P[min(P.length - 1, i + 1)]; return (q[1] - p[1]) / (q[0] - p[0]) }; let i = 0;
+  for (let x = 0; x <= WW; x++) { while (i < P.length - 2 && x > P[i + 1][0]) i++; const [x0, y0] = P[i], [x1, y1] = P[i + 1], h = x1 - x0, t = clamp((x - x0) / h, 0, 1), u = 1 - t; a[x] = y0 * (1 + 2 * t) * u * u + m(i) * h * t * u * u + y1 * t * t * (3 - 2 * t) - m(i + 1) * h * t * t * u } return a;
+};
+const RIV = curve([[0, 273], [180, 344], [310, 406], [433, 453], [570, 494], [742, 510], [865, 489], [964, 460], [1137, 442], [1250, 443], [1483, 425], [1632, 411], [1818, 396], [1942, 390], [2066, 391], [2190, 403], [2387, 405], [2634, 385], [2820, 366], [2955, 336], [3140, 297], [3264, 258], [3388, 217], [3524, 188], [3740, 170], [3882, 179], [3957, 202], [4018, 241], [4096, 280]]),
+  ROAD = curve([[0, 600], [120, 604], [190, 620], [280, 655], [370, 700], [460, 735], [570, 750], [640, 752], [785, 730], [915, 700], [1063, 685], [1130, 680], [1175, 645], [1235, 624], [1290, 676], [1390, 757], [1470, 790], [1560, 800], [1770, 792], [2120, 786], [2230, 765], [2280, 768], [2390, 755], [2490, 748], [2610, 712], [2816, 705], [4096, 705]]),
+  SHAL = curve([[0, 1], [300, 1], [560, .9], [640, .15], [900, .2], [980, .9], [1040, .2], [1300, .35], [1560, .45], [1700, .9], [1800, 1], [2700, 1], [2900, .8], [2960, .1], [3180, .2], [3300, .8], [3450, .9], [3860, .9], [3900, 0], [4096, 0]]), RLEN = 2816;   // how much limestone shows; where the road gives out
+const at = (a, x) => a[clamp(round(x), 0, WW)], riv = x => at(RIV, x), road = x => at(ROAD, x), RSL = RIV.map((v, x) => 1 / hypot(1, (RIV[min(WW, x + 4)] - RIV[max(0, x - 4)]) / 8));
+const offRiver = (x, y) => abs(y - riv(x)) * at(RSL, x), inRiver = (x, y) => offRiver(x, y) < RW - 6, onRoad = (x, y) => x < RLEN && abs(y - road(x)) < 18;
 const NT = (() => { const R = seeded(77), a = new Float32Array(65536); for (let i = 0; i < 65536; i++) a[i] = R(); return a })();
 function vn(x, y) { const xi = floor(x), yi = floor(y); let u = x - xi, v = y - yi; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const a = (yi & 255) << 8, b = (yi + 1 & 255) << 8, i = xi & 255, j = xi + 1 & 255; return (NT[a + i] * (1 - u) + NT[a + j] * u) * (1 - v) + (NT[b + i] * (1 - u) + NT[b + j] * u) * v }
-function region(x, y, n = vn(x / 38, y / 38), r = rx(y), l = lane(y)) {   // 0 water, 1 river bank, 2 road, 3 yard, 4 hayfield, 5 woods
-  const d = abs(x - r); if (d < RW) return 0; if (d < RW + 7 + n * 16) return 1;
-  if (abs(x - l) < 15 + n * 3 || y > HY + 24 && y < HY + 46 + n * 4 && x > l && x < HX - 34) return 2;
-  const u = (x - HX - 70) / 400, v = (y - HY - 60) / 330; if (u * u + v * v + (n - .5) * .3 < 1 && x > l) return 3;
-  if (x > 110 + n * 50 && x < l - 24 - n * 18 && y > 470 + n * 60 && y < 1560 - n * 60) return 4;
+// Houses along the road: x, front, which look. Yards: x, y, half width, half height. Fields: x0, y0, x1, y1, kind, 1 = only south of the road. Paths: half width, kind, points.
+const CABINS = [[170, 545, 0], [600, 690, 1], [742, 655, 2], [1010, 600, 0], [1225, 575, 1], [1345, 615, 2], [1835, 705, 0], [1985, 700, 2], [2170, 690, 1], [690, 868, 0], [3895, 345, 2]],
+  YARDS = [[HX - 20, HY - 40, 270, 190], ...CABINS.map(([x, y]) => [x, y - 6, 92, 62])],
+  FIELDS = [[85, 0, 430, 900, 4, 1], [1010, 800, 1290, 945, 4, 1], [1372, 0, 1478, 960, 3, 1], [1478, 0, 1548, 960, 4, 1], [2150, 830, 2190, 900, 3], [2440, 0, 2722, 890, 3, 1], [2722, 770, 3130, 915, 4], [806, 0, 1026, 260, 4], [1026, 0, 1190, 240, 3], [1250, 0, 1480, 210, 3], [1340, 210, 1640, 335, 4], [2085, 0, 2340, 190, 4], [2075, 190, 2190, 300, 3], [2380, 0, 2480, 150, 4], [3665, 285, 3895, 520, 4], [3555, 610, 3670, 730, 3], [3710, 640, 3890, 740, 3], [3985, 480, 4075, 710, 4], [3275, 680, 3400, 800, 7], [3385, 400, 3530, 800, 7]],
+  PATHS = [[16, 6, [[1115, 682], [1180, 700], [1240, 738], [1300, 805], [1345, 885], [1372, 965]]], [12, 2, [[2118, 787], [2136, 815], [2135, 965]]], [8, 2, [[470, 738], [462, 880], [440, 904], [300, 906]]], [8, 2, [[930, 700], [925, 755], [850, 800], [735, 835], [640, 880], [620, 965]]], [8, 2, [[3445, 965], [3448, 700], [3400, 560], [3405, 415]]], [9, 2, [[3962, 965], [3950, 760], [3975, 600], [3945, 430], [3925, 352]]]];
+// roads and driveways, stamped once at half size: 2 gravel, 6 pavement, 8 concrete
+const LANES = (() => {
+  const M = new Uint8Array(WW * WH / 4), put = (x, y, r, k) => { for (let j = floor((y - r) / 2); j <= (y + r) / 2; j++) for (let i = floor((x - r) / 2); i <= (x + r) / 2; i++) if (i >= 0 && j >= 0 && i < WW / 2 && j < WH / 2 && hypot(i * 2 + 1 - x, j * 2 + 1 - y) < r) M[j * WW / 2 + i] = k };
+  for (const [r, k, P] of PATHS) for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], [c, d] = P[i], n = ceil(hypot(c - a, d - b) / 2); for (let t = 0; t <= n; t++) { const x = lerp(a, c, t / n), y = lerp(b, d, t / n); put(x, y, r + (k === 6 ? 0 : vn(x / 9, y / 9) * 3), k) } }
+  for (let y = HY - 6; y < 792; y += 2) for (let x = floor(HX - 60 - (y - HY) * .3); x < HX + 48 + (y - HY) * .12; x += 2) M[(y >> 1) * WW / 2 + (x >> 1)] = 8;
+  for (let x = 0; x < RLEN; x += 2) put(x, road(x), x < 1125 ? 17 : 14 + vn(x / 9, 5) * 3, x < 1125 ? 6 : 2); return M;
+})();
+const lane = (x, y) => LANES[(clamp(y, 0, WH - 1) >> 1) * WW / 2 + (clamp(x, 0, WW - 1) >> 1)];
+function region(x, y, n = vn(x / 38, y / 38)) {   // 0 water, 1 river bank, 2 gravel road, 3 grass, 4 hayfield, 5 woods, 6 pavement, 7 gravel pit, 8 concrete
+  const d = offRiver(x, y); if (d < RW) return 0; if (d < RW + 7 + n * 16) return 1;
+  const k = lane(x, y); if (k) return k;
+  for (const [a, b, w, h] of YARDS) { const u = (x - a) / w, v = (y - b) / h; if (u * u + v * v + (n - .5) * .4 < 1) return 3 }
+  const e = n * 26 - 13; for (const [x0, y0, x1, y1, K, s] of FIELDS) if (x > x0 + e && x < x1 - e && y > y0 + e && y < y1 - e && (!s || y > road(x) + 22 + n * 8)) return K;
   return 5;
 }
-let ground, solids, objs, objGrid, stones0;
+const HWIN = [[58, 36, 16, 12], [25, 74, 13, 13], [57, 74, 18, 13], [96, 74, 14, 13]];   // the windows in the house picture, for lamplight
+let ground, solids, objs, objGrid, stones0, lamps;
 function makeWorld() {
-  ground = mk(WS, WS); const q = ground.getContext('2d'), im = q.createImageData(WS, WS), D = new Uint32Array(im.data.buffer);
+  ground = mk(WW, WH); const q = ground.getContext('2d'), im = q.createImageData(WW, WH), D = new Uint32Array(im.data.buffer);
   const P = a => a.map(h => { const v = parseInt(h.slice(1), 16); return (0xff000000 | (v & 255) << 16 | v & 0xff00 | v >> 16) >>> 0 });
-  const pal = [P(['#1d3f5c', '#275673', '#336f8a', '#4a8a96', '#8a9a72', '#a89a6a']), P(['#7d735f', '#988c72', '#b3a688', '#cbbf9f', '#ddd3b6']), P(['#8a7454', '#a08a66', '#b59e78', '#c9b48e']), P(['#3f7a34', '#4c8b3a', '#5a9c40', '#6cae48', '#7ebc52']), P(['#a8902f', '#bfa53a', '#d2ba4a', '#e2cf62', '#eedd80']), P(['#25422a', '#2e5230', '#3a6336', '#48743c', '#5a8244'])];
-  for (let y = 0; y < WS; y++) {
-    const r = rx(y), l = lane(y);
-    for (let x = 0; x < WS; x++) {
-      const n = vn(x / 38, y / 38), m = vn(x / 7 + 50, y / 7), R = region(x, y, n, r, l), p = pal[R]; let t;
-      if (R === 0) { const d = abs(x - r) / RW; t = d < .72 ? n * .4 + m * .2 : .45 + (d - .72) * 1.9 + (m - .5) * .2 }
-      else if (R === 1) { const s = vn(x / 15, y / 6 + 9); t = s < .3 ? 0 : s * .8 + m * .25 }     // flat limestone ledges
-      else if (R === 2) t = m * .7 + n * .2 + (abs(abs(x - l) - 7) < 3 && x < l + 15 ? .18 : 0);
-      else if (R === 3) t = .28 + n * .3 + m * .22 + (floor((x + y) / 22) & 1 ? .16 : 0);         // mowing stripes
-      else if (R === 4) t = .16 + m * .34 + n * .24 + ((x + floor(n * 6)) % 12 < 4 ? .24 : 0);     // windrows
-      else t = n * .55 + m * .42;
-      D[y * WS + x] = p[clamp(floor(t * p.length + (BAY[(y & 3) * 4 + (x & 3)] - .5) * .8), 0, p.length - 1)];
-    }
+  const pal = [P(['#1d3f5c', '#275673', '#336f8a', '#4a8a96', '#8a9a72', '#a89a6a']), P(['#7d735f', '#988c72', '#b3a688', '#cbbf9f', '#ddd3b6']), P(['#7c7264', '#928676', '#a89c8a', '#beb29e']), P(['#3f7a34', '#4c8b3a', '#5a9c40', '#6cae48', '#7ebc52']), P(['#a8902f', '#bfa53a', '#d2ba4a', '#e2cf62', '#eedd80']), P(['#25422a', '#2e5230', '#3a6336', '#48743c', '#5a8244']), P(['#54545e', '#62626c', '#70707a', '#7e7e88']), P(['#a08c66', '#b8a47a', '#cebc92', '#e0d0a8']), P(['#a8a69c', '#b8b6ac', '#c6c4ba', '#d4d2c8'])],
+    WETROCK = P(['#5a8488', '#7d8f80', '#9c9878', '#b8ab8c']), LINE = P(['#d8b84a'])[0], JOINT = P(['#8c8a82'])[0];
+  for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) {
+    const n = vn(x / 38, y / 38), m = vn(x / 7 + 50, y / 7), R = region(x, y, n), o = (BAY[(y & 3) * 4 + (x & 3)] - .5) * .8; let p = pal[R], t;
+    if (R === 0) { const d = offRiver(x, y) / RW; t = d < .72 ? n * .4 + m * .2 : .45 + (d - .72) * 1.9 + (m - .5) * .2; if (d < .86) { const a = vn(x / 24, y / 7 + 9) * .75 + m * .25 - 1 + .52 * SHAL[x]; if (a > 0) { p = WETROCK; t = a * 4 + m * .3 } } }   // shelves of limestone just under the water
+    else if (R === 1) { const s = vn(x / 15, y / 6 + 9); t = s < .3 ? 0 : s * .8 + m * .25 }     // flat limestone ledges
+    else if (R === 2) t = m * .7 + n * .2 + (x < RLEN && abs(abs(y - ROAD[x]) - 7) < 3 ? .18 : 0);
+    else if (R === 3) t = .28 + n * .3 + m * .22 + (floor((x + y) / 22) & 1 ? .16 : 0);         // mowing stripes
+    else if (R === 4) t = .16 + m * .34 + n * .24 + ((y + floor(n * 6)) % 12 < 4 ? .24 : 0);     // windrows
+    else if (R === 6) { t = m * .5 + n * .3; if (x < 1100 && abs(y - ROAD[x]) < 1 && x % 26 < 14) { D[y * WW + x] = LINE; continue } }
+    else if (R === 7) t = vn(x / 14, y / 10 + 40) * .7 + m * .35;
+    else if (R === 8) { t = .3 + m * .3 + n * .25; if (y === HY + 40 || y === HY + 84 || x === HX - 4) { D[y * WW + x] = JOINT; continue } }
+    else t = n * .55 + m * .42;
+    D[y * WW + x] = p[clamp(floor(t * p.length + o), 0, p.length - 1)];
   }
   q.putImageData(im, 0, 0);
   const R = seeded(1983);
@@ -356,8 +383,8 @@ function makeWorld() {
   const flower = c => spr(5, 6, p => { p.r(2, 3, 1, 3, '#3b6b38'); p.r(1, 1, 3, 1, c); p.r(2, 0, 1, 3, c); p.r(2, 1, 1, 1, '#ffd84a') }, 1, null);
   const fern = spr(13, 9, p => { for (const [a, b] of [[0, 3], [2, 0], [6, -1], [10, 0], [12, 3]]) { p.l(6, 8, a, max(0, b + 1), '#4f8a3c'); p.l(6, 7, a, max(0, b), '#7ab54c') } }, 1, null);
   const peb = spr(9, 6, p => p.b(4.5, 3, 4.5, 3, ['#6d6658', '#948b76', '#bcb296', '#ded5ba']), 1, null), mush = spr(5, 5, p => { p.r(2, 2, 1, 3, '#efe4cc'); p.r(0, 1, 5, 2, '#c8442c'); p.r(1, 0, 3, 1, '#e8674a'); p.r(1, 1, 1, 1, '#fff') }, 1, null);
-  const deco = [[peb, tuft(['#5a8a5c', '#7aa86a'])], [peb, peb, tuft(GRN.slice(1))], [], [tuft(['#3a7030', '#8acb58']), tuft(['#3a7030', '#8acb58']), flower('#fff'), flower('#ff9a2c'), flower('#ffe14a')], [tuft(['#9a8428', '#f4e690']), tuft(['#9a8428', '#f4e690'])], [fern, fern, fern, tuft(['#2e5230', '#6a9a48']), mush, flower('#e8d8ff')]];
-  for (let i = 0; i < 13000; i++) { const x = R() * WS, y = R() * WS, r = region(x, y), s = deco[r]; if (s.length && (r !== 0 || R() < .12)) q.drawImage(s[floor(R() * s.length)], x | 0, y | 0) }
+  const deco = [[peb, tuft(['#5a8a5c', '#7aa86a'])], [peb, peb, tuft(GRN.slice(1))], [], [tuft(['#3a7030', '#8acb58']), tuft(['#3a7030', '#8acb58']), flower('#fff'), flower('#ff9a2c'), flower('#ffe14a')], [tuft(['#9a8428', '#f4e690']), tuft(['#9a8428', '#f4e690'])], [fern, fern, fern, tuft(['#2e5230', '#6a9a48']), mush, flower('#e8d8ff')], [], [peb, peb, tuft(['#8a8428', '#b4b660'])], []];
+  for (let i = 0; i < 12500; i++) { const x = R() * WW, y = R() * WH, r = region(x, y), s = deco[r]; if (s.length && (r !== 0 || R() < .12) && (r !== 7 || R() < .4)) q.drawImage(s[floor(R() * s.length)], x | 0, y | 0) }
 
   // ---- tall things ----
   const pine = s => spr(38, 74, p => { const R = seeded(s); p.r(17, 62, 4, 12, BRN[1]); p.r(17, 62, 1, 12, BRN[2]); const C = ['#12302c', '#1c4636', '#28603e', '#3b7c48', '#5c9a52'];
@@ -365,44 +392,67 @@ function makeWorld() {
   const birch = s => spr(48, 76, p => { const R = seeded(s); for (const [a, b, w] of [[22, 20, 4], [27, 33, 3]]) { p.l(a, 75, b, 22, '#e9e6de', w); p.l(a + w - 1, 75, b + w - 1, 22, '#a9a7ae'); for (let i = 0; i < 8; i++) { const y = 34 + i * 5 + R() * 3; p.r(lerp(a, b, (75 - y) / 53) + R(), y, 2, 1, '#2f2b38') } } p.leaf(24, 22, 21, 18, ['#37602c', '#4d8234', '#6fa53e', '#98c650', '#cbe57a'], 230, R) });
   const maple = s => spr(58, 72, p => { const R = seeded(s); p.r(26, 46, 7, 26, BRN[1]); p.r(26, 46, 2, 26, BRN[2]); p.r(31, 46, 2, 26, BRN[0]); p.l(28, 52, 18, 40, BRN[1], 3); p.l(30, 52, 40, 40, BRN[1], 3); p.leaf(29, 26, 27, 24, ['#1d4428', '#2c6030', '#42803a', '#64a044', '#92c258'], 380, R, 4) });
   const T = {pine: [1, 2, 3].map(pine), birch: [4, 5, 6].map(birch), maple: [7, 8].map(maple)};
-  const house = spr(150, 124, p => {
-    const roof = ['#4a4656', '#5d5a6c', '#747184', '#8f8c9e'], Y = ['#c9982c', '#e8bf44', '#f8d862', '#ffec94'];
-    p.r(112, 2, 11, 24, '#8a4a3a'); for (let i = 0; i < 6; i++) p.r(112, 4 + i * 4, 11, 1, '#5e2e28'); p.r(111, 1, 13, 3, '#a86a54');
-    for (let y = 0; y < 48; y++) { const w = 61 + y * .28; for (let x = -w; x < w; x++) { const t = .5 - x / w * .25 + (floor(y / 4) & 1 ? .1 : 0) + (floor((x + 80 + (floor(y / 4) & 1) * 4) / 8) * 37 % 5) * .05 - (y % 4 === 3 ? .4 : 0); p.r(75 + x, 8 + y, 1, 1, roof[clamp(floor(t * 4), 0, 3)]) } }
-    p.r(1, 54, 148, 3, '#fff'); p.r(1, 57, 148, 1, '#a98f5a');
-    for (let y = 57; y < 112; y++) for (let x = 4; x < 146; x++) p.r(x, y, 1, 1, y < 61 ? Y[0] : y % 4 === 0 ? Y[0] : x > 112 ? Y[y % 4 === 1 ? 2 : 1] : Y[y % 4 === 1 ? 3 : 2]);
-    p.r(4, 57, 3, 55, '#fff'); p.r(143, 57, 3, 55, '#e4e0d4');
-    for (let y = 0; y < 27; y++) { const w = y * 1.15; for (let x = -w - 3; x < w + 3; x++) p.r(75 + x, 14 + y, 1, 1, abs(x) > w - 1 ? (abs(x) > w + 1 ? '#5d5a6c' : '#fff') : y % 4 ? Y[2] : Y[0]) } p.r(46, 41, 58, 14, Y[2]); for (let y = 41; y < 55; y += 4) p.r(46, y, 58, 1, Y[0]);   // front gable
-    const win = (x, y, w = 15, h = 18) => { p.r(x - 5, y, 4, h, '#2f5a48'); p.r(x + w + 1, y, 4, h, '#2f5a48'); p.r(x - 1, y - 1, w + 2, h + 2, '#fff'); p.r(x + 1, y + 1, w - 2, h - 2, '#ffd98a'); p.r(x + 1, y + 1, w - 2, 4, '#fff0be'); p.r(x + (w >> 1), y, 1, h, '#fff'); p.r(x, y + (h >> 1), w, 1, '#fff'); p.r(x - 1, y + h + 1, w + 2, 1, '#a98f5a') };
-    win(68, 32, 14, 15); win(16, 68); win(118, 68); win(16, 94, 15, 12); win(118, 94, 15, 12);
-    p.r(43, 72, 64, 5, '#747184'); p.r(43, 76, 64, 2, '#fff'); p.r(46, 78, 58, 34, '#d8ab38'); p.r(46, 78, 58, 5, '#a87c24'); for (let x = 46; x < 105; x += 19) p.r(x, 78, 3, 34, '#fff');
-    p.r(69, 86, 13, 26, '#fff'); p.r(71, 88, 9, 24, '#7a2f2a'); p.r(72, 90, 7, 8, '#ffd98a'); p.r(78, 101, 1, 2, '#ffd84a'); p.r(48, 100, 17, 1, '#fff'); p.r(87, 100, 17, 1, '#fff'); for (let x = 49; x < 65; x += 3) p.r(x, 101, 1, 11, '#fff'); for (let x = 88; x < 103; x += 3) p.r(x, 101, 1, 11, '#fff');
-    for (let x = 4; x < 146; x++) for (let y = 112; y < 118; y++) p.r(x, y, 1, 1, (x + (y >> 1) * 5) % 9 && y !== 115 ? '#8a8494' : '#5a5666'); p.r(66, 112, 19, 4, '#b8a88a'); p.r(64, 116, 23, 4, '#cbbc9c'); p.r(62, 120, 27, 4, '#ded0b0');
+  const apple = spr(32, 34, p => { const R = seeded(12); p.r(14, 22, 4, 12, BRN[1]); p.r(14, 22, 1, 12, BRN[2]); p.leaf(16, 13, 14, 11, ['#2c6030', '#42803a', '#64a044', '#92c258'], 150, R); for (let i = 0; i < 7; i++) p.r(6 + R() * 20, 6 + R() * 14, 2, 2, '#d83a30') });
+  const big = spr(104, 122, p => { const R = seeded(21); p.r(47, 70, 11, 52, BRN[0]); p.r(47, 70, 4, 52, BRN[1]); p.r(48, 72, 1, 50, BRN[2]); for (const [x, y] of [[22, 50], [36, 38], [70, 36], [84, 52]]) p.l(51, 78, x, y, BRN[0], 4); p.leaf(52, 44, 48, 40, ['#1d4428', '#2c6030', '#42803a', '#64a044', '#92c258'], 1150, R, 5) });   // the big maple beside the driveway
+  // the house and garage: cream siding, green trim, silver metal roofs
+  const VIN = ['#b3aa8c', '#cfc7a8', '#e4ddc2', '#f2edda'], TRIM = '#1f4a3a', TRIM2 = '#326a54', STEEL = ['#7c8490', '#98a0ac', '#b4bcc6', '#d4dae0'];
+  const pane = (p, x, y, w, h) => { p.r(x - 1, y - 1, w + 2, h + 2, '#fff'); p.r(x, y, w, h, '#2c3446'); p.r(x, y, w, 2, '#5a6a84'); p.r(x + 1, y + 3, 2, h - 5, '#46546c'); p.r(x + (w >> 1), y, 1, h, '#fff'); p.r(x - 1, y + h + 1, w + 2, 1, VIN[0]) };
+  const house = spr(133, 114, p => {
+    const edge = x => 16 + abs(x - 66) * .62;   // the slope of the roof
+    for (let x = 0; x < 133; x++) for (let j = 0; j < 15; j++) p.r(x, edge(x) - 15 + j, 1, 1, STEEL[j % 5 === 4 ? 0 : x < 66 ? 3 : 2]);
+    for (let x = 6; x < 127; x++) for (let y = ceil(edge(x)) + 2; y < 112; y++) p.r(x, y, 1, 1, VIN[y % 4 === 3 || x > 118 ? 1 : y % 4 === 0 ? 3 : 2]);
+    for (let x = 0; x < 133; x++) { p.r(x, edge(x), 1, 4, TRIM); p.r(x, edge(x), 1, 1, TRIM2); if (x > 5 && x < 127) p.r(x, edge(x) + 4, 1, 1, VIN[0]) }
+    p.r(6, 60, 2, 52, '#f8f4e4'); p.r(125, 60, 2, 52, VIN[1]); for (const w of HWIN) pane(p, ...w); p.r(6, 111, 121, 3, '#5f6a60'); p.r(46, 62, 1, 40, VIN[0]); p.r(44, 90, 5, 8, '#9aa0a8'); p.r(44, 90, 5, 1, '#c8ccd6');
   });
+  const garage = spr(142, 68, p => {   // seen from the corner, the way it looks from the road: long side in front, two doors on the end
+    for (let y = 0; y < 21; y++) { const a = lerp(18, 0, y / 20), b = lerp(120, 101, y / 20); for (let x = a; x < b; x++) p.r(x, 3 + y, 1, 1, STEEL[floor(x - a) % 7 === 0 ? 0 : y < 3 || floor(x - a) % 7 === 1 ? 3 : 2]) }
+    for (let y = 26; y < 66; y++) { p.r(3, y, 99, 1, VIN[y % 4 === 3 ? 1 : y % 4 === 0 ? 3 : 2]); p.r(102, y, 36, 1, VIN[y % 4 === 3 ? 0 : 1]) } for (let y = 5; y < 27; y++) { const h = (y - 4) * .84; p.r(120 - h, y, h * 2, 1, VIN[y % 4 === 3 ? 0 : 1]) }
+    p.r(0, 23, 102, 3, TRIM); p.r(0, 23, 102, 1, TRIM2); p.r(3, 26, 98, 1, VIN[0]); p.l(119, 2, 101, 24, TRIM, 3); p.l(119, 2, 138, 24, TRIM, 3); p.r(101, 26, 2, 40, '#f8f4e4');
+    pane(p, 28, 36, 15, 12); pane(p, 68, 36, 15, 12); p.r(104, 36, 15, 30, '#fff'); p.r(106, 38, 12, 28, '#17141f'); p.r(107, 58, 8, 8, '#2e2a38'); p.r(121, 36, 15, 30, '#fff'); p.r(122, 38, 13, 28, '#e4e6ea'); for (let i = 0; i < 4; i++) p.r(122, 44 + i * 6, 13, 1, '#b0b4bc'); p.r(119, 31, 2, 4, '#ffe08a'); p.r(3, 65, 135, 2, '#5f6a60');
+  });
+  const truck = spr(32, 31, p => { const K = ['#101218', '#1e222c', '#343a48', '#5a6274']; p.r(5, 1, 22, 3, K[2]); p.r(4, 3, 24, 8, K[1]); p.r(6, 4, 20, 7, '#6a8498'); p.r(6, 4, 20, 2, '#a8c4d4'); p.r(0, 8, 4, 3, K[2]); p.r(28, 8, 4, 3, K[2]); p.r(2, 11, 28, 13, K[1]); p.r(2, 11, 28, 2, K[3]); p.r(7, 15, 18, 7, '#c8ccd6'); for (const y of [16, 18, 20]) p.r(8, y, 16, 1, '#5a6070'); p.r(14, 17, 4, 2, '#2f5aa0'); p.r(2, 15, 5, 5, '#f4f6da'); p.r(25, 15, 5, 5, '#f4f6da'); p.r(1, 23, 30, 4, '#c8ccd6'); p.r(1, 26, 30, 1, '#8a8f9e'); p.r(3, 27, 6, 4, K[0]); p.r(23, 27, 6, 4, K[0]) });
+  const suv = spr(32, 31, p => { const K = ['#3c0c12', '#741620', '#9c2430', '#c8505a']; p.r(4, 0, 24, 3, K[3]); p.r(3, 2, 26, 10, K[2]); p.r(5, 4, 22, 7, '#20242e'); p.r(5, 4, 22, 2, '#46505e'); p.r(0, 9, 3, 3, K[1]); p.r(29, 9, 3, 3, K[1]); p.r(1, 12, 30, 13, K[2]); p.r(1, 12, 30, 1, K[3]); p.r(1, 21, 30, 4, K[1]); p.r(1, 12, 4, 8, '#ff5a4a'); p.r(27, 12, 4, 8, '#ff5a4a'); p.r(12, 15, 8, 4, '#e8ecf4'); p.r(2, 25, 28, 3, '#20242e'); p.r(3, 27, 6, 4, '#14121e'); p.r(23, 27, 6, 4, '#14121e'); p.r(10, 27, 3, 2, '#c8ccd6'); p.r(19, 27, 3, 2, '#c8ccd6') });
+  const swing = spr(60, 48, p => {   // the log swing that faces the river
+    const L = ['#2a1d18', '#4a3428', '#6e5240']; for (const [a, b] of [[12, 1], [46, 56]]) { p.l(a, 3, b, 45, L[1], 3); p.l(a, 3, b, 45, L[2]) } p.l(13, 3, 17, 40, L[0], 2); p.l(46, 3, 42, 40, L[0], 2); p.r(6, 2, 48, 4, L[1]); p.r(6, 2, 48, 1, L[2]); p.r(5, 30, 7, 2, L[1]); p.r(48, 30, 7, 2, L[1]); p.r(18, 6, 1, 18, '#8a8f9e'); p.r(41, 6, 1, 18, '#8a8f9e');
+    for (let i = 0; i < 9; i++) { const u = round(3 * sin((i + .5) / 9 * Math.PI)); p.r(16 + i * 3, 20 - u, 2, 13 + u, i & 1 ? L[1] : L[2]) } p.r(14, 24, 32, 2, L[2]); p.r(14, 33, 32, 4, L[1]); p.r(14, 33, 32, 1, L[2]);
+  });
+  const well = spr(28, 34, p => { for (let y = 0; y < 8; y++) p.r(6 - y * .7, y, 16 + y * 1.4, 1, y % 3 === 2 ? '#3a2a20' : '#6e5240'); p.r(5, 8, 2, 14, '#5e3a24'); p.r(21, 8, 2, 14, '#5e3a24'); p.r(4, 13, 20, 1, '#875a34'); for (let y = 0; y < 13; y++) p.r(3, 20 + y, 22, 1, y % 4 === 3 ? '#3a2218' : '#7a4a30'); for (let x = 0; x < 5; x++) p.r(4 + x * 5, 20, 1, 13, '#5e3a24'); p.r(3, 20, 22, 1, '#a87c5a') });
+  const bush = spr(34, 30, p => { const R = seeded(5); for (let i = 0; i < 16; i++) p.l(17 + (R() - .5) * 10, 29, 2 + R() * 30, 4 + R() * 10, i & 1 ? '#8a2a2a' : '#5e2420'); p.leaf(17, 12, 14, 9, ['#2c6030', '#4a8a3c', '#74ae4c', '#a4d068'], 70, R) });
+  const pole = spr(20, 104, p => { p.r(8, 0, 4, 104, BRN[0]); p.r(8, 0, 1, 104, BRN[2]); p.r(0, 8, 20, 3, BRN[1]); for (const x of [1, 9, 17]) p.r(x, 5, 2, 3, '#a8c4d4') });
+  const cabin = ([w0, w1, w2], [r0, r1, r2], d) => spr(80, 62, p => { for (let y = 0; y < 26; y++) { const a = 9 - y * .35; for (let x = a; x < 80 - a; x++) p.r(x, y, 1, 1, y % 5 === 4 ? r0 : (floor(x / 5) + floor(y / 5)) % 3 ? r1 : r2) } p.r(0, 26, 80, 2, '#f0ece0'); for (let y = 28; y < 60; y++) p.r(4, y, 72, 1, y % 4 === 3 ? w0 : y % 4 === 0 ? w2 : w1); pane(p, 11, 36, 14, 11); pane(p, 55, 36, 14, 11); p.r(33, 35, 14, 25, '#fff'); p.r(35, 37, 10, 23, d); p.r(43, 49, 1, 2, '#ffd84a'); p.r(4, 60, 72, 2, '#6a6470') });
+  const CAB = [cabin(['#5e3a24', '#7a5034', '#8e6242'], ['#26442c', '#34583a', '#42704a'], '#26442c'), cabin(['#8c98a4', '#aab6c0', '#c4ced6'], ['#4a4656', '#5d5a6c', '#747184'], '#9a2a2a'), cabin(['#c4bfae', '#e0dccc', '#f0ede0'], ['#5e2e28', '#7a3c34', '#94504a'], '#2f4a86')];
+  const barn = spr(112, 74, p => { for (let y = 0; y < 30; y++) { const a = 10 - y * .34; for (let x = a; x < 112 - a; x++) p.r(x, y, 1, 1, STEEL[floor(x) % 8 === 0 ? 0 : y < 4 ? 3 : 2]) } p.r(0, 30, 112, 2, '#6a7078'); for (let x = 4; x < 108; x++) p.r(x, 32, 1, 40, x % 6 === 0 ? '#b8bcc4' : '#e4e6ea'); p.r(38, 40, 36, 32, '#8a8f9e'); p.r(40, 42, 32, 30, '#c8ccd6'); p.r(55, 42, 2, 30, '#8a8f9e'); pane(p, 14, 44, 12, 9); pane(p, 86, 44, 12, 9); p.r(4, 71, 104, 2, '#6a6470') });
   const shed = spr(56, 52, p => { for (let y = 0; y < 18; y++) p.r(4 - y * .2, y, 48 + y * .4, 1, y % 4 === 3 ? '#4a4038' : '#7a6a58'); for (let x = 3; x < 53; x++) p.r(x, 18, 1, 33, x % 6 === 0 ? '#4e4030' : x % 6 === 1 ? '#a08a6c' : '#87735a'); p.r(8, 26, 40, 25, '#2a2028'); for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) { p.b(12 + i * 6.3, 47 - j * 6, 3.1, 3, ['#6b4a2c', '#a07848', '#d0a86c']); p.r(12 + i * 6.3, 47 - j * 6, 1, 1, '#7a5430') } });
   const bale = spr(26, 22, p => { p.b(13, 11, 12.5, 10.5, ['#8f7626', '#b89a36', '#d8bd52', '#f0dc84']); for (let r = 2; r < 10; r += 3) for (let a = 0; a < TAU; a += .12) p.r(13 + cos(a) * r * 1.15, 11 + sin(a) * r, 1, 1, '#9a8030') });
-  const mail = spr(38, 34, p => { p.r(17, 12, 4, 22, BRN[2]); p.r(17, 12, 1, 22, BRN[3]); p.r(8, 2, 22, 11, '#c8ccd6'); p.r(8, 2, 22, 2, '#fff'); p.r(29, 0, 2, 6, '#d83a30'); p.r(5, 14, 28, 11, '#2f6a3c'); text(p.q, '9802', 20, 17, '#fff', {sh: false, a: .5}) });
-  const canoe = spr(58, 18, p => { p.b(29, 9, 28.5, 8, ['#1f4a2c', '#2f6e3c', '#4a9250', '#7ab868']); p.b(29, 7.5, 24, 4.5, ['#6b4a2c', '#8a6238', '#a87c4a']); p.r(16, 5, 2, 6, '#e0c48c'); p.r(39, 5, 2, 6, '#e0c48c'); p.l(20, 11, 44, 4, '#e6c78c', 2) });
+  const mail = spr(32, 36, p => { p.r(11, 15, 3, 21, '#1c1c26'); p.r(18, 15, 3, 21, '#1c1c26'); p.r(11, 24, 10, 2, '#2e2e3c'); p.r(1, 1, 30, 15, '#22222e'); p.r(2, 0, 28, 2, '#4a4a5e'); p.r(1, 2, 30, 1, '#383848'); p.r(27, 0, 2, 4, '#d83a30'); p.r(3, 4, 26, 11, '#ffc83a'); text(p.q, '9802', 17, 7, '#14121e', {sh: false, a: .5}) });
+  const BOATS = [['#1f4a2c', '#2f6e3c', '#4a9250', '#7ab868'], ['#7a1c18', '#b0302a', '#d85048', '#f08a78'], ['#1c3a70', '#2f5ab0', '#5080d8', '#90b4f4']].map(c => spr(58, 18, p => { p.b(29, 9, 28.5, 8, c); p.b(29, 7.5, 24, 4.5, ['#6b4a2c', '#8a6238', '#a87c4a']); p.r(16, 5, 2, 6, '#e0c48c'); p.r(39, 5, 2, 6, '#e0c48c'); p.l(20, 11, 44, 4, '#e6c78c', 2) }));
   const ledge = spr(30, 20, p => { p.b(15, 11, 14.5, 8.5, ['#6d6658', '#8f8672', '#b5ab90', '#d8cfb4']); p.r(5, 9, 17, 1, '#7d745f'); p.r(9, 13, 16, 1, '#7d745f') });
-  const wash = spr(74, 30, p => { p.r(1, 2, 2, 28, '#d8d8e0'); p.r(71, 2, 2, 28, '#d8d8e0'); p.r(0, 2, 5, 1, '#d8d8e0'); p.r(69, 2, 5, 1, '#d8d8e0'); p.l(2, 3, 72, 3, '#eee');[['#f4f4f8', 10, 13, 14, '#c4c4d4'], ['#d84a3a', 26, 9, 10, '#a83028'], ['#5a8ad8', 38, 9, 15, '#3f68b0'], ['#ffe07a', 51, 14, 12, '#d8b04a']].forEach(([c, x, w, h, d]) => { p.r(x, 4, w, h, c); p.r(x, 4 + h - 2, w, 2, d); p.r(x + w - 2, 4, 1, h, d) }) });
-  objs = []; solids = [];
+  const heap = spr(58, 32, p => { const R = seeded(3); for (let y = 0; y < 32; y++) { const w = 4 + 24 * Math.pow(y / 31, .8); for (let x = -w; x < w; x++) p.r(29 + x, y, 1, 1, ['#8c7852', '#a89268', '#c4b084', '#dccca0', '#ece0bc'][clamp(floor((.6 - x / w * .4 + (R() - .5) * .35) * 5), 0, 4)]) } });
+  objs = []; solids = []; lamps = [];
   const add = (im, x, y, sol, t) => { objs.push({im, x: round(x), y: round(y), ox: im.width >> 1, oy: im.height, t}); if (sol) solids.push(sol) };
-  const box = (x, y, w, h) => ({x0: x - w / 2, x1: x + w / 2, y0: y - h, y1: y}), dot = (x, y, r) => ({x, y, r});
-  const cx = rx(HY + 90) - RW - 40, mx = lane(HY + 62) + 38;
-  add(house, HX, HY, box(HX, HY - 6, 146, 52), 'house'); add(shed, HX + 190, HY - 60, box(HX + 190, HY - 60, 54, 26)); add(mail, mx, HY + 78, dot(mx, HY + 76, 4)); add(wash, HX + 150, HY + 80); add(canoe, cx, HY + 92, box(cx, HY + 90, 50, 10));
-  for (let i = 0; i < 26; i++) { const x = 180 + R() * 420, y = 560 + R() * 930; if (region(x, y) === 4 && !objs.some(o => o.im === bale && hypot(o.x - x, o.y - y) < 80)) add(bale, x, y, dot(x, y - 6, 11)) }
-  for (let y = 60; y < WS; y += 90 + R() * 90) { const s = R() < .5 ? -1 : 1, x = rx(y) + s * (20 + R() * 45); add(ledge, x, y, dot(x, y - 6, 12)) }
-  for (let y = 30; y < WS + 40; y += 46) for (let x = 20; x < WS; x += 46) {
+  const box = (x, y, w, h) => ({x0: x - w / 2, x1: x + w / 2, y0: y - h, y1: y}), dot = (x, y, r) => ({x, y, r}), put = (im, x, y, w, h) => add(im, x, y, h ? box(x, y - 2, w, h) : dot(x, y - 3, w));
+  // home
+  add(house, HX, HY, box(HX, HY - 4, 122, 48), 'house'); put(garage, HX - 128, HY + 24, 134, 34); put(truck, HX - 26, HY + 42, 28, 16); put(suv, HX + 24, HY + 38, 28, 16); put(big, HX + 92, HY + 14, 7); put(well, HX + 128, HY + 44, 9); put(bush, HX + 86, HY + 72, 6); put(mail, HX + 74, HY + 92, 4); put(pole, HX - 214, HY + 52, 4); put(swing, HX + 84, 582, 44, 8); put(shed, HX + 214, HY - 34, 54, 26); put(BOATS[0], HX - 70, riv(HX - 70) + RW + 26, 50, 10);
+  for (const [a, x, y] of [['pine', -222, 24], ['pine', -238, -14], ['pine', -204, -30], ['maple', -150, -56], ['pine', -96, -145], ['maple', 14, -160], ['pine', 136, -150], ['pine', 152, -134], ['pine', 168, -16], ['pine', 184, 26], ['birch', -44, -122]]) put(T[a][abs(x) % T[a].length], HX + x, HY + y, 5);
+  for (const [a, b, w, h] of HWIN) lamps.push([HX - 66 + a + w / 2, HY - 114 + b + h / 2, 44]); lamps.push([HX - 79, HY - 10, 60]);
+  // the neighbors, the canoes, the farm across the river, the orchard, the gravel pit
+  for (const [x, y, c] of CABINS) { put(CAB[c], x, y, 74, 28); lamps.push([x - 22, y - 20, 40], [x + 22, y - 20, 40]) }
+  put(barn, 1310, 120, 106, 34); BOATS.forEach((b, i) => put(b, 838 + (i & 1) * 26, 590 + i * 17, 50, 9)); put(heap, 3352, 742, 46, 16); put(heap, 3488, 530, 46, 16); put(heap, 3500, 660, 46, 16);
+  for (let j = 0; j < 3; j++) for (let x = 108; x < 270; x += 34) put(apple, x + j % 2 * 8, road(x) + 56 + j * 34, 4);
+  for (let i = 0, n = 0; i < 600 && n < 30; i++) { const x = R() * WW, y = R() * WH; if (region(x, y) === 4 && region(x, y - 20) === 4 && !objs.some(o => hypot(o.x - x, o.y - y) < (o.im === bale ? 80 : 40))) { add(bale, x, y, dot(x, y - 6, 11)); n++ } }
+  for (let x = 60; x < WW; x += 90 + R() * 90) { const y = riv(x) + (R() < .5 ? -1 : 1) * (12 + R() * 28); add(ledge, x, y, dot(x, y - 6, 12)) }
+  const clear = (a, b) => !objs.some(o => o.t !== 'tree' && abs(o.x - a) < o.ox + 14 && b > o.y - o.oy * .6 && b < o.y + 74);   // no tree in front of a house
+  for (let y = 30; y < WH + 40; y += 46) for (let x = 20; x < WW; x += 46) {
     const a = x + (R() - .5) * 34, b = y + (R() - .5) * 34, r = region(a, b), k = R(), n = vn(a / 160 + 7, b / 160);
-    if (r === 5 && k < (n > .55 ? .9 : .42) && abs(a - lane(b)) > 34 || r === 3 && k < .035 && hypot(a - HX, (b - HY - 60) * 1.4) > 190) { const s = r === 3 ? T.maple : n > .6 ? T.pine : n < .36 ? T.birch : R() < .5 ? T.pine : R() < .6 ? T.birch : T.maple; add(s[floor(R() * s.length)], a, b, dot(a, b - 3, 5)) }
+    if (r === 5 && k < (n > .55 ? .9 : .42) && !lane(a + 12, b) && !lane(a - 12, b) && clear(a, b) || r === 3 && k < .05 && hypot(a - HX, (b - HY) * 1.4) > 330 && clear(a, b)) { const s = r === 3 ? T.maple : n > .6 ? T.pine : n < .36 ? T.birch : R() < .5 ? T.pine : R() < .6 ? T.birch : T.maple; add(s[floor(R() * s.length)], a, b, dot(a, b - 3, 5), 'tree') }
   }
   objs.sort((a, b) => a.y - b.y); objGrid = new Map();
-  for (const s of solids) { const [a, b, c, d] = (s.r ? [s.x - s.r, s.x + s.r, s.y - s.r, s.y + s.r] : [s.x0, s.x1, s.y0, s.y1]).map(v => floor(v / 64)); for (let y = c; y <= d; y++) for (let x = a; x <= b; x++) { const k = y * 64 + x; objGrid.has(k) ? objGrid.get(k).push(s) : objGrid.set(k, [s]) } }
-  stones0 = [[HX - 110, HY + 20], [HX + 120, HY + 10], [HX + 30, HY + 200], ...[-160, -40, 60, 170, 300].map((d, i) => [rx(HY + d) - RW - 8 - i % 2 * 9, HY + d])];
+  for (const s of solids) { const [a, b, c, d] = (s.r ? [s.x - s.r, s.x + s.r, s.y - s.r, s.y + s.r] : [s.x0, s.x1, s.y0, s.y1]).map(v => floor(v / 64)); for (let y = c; y <= d; y++) for (let x = a; x <= b; x++) { const k = y * 256 + x; objGrid.has(k) ? objGrid.get(k).push(s) : objGrid.set(k, [s]) } }
+  stones0 = [[HX - 150, HY + 62], [HX + 150, HY + 78], [HX + 40, HY + 160], ...[-160, -40, 60, 170, 300].map((d, i) => [HX + d, riv(HX + d) + RW + 12 + i % 2 * 9])];
 }
 function shove(o, r, slide) {   // push a round thing out of anything solid; critters slide around buildings and ignore trees
   const cx = floor(o.x / 64), cy = floor(o.y / 64);
-  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (const s of objGrid.get((cy + j) * 64 + cx + i) || []) {
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (const s of objGrid.get((cy + j) * 256 + cx + i) || []) {
     if (s.r) { if (slide) continue; const dx = o.x - s.x, dy = o.y - s.y, d = hypot(dx, dy) || 1, m = s.r + r; if (d < m) { o.x = s.x + dx / d * m; o.y = s.y + dy / d * m } }
     else if (o.x > s.x0 - r && o.x < s.x1 + r && o.y > s.y0 - r && o.y < s.y1 + r) {
       const a = o.x - s.x0 + r, b = s.x1 + r - o.x, c = o.y - s.y0 + r, d = s.y1 + r - o.y, m = min(a, b, c, d);
@@ -430,6 +480,8 @@ const WEP = {
   net: {n: 'Smelt Net', ic: 'net', t: 'A net on each side. Holds critters still.', ev: 'smelt', w: 'dope', b: {d: 13, cd: 2.8, n: 1, a: 1, dur: 1.1}, up: [[{d: 7}, 'Damage +7'], [{a: .2}, 'Bigger nets'], [{dur: .4}, 'Holds longer'], [{n: 1}, 'One more each way'], [{d: 9, cd: -.5}, 'Damage +9, faster'], [{n: 1, a: .15}, 'One more each way, bigger nets']]},
   bass: {n: 'Bass Guitar', ic: 'bass', t: 'Metal. Every note rolls out in a ring around you.', ev: 'metal', w: 'sketch', b: {d: 9, cd: 1.9, n: 1, a: 1}, up: [[{d: 4}, 'Damage +4'], [{a: .2}, 'Notes roll farther'], [{cd: -.3}, 'Plays faster'], [{d: 5}, 'Damage +5'], [{n: 1}, 'One more note'], [{d: 8, a: .2}, 'Damage +8, rolls farther']]},
   car: {n: 'Stock Car', ic: 'car', t: 'Peels out at the closest critter. Runs everything over.', ev: 'derby', w: 'socket', b: {d: 16, cd: 2.5, n: 1, a: 1, w2: 0}, up: [[{d: 3, a: .2}, 'Damage +3, bigger car, longer drive'], [{w2: 1}, 'Now one peels out behind you too'], [{n: 1}, 'One more each way'], [{cd: -.5}, 'Starts faster'], [{d: 8, a: .15}, 'Damage +8, bigger car'], [{n: 1, d: 6}, 'One more each way, damage +6']]},
+  glasses: {n: 'Coke Bottle Glasses', ic: 'glasses', t: 'Lenses so thick, whatever you look at starts to smoke.', ev: 'twenty', w: 'sketch', b: {d: 6, cd: 2.2, n: 1, a: 1, bt: .6, w2: 0}, up: [[{d: 2}, 'Damage +2'], [{w2: 1}, 'Now burns behind you too'], [{a: .2, d: 1}, 'Sees farther, damage +1'], [{bt: .3}, 'Stares longer'], [{n: 1}, 'One more beam each way'], [{d: 4, a: .15}, 'Damage +4, sees farther']]},
+  golf: {n: 'Golf Club', ic: 'golf', t: 'Whacks what is close, and the ball keeps going. Fore!', ev: 'ace', w: 'flannel', b: {d: 12, cd: 1.9, n: 1, a: 1, p: 2, w2: 0}, up: [[{d: 5}, 'Damage +5'], [{w2: 1}, 'Now tees off behind you too'], [{p: 2}, 'The ball goes through 2 more'], [{cd: -.35}, 'Swings faster'], [{n: 1}, 'One more ball each way'], [{d: 9, a: .2}, 'Damage +9, longer drive']]},
   pin: {n: 'Rolling Pin', ic: 'pin', t: 'Rolls at the closest critter, then rolls back.', ev: 'sale', w: 'sew', b: {d: 11, cd: 2.3, n: 1, a: 1, w2: 0}, up: [[{d: 4, a: .2}, 'Damage +4, rolls farther'], [{w2: 1}, 'Now one rolls behind you too'], [{d: 3}, 'Damage +3'], [{n: 1}, 'One more each way'], [{cd: -.5}, 'Rolls faster'], [{n: 1, d: 6}, 'One more each way, damage +6']]},
   ball: {n: 'Bill Ball', ic: 'ball', t: 'Nobody knows where Bill will throw it. Takes funny bounces.', ev: 'mary', w: 'whistle', b: {d: 20, cd: 1.5, n: 1, a: 1, p: 3}, up: [[{d: 7}, 'Damage +7'], [{n: 1}, 'A second ball, thrown the opposite way'], [{p: 2}, 'Two more bounces'], [{d: 9}, 'Damage +9'], [{n: 1, cd: -.3}, 'One more ball, throws faster'], [{n: 1, d: 8}, 'One more ball, damage +8']]},
   teeny: {n: 'Teeny Tiny', ic: 'teeny', t: 'A gremlin who tosses lights. They land in a circle around you.', ev: 'aurora', w: 'jam', b: {d: 18, cd: .34, n: 1, a: 1.12}, up: [[{d: 8}, 'Damage +8'], [{n: 1}, 'Lights on the other side too'], [{a: .25}, 'Bigger lights'], [{cd: -.08}, 'Tosses faster'], [{d: 8}, 'Damage +8'], [{d: 10, a: .2}, 'Damage +10, bigger lights']]},
@@ -445,6 +497,8 @@ const WEP = {
   fetch: {n: 'Fetch!', ic: 'fetch', from: 'ball', fuse: ['ball', 'dog'], mix: ['mary', 'kennel'], t: 'Every dog. Every ball. Nobody brings one back.', b: {d: 1, cd: 1, n: 1, a: 1}},
   mary: {n: 'Hail Mary', ic: 'mary', from: 'ball', t: 'Everybody go long!', b: {d: 44, cd: 1.1, n: 8, a: 1.5, p: 8}},
   metal: {n: 'Heavy Metal', ic: 'metal', from: 'bass', t: 'Turn it up until the windows rattle.', b: {d: 34, cd: .9, n: 2, a: 1.75}},
+  twenty: {n: '20/20', ic: 'twenty', from: 'glasses', t: 'Now you can see everything. Too bad for them.', b: {d: 15, cd: 1.15, n: 3, a: 1.55, bt: .8}},
+  ace: {n: 'Hole in One', ic: 'ace', from: 'golf', t: 'Nobody will ever believe it.', b: {d: 42, cd: .95, n: 4, a: 1.5, p: 8}},
   derby: {n: 'Demolition Derby', ic: 'derby', from: 'car', t: 'Fair week. Cars go every which way.', b: {d: 44, cd: 1.15, n: 4, a: 1.5}},
   sale: {n: 'Bake Sale', ic: 'sale', from: 'pin', t: 'Pins roll everywhere. Hits may heal you.', b: {d: 30, cd: 1.1, n: 4, a: 1.6}},
   hans: {n: 'Hans 026', ic: 'hans', from: 'car', fuse: ['car', 'bass'], t: 'Laps around you with the stereo all the way up.', b: {d: 50, cd: 1, n: 1, a: 1.6}},
@@ -490,8 +544,8 @@ const WAVES = [[0, ['mosq'], 9, 1], [40, ['mosq', 'mosq', 'fly'], 20, .6], [80, 
 const EVENTS = [[60, 'cloud'], [125, 'deer'], [180, 'bandit'], [235, 'cloud'], [300, 'bear'], [365, 'deer'], [385, 'bandit'], [410, 'ring'], [450, 'bandit'], [480, 'cloud'], [510, 'foot'], [555, 'deer'], [570, 'ring']];
 const SLICK = {r: 120, w: 44, t: 10, odds: .6};   // "Slick as whale snot" (Bill's idea): half length and half width of the patch, seconds, chance when you step onto the road
 const END = 600, LATE = .5;   // LATE: extra health critters have gained by supper, starting at 7:00
-const HEROES = {jim: ['Jim', 'rod', 0, {xp: 1.12}, 'Levels up faster.'], todd: ['Todd', 'axe', 50, {d: 1.15, s: .95}, 'Hits hardest. A bit slower.'], bill: ['Bill', 'car', 50, {s: 1.08, r: 1.3, hp: -20}, 'Fast, long reach. Less health.'], sally: ['Sally', 'pasty', 80, {heal: .4, d: .94}, 'Heals over time. Hits softer.'], mike: ['Mike', 'rifle', 80, {arm: 1, r: .8}, 'Hits hurt 1 less. Short reach.'],
-  maddie: ['Maddie', 'bass', 60, {xp: 1.06, d: 1.06}, 'Learns faster, hits harder.'], austin: ['Austin', 'sauna', 60, {hp: 25}, 'More health.'], miles: ['Miles', 'dog', 40, {s: 1.05, d: 1.06}, 'Quick, and hits harder.'], micah: ['Micah', 'net', 40, {s: 1.13, hp: -10}, 'Fastest of all. Less health.'], simon: ['Simon', 'rocket', 40, {arm: 1}, 'Part robot. Hits hurt 1 less.'], rex: ['Rex', 'paddle', 40, {d: 1.12}, 'Strong for his size.'], jack: ['Jack', 'pop', 40, {s: 1.04, r: 1.15, hp: -10}, 'Always cruising. Quick. Less health.'], smiley: ['Smiley Kitten', 'pin', 40, {heal: .2, s: 1.03}, 'Smiles it off. Heals a little.']},   // name, first weapon, price in cans, stats, in words
+const HEROES = {jim: ['Jim', 'rod', 0, {xp: 1.12}, 'Levels up faster.'], todd: ['Todd', 'axe', 50, {d: 1.15, s: .95}, 'Hits hardest. A bit slower.'], bill: ['Bill', 'glasses', 50, {s: 1.08, r: 1.3, hp: -20}, 'Fast, long reach. Less health.'], sally: ['Sally', 'pasty', 80, {heal: .4, d: .94}, 'Heals over time. Hits softer.'], mike: ['Mike', 'rifle', 80, {arm: 1, r: .8}, 'Hits hurt 1 less. Short reach.'],
+  maddie: ['Maddie', 'bass', 60, {xp: 1.06, d: 1.06}, 'Learns faster, hits harder.'], austin: ['Austin', 'sauna', 60, {hp: 25}, 'More health.'], miles: ['Miles', 'dog', 40, {s: 1.05, d: 1.06}, 'Quick, and hits harder.'], micah: ['Micah', 'net', 40, {s: 1.13, hp: -10}, 'Fastest of all. Less health.'], simon: ['Simon', 'rocket', 40, {arm: 1}, 'Part robot. Hits hurt 1 less.'], rex: ['Rex', 'paddle', 40, {d: 1.12}, 'Strong for his size.'], jack: ['Jack', 'pop', 40, {s: 1.04, r: 1.15, hp: -10}, 'Always cruising. Quick. Less health.'], smiley: ['Smiley Kitten', 'golf', 40, {heal: .2, s: 1.03}, 'Smiles it off. Heals a little.']},   // name, first weapon, price in cans, stats, in words
    LEVELS = [['9802', 'Summer', 1], ["Kim's House"], ['Boney Falls'], ['Deer Camp'], ['Paper Mill'], ['Escanaba']];
 
 // The shop, paid in can money (prices are in cans, ten cents each). Buffs last forever; outfits are only for looks.
@@ -507,7 +561,7 @@ const SKINS = {
   picture: {n: 'Picture Day', t: 'Red vest, white turtleneck. Smile!', c: 40}, gold: {n: 'Green and Gold', t: 'For Sundays in the fall.', c: 100}, dnr: {n: 'Ranger Suit', t: "Still won't fool the DNR.", c: 180}, solid: {n: 'Solid Gold', t: 'That is a lot of pop cans.', c: 400}
 };
 // Hard opens after the first win. hp, s speed, d damage, sp time between spawns, pay for cans
-const HARD = {hp: 1.82, s: 1.14, d: 1.92, sp: .68, pay: 1.5}, EASY = {hp: 1.31, s: 1.06, d: 1.5, sp: .85, pay: 1};
+const HARD = {hp: 1.82, s: 1.14, d: 1.92, sp: .68, pay: 1.5}, EASY = {hp: 1.24, s: 1.05, d: 1.4, sp: .85, pay: 1};
 
 // ---------- game ----------
 let mode = 'load', T = 0, G = null, shake = 0, menuT = 0, ui = [], sel = 0, stick = null, bot = null, tab = 0, page = -1, note = '', ask = '';
@@ -526,7 +580,7 @@ function choose(k) {   // first tap says who it is and the price, the second one
 }
 function newGame() {
   const S = {xp: 1, d: 1, s: 1, r: 1, hp: 0, heal: 0, arm: 0, ...HEROES[who()][3]}, hp0 = 100 + 10 * U('cook') + S.hp;
-  G = {S, slick: null, sk: rnd(12, 45), road: false, gl: 0, spin: 0, vx: 0, vy: 0, pools: [], food: 20, bl: 55, plate: 0, pl: 70, power: 0, rings: [], as: {}, re: 1 + U('reroll'), rm: 1 + U('remove'), rmv: 0, out: {}, auto: '', say: random() < .2 ? {s: words(), t: -3.6} : null, M: save.hard && save.wins ? HARD : EASY, lives: U('second'), safe: 0, t: 0, x: HX + 30, y: HY + 105, hp: hp0, mhp: hp0, dir: 1, mv: 0, an: 0, hurt: 0, lv: 1, xp: 0, need: 5, kills: 0, cans: 0, weps: [], boosts: {}, foes: [], shots: [], gems: [], items: [], fx: [], nums: [], slash: [], sp: 0, ev: 0, grid: new Map(), id: 0, banner: null, done: 0, won: false, dealt: {}, bugs: Array.from({length: 26}, () => ({x: random() * 700, y: random() * 700, p: random() * 9}))};
+  G = {S, slick: null, sk: rnd(12, 45), road: false, gl: 0, spin: 0, vx: 0, vy: 0, pools: [], food: 20, bl: 55, plate: 0, pl: 70, power: 0, rings: [], as: {}, re: 1 + U('reroll'), rm: 1 + U('remove'), rmv: 0, out: {}, auto: '', say: random() < .2 ? {s: words(), t: -3.6} : null, M: save.hard && save.wins ? HARD : EASY, lives: U('second'), safe: 0, t: 0, x: HX + 4, y: HY + 72, hp: hp0, mhp: hp0, dir: 1, mv: 0, an: 0, hurt: 0, lv: 1, xp: 0, need: 5, kills: 0, cans: 0, weps: [], boosts: {}, foes: [], shots: [], gems: [], items: [], fx: [], nums: [], slash: [], sp: 0, ev: 0, grid: new Map(), id: 0, banner: null, done: 0, won: false, dealt: {}, bugs: Array.from({length: 26}, () => ({x: random() * 700, y: random() * 700, p: random() * 9}))};
   note = ''; ask = ''; addWep(HEROES[who()][1]); for (const [x, y] of stones0) G.items.push({k: 'stone', x, y});
   if (window.MGO) MGO.play('cornell-survivors'); banner(G.M === HARD ? '9802, Hard' : '9802', 'Make it to supper: 10 minutes'); mode = 'play'; stick = null; song(1);
 }
@@ -551,7 +605,7 @@ function info(o) {
   return o.t === 'toast' ? {n: 'Trenary Toast', ic: 'toast', t: 'Heals 40.', lv: ''} : {n: 'Pop Cans', ic: 'can', t: 'Ten cents each. Worth ' + cash(pay(5)) + '.', lv: ''};
 }
 function take(o) {
-  if (o.t === 'e' || o.t === 'f') { const w = has(o.a); if (o.t === 'f') G.weps = G.weps.filter(q => q.k !== o.b); Object.assign(w, {k: o.k, lv: 1, t: 0, on: 0, dogs: null, pos: null, R: 0, sw: null, sub: null, car: null, gx: undefined}); calc(w); if (!bot) { save.found[o.k] = 1; store() } G.got = [{t: 'w', k: o.k, lv: 1}]; return }
+  if (o.t === 'e' || o.t === 'f') { const w = has(o.a); if (o.t === 'f') G.weps = G.weps.filter(q => q.k !== o.b); Object.assign(w, {k: o.k, lv: 1, t: 0, on: 0, dogs: null, pos: null, R: 0, sw: null, sub: null, car: null, beams: null, gx: undefined}); calc(w); if (!bot) { save.found[o.k] = 1; store() } G.got = [{t: 'w', k: o.k, lv: 1}]; return }
   if (o.t === 'wait') return regular();
   if (o.t === 'w') { const w = has(o.k); if (w) { w.lv++; calc(w) } else addWep(o.k) } else if (o.t === 'b') { G.boosts[o.k] = B(o.k) + 1; if (o.k === 'whistle' || o.k === 'tape') G.weps.forEach(calc); if (o.k === 'flannel') { G.mhp += 15; G.hp += 15 } if (o.k === 'jam') { G.mhp += 10; G.hp += 10 } } else if (o.t === 'toast') heal(40); else G.cans += pay(5) }
 const heal = n => { G.hp = min(G.mhp, G.hp + n) };
@@ -587,9 +641,9 @@ function event(k) {
   else { spawn(k); banner(FOE[k].n + '!', k === 'foot' ? 'So the stories are true' : k === 'bear' ? 'It smells the pasties' : 'Who left the lid off?'); sfx('boss'); shake = 5 }
 }
 // how far inside the slick patch a spot is, 0 at the edge, below 0 outside
-function slickIn(x, y, s = G.slick) { if (!s) return -1; const a = s.v ? y - s.y : x - s.x, u = a / SLICK.r; if (abs(u) >= 1) return -1; const b = s.v ? x - lane(y) : y - HY - 36; if (abs(b) > SLICK.w * 1.2) return -1; return 1 - abs(b) / (SLICK.w * sqrt(1 - u * u) * (.8 + .4 * vn(a / 15 + 99, b / 30 + 9))) }
+function slickIn(x, y, s = G.slick) { if (!s) return -1; const a = x - s.x, u = a / SLICK.r; if (abs(u) >= 1) return -1; const b = y - road(x); if (abs(b) > SLICK.w * 1.2) return -1; return 1 - abs(b) / (SLICK.w * sqrt(1 - u * u) * (.8 + .4 * vn(a / 15 + 99, b / 30 + 9))) }
 function slick() {
-  const s = G.slick = {v: abs(G.x - lane(G.y)) < 26, x: G.x, y: G.y, t: SLICK.t}, hw = s.v ? 70 : SLICK.r, hh = s.v ? SLICK.r : 60; s.x0 = round((s.v ? lane(G.y) : G.x) - hw); s.y0 = round((s.v ? G.y : HY + 36) - hh);
+  const s = G.slick = {x: G.x, t: SLICK.t}, ys = Array.from({length: 25}, (_, i) => road(G.x + (i - 12) * SLICK.r / 12)), lo = min(...ys) - 56, hw = SLICK.r, hh = ceil((max(...ys) + 56 - lo) / 2); s.x0 = round(G.x - hw); s.y0 = round(lo);
   const c = s.im = mk(hw * 2, hh * 2), q = c.getContext('2d'), im = q.createImageData(c.width, c.height); s.gl = [];
   for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
     const X = s.x0 + x, Y = s.y0 + y, f = slickIn(X, Y, s); if (f <= 0) continue; const n = vn(X / 17 + Y / 40, Y / 7 + 60) + (BAY[(y & 3) * 4 + (x & 3)] - .5) * .16;
@@ -653,6 +707,13 @@ function fire(w, dt) {
   else if (k === 'rocket' || k === 'fourth') { if (w.t <= 0) { w.t = s.cd * c; for (const [a, d] of ways(s.n, one)) G.shots.push({k: 'rocket', w: k, x: G.x, y: G.y - 8, vx: cos(a) * 190, vy: sin(a) * 190, r: 5, p: 1, dm: s.d * .5, bd: s.d, br: 24 * s.a, t: min(s.dur, max(.18, d / 190 + .05)), hit: new Set(), dl: 0}); sfx('throw') } }
   else if (k === 'bass' || k === 'metal') { if (w.t <= 0) { w.t = s.cd * c; for (let i = 0; i < s.n; i++) wave(k, s, i * .22) } }
   else if (k === 'car' || k === 'derby') { if (w.t <= 0) { w.t = s.cd * c; for (const [a] of ways(s.n, one)) G.shots.push({k: 'car', w: k, x: G.x, y: G.y - 5, vx: cos(a) * 185, vy: sin(a) * 185, r: 9 * s.a, p: 999, dm: s.d, t: .62 * s.a, hit: new Set(), dl: 0}); sfx('car') } }
+  else if (k === 'glasses' || k === 'twenty') {   // a hot beam that sweeps a little while it lasts; burns about six times a second
+    if (w.t <= 0) { w.t = s.cd * c; w.beams = ways(s.n, one).map(([a]) => ({a0: a, a, t: s.bt, tk: 0})); sfx('beam') }
+    if (w.beams) { const L = 92 * s.a; for (const o of w.beams) { o.t -= dt; o.a = o.a0 + (o.t / s.bt - .5) * .5; o.L = L; if ((o.tk -= dt) > 0) continue; o.tk = .17; const u = cos(o.a), v = sin(o.a); near(G.x + u * L / 2, G.y - 8 + v * L / 2, L / 2, e => { const dx = e.x - G.x, dy = e.y - G.y + 4, z = dx * u + dy * v; if (z > 0 && abs(dx * v - dy * u) < 6 + e.D.r) hurtFoe(e, s.d, u * 14, v * 14, k) }); for (let z = 20; z < L; z += 16) stones(G.x + u * z, G.y - 8 + v * z, 4) } w.beams = w.beams.filter(o => o.t > 0) }
+  }
+  else if (k === 'golf' || k === 'ace') {   // the club hits what is right there; the ball hits whoever is behind them
+    if (w.t <= 0) { w.t = s.cd * c; for (const [a] of ways(s.n, one)) { const u = cos(a), v = sin(a), hit = new Set(); near(G.x + u * 17, G.y - 5 + v * 17, 15 * sqrt(s.a), e => { hit.add(e.id); hurtFoe(e, s.d, u * 190, v * 190, k) }); G.fx.push({k: 'club', a, r: 25 * sqrt(s.a), t: .18, m: .18}); G.shots.push({k: 'golf', w: k, x: G.x + u * 8, y: G.y - 6 + v * 8, vx: u * 290, vy: v * 290, r: 6, p: s.p, dm: s.d, t: .6 * s.a, m: .6 * s.a, hit, dl: 0}) } sfx('golf') }
+  }
   else if (k === 'pin' || k === 'sale') { if (w.t <= 0) { w.t = s.cd * c; for (const [a] of ways(s.n, one)) G.shots.push({k: 'pin', w: k, x: G.x, y: G.y - 5, vx: cos(a) * 165, vy: sin(a) * 165, r: 8, p: 999, dm: s.d, t: .9 * s.a, turn: .45 * s.a, hit: new Set(), dl: 0}); sfx('throw') } }
   else if (k === 'teeny' || k === 'aurora') {   // the gremlin floats at your shoulder; his lights fall on spots that circle you
     const gx = G.x - G.dir * 17, gy = G.y - 25 + sin(G.t * 3) * 3; w.gx = w.gx === undefined || abs(w.gx - gx) > 90 ? gx : w.gx + (gx - w.gx) * min(1, dt * 7); w.gy = w.gy === undefined || abs(w.gy - gy) > 90 ? gy : w.gy + (gy - w.gy) * min(1, dt * 7); w.a = (w.a || 0) + dt * 1.5;
@@ -714,17 +775,17 @@ function step(dt) {
   if (G.over) { G.over += dt; if (G.over > 1.5) finish(); return }
   G.t += dt; const t = G.t;
   // you
-  const [mx, my] = stickDir(), m = hypot(mx, my), wet = abs(G.x - rx(G.y)) < RW - 6; G.wet = wet;
+  const [mx, my] = stickDir(), m = hypot(mx, my), wet = inRiver(G.x, G.y); G.wet = wet;
   const sp = 66 * (1 + .09 * B('boots')) * (1 + .03 * U('chores')) * G.S.s * (wet ? .62 + .07 * B('boots') : 1);
   if (G.slick && (G.slick.t -= dt) <= 0) G.slick = null;
-  const road = region(G.x, G.y) === 2; if (road && !G.road && t > G.sk && t < END - 10 && !G.slick && !G.banner) { if (random() < SLICK.odds) slick(); else G.sk = t + 8 } G.road = road;
+  const rd = onRoad(G.x, G.y); if (rd && !G.road && t > G.sk && t < END - 10 && !G.slick && !G.banner) { if (random() < SLICK.odds) slick(); else G.sk = t + 8 } G.road = rd;
   const q0 = m > .12 ? min(1, m) / m * sp : 0, ix = mx * q0, iy = my * q0, ice = slickIn(G.x, G.y) > 0; G.spin -= dt;
   if (ice) { if (!(G.gl > 0)) { G.spin = .8; G.vx *= 1.5; G.vy *= 1.5; sfx('slide') } G.gl = .9 } else G.gl -= dt;   // your feet stay slimy a moment after you leave it
   if (G.gl > 0) { const k = min(1, dt * (ice ? q0 ? 1.7 : .5 : 3.2)); G.vx += (ix * (ice ? 1.4 : 1) - G.vx) * k; G.vy += (iy * (ice ? 1.4 : 1) - G.vy) * k } else { G.vx = ix; G.vy = iy }
   G.x += G.vx * dt; G.y += G.vy * dt;
   if (m > .12) { G.mv = 1; G.an += dt * 8; if (abs(mx) > .15) G.dir = mx > 0 ? 1 : -1; if (random() < dt * (wet ? 14 : 5)) G.fx.push({k: 'bit', x: G.x + rnd(-4, 4), y: G.y, vx: rnd(-12, 12), vy: rnd(-26, -8), t: .3, c: wet ? '#cfeaf4' : '#b8a888'}) } else G.mv = 0;
-  if (wet) G.y += 9 * dt;   // the current
-  shove(G, 5); G.x = clamp(G.x, 24, WS - 24); G.y = clamp(G.y, 40, WS - 20); G.hurt -= dt; G.safe -= dt; G.power -= dt; if (G.say && (G.say.t += dt) > 3) G.say = null; heal(dt * (.3 * B('jam') + G.S.heal));
+  if (wet) G.x += 9 * dt;   // the current
+  shove(G, 5); G.x = clamp(G.x, 24, WW - 24); G.y = clamp(G.y, 40, WH - 20); G.hurt -= dt; G.safe -= dt; G.power -= dt; if (G.say && (G.say.t += dt) > 3) G.say = null; heal(dt * (.3 * B('jam') + G.S.heal));
   // who shows up
   while (G.ev < EVENTS.length && t >= EVENTS[G.ev][0]) event(EVENTS[G.ev++][1]);
   if (t < END) {
@@ -733,11 +794,11 @@ function step(dt) {
     if (G.sp <= 0 && live < 290) { G.sp = w[3] * G.M.sp; const n = live < w[2] * .6 ? 3 : live < w[2] ? 2 : 1; for (let i = 0; i < n; i++) spawn(pick(w[1])) }
   } else if (!G.done) { G.done = 1; G.won = true; G.power = G.safe = 0; for (const e of G.foes) G.fx.push({k: 'gone', im: SP[e.k].WR[0], x: e.x, y: e.y, z: 0, t: .4, m: .4}); G.foes = []; banner("Supper's ready! You made it!", 'But your fishing license expired...', 5); sfx('win'); G.dn = 5 }
   else if ((G.dn -= dt) <= 0) { G.dn = 4; const e = spawn('dnr'); e.D = {...FOE.dnr, s: FOE.dnr.s + G.done * 8}; if (G.done++ === 1) { banner('The DNR Officer!', 'Nobody outruns the DNR'); sfx('boss') } }
-  if (random() < dt * .03) { const a = random() * TAU, x = G.x + cos(a) * W * .62, y = G.y + sin(a) * H * .75; if (x > 30 && y > 50 && x < WS - 30 && y < WS - 30 && region(x, y) && G.items.length < 40) G.items.push({k: 'stone', x, y}) }
+  if (random() < dt * .03) { const a = random() * TAU, x = G.x + cos(a) * W * .62, y = G.y + sin(a) * H * .75; if (x > 30 && y > 50 && x < WW - 30 && y < WH - 30 && region(x, y) && G.items.length < 40) G.items.push({k: 'stone', x, y}) }
   // critters
   G.grid.clear(); for (const e of G.foes) { const c = cell(e.x, e.y), q = G.grid.get(c); q ? q.push(e) : G.grid.set(c, [e]) }
   for (const e of G.foes) {
-    const D = e.D; e.an += dt * D.a; e.fl -= dt; e.bt -= dt; let dx = G.x - e.x, dy = G.y - e.y, d = hypot(dx, dy) || 1, s = D.s * (1 + .15 * t / END) * (e.k === 'dnr' ? 1 : G.M.s); if (!D.f && !D.run && abs(e.x - rx(e.y)) < RW - 6) s *= .7; if (e.k !== 'dnr') { if (d < 75) s *= 1 - .07 * B('dope'); if (e.slow > 0) { e.slow -= dt; s *= D.boss ? .8 : .5 } if (e.held > 0) { e.held -= dt; s *= D.boss ? .6 : 0 } }
+    const D = e.D; e.an += dt * D.a; e.fl -= dt; e.bt -= dt; let dx = G.x - e.x, dy = G.y - e.y, d = hypot(dx, dy) || 1, s = D.s * (1 + .15 * t / END) * (e.k === 'dnr' ? 1 : G.M.s); if (!D.f && !D.run && inRiver(e.x, e.y)) s *= .7; if (e.k !== 'dnr') { if (d < 75) s *= 1 - .07 * B('dope'); if (e.slow > 0) { e.slow -= dt; s *= D.boss ? .8 : .5 } if (e.held > 0) { e.held -= dt; s *= D.boss ? .6 : 0 } }
     if (!D.f && G.slick && e.k !== 'dnr' && !(e.spin > 0) && !((e.sc -= dt) > 0) && slickIn(e.x, e.y) > 0) { const a = D.run ? (e.vx > 0 ? 0 : Math.PI) + rnd(-.5, .5) : Math.atan2(dy, dx) + rnd(-.8, .8), v = clamp(D.s * 1.8, 60, 190); e.spin = D.boss ? .7 : rnd(.8, 1.4); e.sc = rnd(.5, 1.1); e.sx = cos(a) * v; e.sy = sin(a) * v; e.sd = random() < .5 ? -1 : 1 }
     if (e.spin > 0) { e.spin -= dt; if (D.run) e.life -= dt; e.sx *= 1 - .8 * dt; e.sy *= 1 - .8 * dt; e.x += (e.sx + e.kx) * dt; e.y += (e.sy + e.ky) * dt; e.kx *= 1 - 9 * dt; e.ky *= 1 - 9 * dt; shove(e, D.r * .7) }   // spinning out: no steering, and it can't hurt you
     else if (D.run) { e.x += e.vx * dt; e.dir = e.vx > 0 ? 1 : -1; if ((e.life -= dt) <= 0) e.hp = -1 }
@@ -796,10 +857,10 @@ const AMB = [[0, 255, 246, 222], [110, 255, 222, 170], [215, 240, 160, 128], [30
 function ambient(t) { let i = 0; while (i < AMB.length - 2 && t > AMB[i + 1][0]) i++; const a = AMB[i], b = AMB[i + 1], q = clamp((t - a[0]) / (b[0] - a[0]), 0, 1); return [1, 2, 3].map(j => round(lerp(a[j], b[j], q))) }
 const LC = mk(4, 4), lq = LC.getContext('2d');
 function drawGame() {
-  const jit = () => shake > .2 ? round(rnd(-shake, shake)) : 0, cx = clamp(round(G.x - W / 2) + jit(), 0, WS - W), cy = clamp(round(G.y - 8 - H / 2) + jit(), 0, WS - H), t = G.t, now = T;
+  const jit = () => shake > .2 ? round(rnd(-shake, shake)) : 0, cx = clamp(round(G.x - W / 2) + jit(), 0, WW - W), cy = clamp(round(G.y - 8 - H / 2) + jit(), 0, WH - H), t = G.t, now = T;
   g.drawImage(ground, cx, cy, W, H, 0, 0, W, H);
   // moving water: streaks drift downstream
-  for (let y = floor(cy / 7) * 7 - 7; y < cy + H; y += 7) for (let i = 0; i < 5; i++) { const h = NT[(y / 7 + 9) * 13 + i * 71 & 65535], yy = y + (now * 16 % 7), x = rx(yy) + (h * 2 - 1) * (RW - 10); if (x > cx - 10 && x < cx + W) { const a = sin(now * 2 + h * 40); if (a > -.2) { g.fillStyle = a > .75 ? (t < 330 ? '#ffe9b8' : '#cfe0ff') : '#6fb0bc'; g.fillRect(round(x - cx), round(yy - cy), round(3 + a * 5), 1) } } }
+  for (let c = floor((cx - now * 16) / 7) - 2, e = c + ceil(W / 7) + 4; c < e; c++) for (let i = 0; i < 3; i++) { const h = NT[c * 13 + i * 71 & 65535], x = c * 7 + now * 16, y = riv(x) + (h * 2 - 1) * (RW - 10); if (y > cy - 2 && y < cy + H) { const a = sin(now * 2 + h * 40); if (a > -.2) { g.fillStyle = a > .75 ? (t < 330 ? '#ffe9b8' : '#cfe0ff') : '#6fb0bc'; g.fillRect(round(x - cx), round(y - cy), round(3 + a * 5), 1) } } }
   if (G.slick) { const s = G.slick; g.globalAlpha = clamp(min(s.t, (SLICK.t - s.t) * 4), 0, 1); g.drawImage(s.im, s.x0 - cx, s.y0 - cy); for (const [x, y, p] of s.gl) { const a = sin(now * 5 + p * 7); if (a > .3) { const X = round(x - cx), Y = round(y - cy), r = a > .8 ? 2 : 1; g.fillStyle = '#fff'; g.fillRect(X - r, Y, r * 2 + 1, 1); g.fillRect(X, Y - r, 1, r * 2 + 1) } } g.globalAlpha = 1 }
   const st = G.weps.find(w => w.R && w.s); if (st) steam(st, cx, cy);
   const on = (x, y, m = 30) => x > cx - m && x < cx + W + m && y > cy - m && y < cy + H + m;
@@ -822,20 +883,25 @@ function drawGame() {
       const s = SP[o.k], z = o.D.f || 0, r = round(o.D.r), im = (o.fl > 0 ? (o.dir > 0 ? s.WR : s.WL) : o.dir > 0 ? s.R : s.L)[floor(o.an) % s.n], j = o.D.dash && o.dt < .5 && o.dt > 0 ? round(rnd(-1.5, 1.5)) : 0; g.drawImage(SP.shadow(r), X - r, Y - (r >> 1)); if (o.spin > 0) { g.save(); g.translate(X, Y - (s.h >> 1)); g.rotate(floor(t * 12 + o.id) % 8 * o.sd * TAU / 8); g.drawImage(im, -(s.w >> 1), -(s.h >> 1)); g.restore() } else g.drawImage(im, X - (s.w >> 1) + j, Y - s.h + 1 - z + (z ? round(sin(now * 6 + o.id) * 2) : 0));
     } else if (o.im) {
       const hide = o.oy > 40 && G.y < o.y - 2 && G.y > o.y - o.oy + 4 && abs(G.x - o.x) < o.ox - 2; if (hide) g.globalAlpha = .5; if (o.sh) g.drawImage(SP.shadow(o.sh), X - o.sh, Y - (o.sh >> 1)); g.drawImage(o.im, X - o.ox, Y - o.oy); g.globalAlpha = 1;
-      if (o.t === 'house') for (let i = 0; i < 6; i++) { const p = (now * .25 + i / 6) % 1, im = SP.puff[floor(p * 3)]; g.globalAlpha = .4 * (1 - p); g.drawImage(im, round(X - o.ox + 118 + p * 16 + sin(p * 6 + i) * 3 - im.width / 2), round(Y - o.oy - p * 38 - im.height / 2)); g.globalAlpha = 1 }
     } else { const im = SP[o.k], b = o.k === 'stone' ? 0 : round(abs(sin(now * 3 + o.x)) * 3); g.drawImage(SP.shadow(6), X - 6, Y - 3); g.drawImage(im, X - (im.width >> 1), Y - im.height + 1 - b) }
   }
   for (const w of parts) if (w.gx !== undefined) g.drawImage(SP[G.dir > 0 ? 'gremR' : 'gremL'], round(w.gx - cx - 8), round(w.gy - cy - 9));
   for (const w of G.weps) if (w.pos) for (const [x, y] of w.pos) g.drawImage(SP.pasty, round(x - cx - 9), round(y - cy - 9));
   for (const s of G.shots) if (s.dl <= 0) { if (s.k === 'rocket') { const q = hypot(s.vx, s.vy); for (let i = 0; i < 7; i++) { g.fillStyle = i < 3 ? '#d83a30' : pick(['#ffd84a', '#ff8a30', '#fff']); g.fillRect(round(s.x - s.vx / q * i * 2 - cx), round(s.y - s.vy / q * i * 2 - cy), i < 3 ? 3 : 2, i < 3 ? 3 : 2) } } else if (s.k === 'bullet') { const q = hypot(s.vx, s.vy); for (let i = 0; i < 9; i++) { g.fillStyle = i < 3 ? '#fff' : i < 6 ? '#ffd84a' : '#f0801c'; g.fillRect(round(s.x - s.vx / q * i * 1.6 - cx), round(s.y - s.vy / q * i * 1.6 - cy), i < 6 ? 2 : 1, i < 6 ? 2 : 1) } } else if (s.k === 'car') { const im = SP[(s.w === 'derby' && s.vy > 0 ? 'auto2' : 'auto') + (s.vx < 0 ? 'L' : '')], z = s.r / 9; g.drawImage(im, round(s.x - cx - im.width * z / 2), round(s.y - cy - im.height * z / 2 + (floor(now * 20) & 1)), round(im.width * z), round(im.height * z)) } else if (s.k === 'light') { for (let i = 0; i < 4; i++) { g.fillStyle = i ? s.c : '#fff'; g.fillRect(round(s.x - s.vx * i * .016 - cx) - 1, round(s.y - s.vy * i * .016 - cy) - 1, i > 2 ? 1 : 3, i > 2 ? 1 : 3) } } else if (s.k === 'dia') { const im = SP.dia, D = im.width * s.z, E = im.height * s.z; for (const i of [2, 1, 0]) { g.globalAlpha = i ? .3 / i : 1; g.drawImage(im, round(s.x - s.vx * i * .03 - cx - D / 2), round(s.y - s.vy * i * .03 - cy - E / 2), round(D), round(E)) } g.globalAlpha = 1 }
     else if (s.k === 'arrow') { const q = hypot(s.vx, s.vy), u = s.vx / q, v = s.vy / q, n = s.w === 'bow' ? 16 : 21; for (let i = 0; i < n; i++) { const X = s.x - u * i - cx, Y = s.y - v * i - cy, z = i < 3 ? 3 : i > n - 5 ? 3 : 2; g.fillStyle = s.fl && i < 7 ? pick(['#ffd84a', '#ff8a30', '#fff', '#ff5a4a']) : i < 3 ? '#e8eef8' : i > n - 5 ? (i & 1 ? '#fff' : s.w === 'season' ? '#ffd84a' : '#ff8a30') : i & 1 ? '#5a3a20' : '#8a5a30'; const Z = s.fl && i < 7 ? 4 : z; g.fillRect(round(X - Z / 2), round(Y - Z / 2), Z, Z) } }
+    else if (s.k === 'golf') { const z = sin((1 - s.t / s.m) * Math.PI) * 9; for (let i = 5; i >= 0; i--) { g.globalAlpha = i ? .45 - i * .07 : 1; g.fillStyle = '#fff'; const r = i ? 2 : 4; g.fillRect(round(s.x - s.vx * i * .014 - cx - r / 2), round(s.y - z - s.vy * i * .014 - cy - r / 2), r, r) } g.globalAlpha = 1; g.fillStyle = '#b8c0d0'; g.fillRect(round(s.x - cx), round(s.y - z - cy + 1), 2, 1) }
     else if (s.k === 'pin' || s.k === 'ball') { const im = (s.k === 'pin' ? SP.pins : SP.balls)[floor(now * 14) % 4]; g.drawImage(im, round(s.x - cx - im.width / 2), round(s.y - cy - im.height / 2)) } else { const im = (s.k === 'axe' ? SP.axes : SP.bigaxes)[floor(now * 16) % 4]; g.drawImage(im, round(s.x - cx - im.width / 2), round(s.y - cy - im.height / 2)) } }
+  for (const w of parts) for (const o of w.beams || []) if (o.L) {
+    const u = cos(o.a), v = sin(o.a), al = min(1, o.t * 6); for (let z = 7; z < o.L; z += 2) { const wd = 2 + z / o.L * 5, X = G.x + u * z - cx, Y = G.y - 14 + min(6, z * .12) + v * z - cy; g.globalAlpha = al * .38; g.fillStyle = '#ffb030'; g.fillRect(round(X - wd / 2), round(Y - wd / 2), round(wd), round(wd)); g.globalAlpha = al * .85; g.fillStyle = (z + floor(now * 40)) % 7 < 3 ? '#fff' : '#fff2a0'; g.fillRect(round(X), round(Y), 2, 2) }
+    g.fillStyle = '#ff7a30'; g.globalAlpha = al * .8; for (let i = 0; i < 5; i++) g.fillRect(round(G.x + u * o.L - cx + rnd(-6, 6)), round(G.y - 8 + v * o.L - cy + rnd(-7, 4)), 2, 2); g.globalAlpha = 1;
+  }
   for (const w of G.weps) if (w.sw && w.sw.R) { const o = w.sw, a = o.a + o.q * TAU; for (let j = 8; j >= 0; j--) { const b = a - j * .09; g.globalAlpha = j ? (1 - j / 9) * .4 : 1; for (let r = 10; r < o.R; r += 2) { const wd = r > o.R * .68 ? 6 : 2; g.fillStyle = j ? '#ffe9c8' : wd > 2 ? '#c88a4a' : '#8a5a30'; g.fillRect(round(G.x - cx + cos(b) * r - wd / 2), round(G.y - 6 - cy + sin(b) * r - wd / 2), wd, wd) } } g.globalAlpha = 1 }
   for (const o of G.rings) if (!(o.dl > 0)) { const n = round(o.r * 1.6), al = 1 - o.r / o.R; for (let i = 0; i < n; i++) { const a = i / n * TAU, z = o.r + sin(a * 12 + now * 30) * 3; g.globalAlpha = .35 + .6 * al; g.fillStyle = i % 3 ? '#ff5a4a' : '#ffe07a'; g.fillRect(round(G.x - cx + cos(a) * z), round(G.y - 4 - cy + sin(a) * z), 2, 2) } g.globalAlpha = 1 }
   for (const w of G.weps) if (w.car) { const [x, y, d] = w.car, im = SP[d < 0 ? 'hansL' : 'hansR'], X = round(x - cx), Y = round(y - cy); g.drawImage(SP.shadow(16), X - 16, Y + 2); g.drawImage(im, X - (im.width >> 1), Y - (im.height >> 1)) }
   for (const s of G.slash) if (s.go) cast(s, cx, cy);
   for (const f of G.fx) {
     if (f.k === 'bit') { g.fillStyle = f.c; g.fillRect(round(f.x - cx), round(f.y - cy), 2, 2) } else if (f.k === 'flash') { g.fillStyle = '#fff6c0'; g.fillRect(round(f.x - cx - 3), round(f.y - cy - 1), 7, 3); g.fillRect(round(f.x - cx - 1), round(f.y - cy - 3), 3, 7) }
+    else if (f.k === 'club') { const q = 1 - f.t / f.m; for (let j = 6; j >= 0; j--) { const b = f.a + (q - .5) * 2.6 - j * .13, X = G.x - cx, Y = G.y - 6 - cy; g.globalAlpha = j ? .3 * (1 - j / 7) : 1; for (let r = 7; r < f.r; r += 2) { g.fillStyle = r > f.r - 5 ? '#fff' : '#9aa4b4'; const z = r > f.r - 5 ? 4 : 2; g.fillRect(round(X + cos(b) * r - z / 2), round(Y + sin(b) * r - z / 2), z, z) } } g.globalAlpha = 1 }
     else if (f.k === 'boom') { const q = 1 - f.t / f.m; g.globalAlpha = 1 - q; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; for (const z of [1, .6]) { g.fillStyle = z === 1 ? f.c : '#fff'; g.fillRect(round(f.x - cx + cos(a) * f.r * q * z) - 1, round(f.y - cy + sin(a) * f.r * q * z) - 1, 3, 3) } } g.globalAlpha = 1 }
     else if (f.k === 'gone') { const q = f.t / f.m, h = f.im.height; g.globalAlpha = q * .8; g.drawImage(f.im, round(f.x - cx - f.im.width / 2), round(f.y - cy - f.z - h * q), f.im.width, max(1, round(h * q))); g.globalAlpha = 1 }
   }
@@ -844,7 +910,7 @@ function drawGame() {
   lq.globalCompositeOperation = 'source-over'; lq.globalAlpha = 1; lq.fillStyle = `rgb(${a})`; lq.fillRect(0, 0, w2, h2); lq.globalCompositeOperation = 'lighter';
   const dark = clamp((255 - a[1]) / 150, 0, 1), lamp = (im, x, y, r, al) => { lq.globalAlpha = al * dark; lq.drawImage(im, (x - cx - r) / 2, (y - cy - r) / 2, r, r) };
   if (dark > .05) {
-    lamp(SP.gWarm, G.x, G.y - 8, 88 + sin(now * 5) * 2, .8); for (const [x, y, r] of [[-51, -46, 46], [52, -46, 46], [0, -84, 40], [0, -18, 74]]) if (on(HX + x, HY + y, 80)) lamp(SP.gWarm, HX + x, HY + y, r, .85);
+    lamp(SP.gWarm, G.x, G.y - 8, 88 + sin(now * 5) * 2, .8); for (const [x, y, r] of lamps) if (on(x, y, 80)) lamp(SP.gWarm, x, y, r, .85);
     for (const s of G.shots) if (s.k === 'bullet' || s.k === 'light' || s.fl) lamp(SP.gWarm, s.x, s.y, 26, .6); for (const w of G.weps.flatMap(w => w.sub || [w])) if (w.gx !== undefined) lamp(SP.gWarm, w.gx, w.gy, 34, .7); for (const e of G.foes) if (e.k === 'dnr') lamp(SP.gCool, e.x, e.y - 8, 90, 1); for (const i of G.items) if (i.k === 'cooler') lamp(SP.gCool, i.x, i.y - 6, 46, .9); for (const f of G.fx) if (f.k === 'flash') lamp(SP.gWarm, f.x, f.y, 60, 1);
   }
   g.globalCompositeOperation = 'multiply'; g.imageSmoothingEnabled = true; g.drawImage(LC, 0, 0, w2 * 2, h2 * 2); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'lighter';
@@ -916,7 +982,7 @@ function sunset() {   // title picture: the river at sundown
   for (let y = hz; y < H; y += 3) { q.fillStyle = '#ffe08a'; const w = 24 * (1 - (y - hz) / (H - hz) * .5) * (.4 + R() * .6); q.fillRect(round(sx - w / 2 + (R() - .5) * 8), y, round(w), 1) }
   for (let k = 0; k < 2; k++) for (let x = -4; x < W + 6; x += 4 + R() * 5) { const h = (k ? 20 : 34) * (.5 + R() * .7) * (abs(x - sx) < 44 ? .35 : 1); q.fillStyle = k ? '#17122c' : '#3c2454'; for (let j = 0; j < h; j++) { const w = j / h * (k ? 5 : 6) + (j % 4 > 1 ? 1 : 0); q.fillRect(round(x - w), round(hz + 3 - h + j), round(w * 2) + 1, 1) } } q.fillStyle = '#17122c'; q.fillRect(0, hz + 1, W, 3);
   const hill = x => 12 + clamp((W * .62 - x) * .16, 0, 40) + sin(x / 9) * 1.5; for (let x = 0; x < W; x++) { q.fillStyle = '#1c2a24'; q.fillRect(x, round(H - hill(x)), 1, H); if (x & 1) { q.fillStyle = '#2c4430'; q.fillRect(x, round(H - hill(x) - R() * 4), 1, 4) } }
-  const hs = objs.find(o => o.t === 'house').im, dk = mk(hs.width, hs.height), z = dk.getContext('2d'); z.drawImage(hs, 0, 0); z.globalCompositeOperation = 'source-atop'; z.fillStyle = 'rgba(60,24,80,.34)'; z.fillRect(0, 0, 200, 140); z.globalCompositeOperation = 'source-over'; z.fillStyle = '#ffe08a'; for (const [x, y, w, h] of [[18, 70, 13, 16], [120, 70, 13, 16], [70, 34, 12, 13], [18, 96, 13, 10], [120, 96, 13, 10]]) { z.fillRect(x, y, w / 2 | 0, h / 2 | 0); z.fillRect(x + (w >> 1) + 1, y, w / 2 | 0, h / 2 | 0); z.fillRect(x, y + (h >> 1) + 1, w / 2 | 0, h / 2 - 1 | 0); z.fillRect(x + (w >> 1) + 1, y + (h >> 1) + 1, w / 2 | 0, h / 2 - 1 | 0) } q.drawImage(dk, W > 320 ? 8 : -34, H - 140); return c;
+  const hs = objs.find(o => o.t === 'house').im, dk = mk(hs.width, hs.height), z = dk.getContext('2d'); z.drawImage(hs, 0, 0); z.globalCompositeOperation = 'source-atop'; z.fillStyle = 'rgba(60,24,80,.34)'; z.fillRect(0, 0, 200, 140); z.globalCompositeOperation = 'source-over'; z.fillStyle = '#ffe08a'; for (const [x, y, w, h] of HWIN.map(([x, y, w, h]) => [x + 1, y + 1, w, h])) { z.fillRect(x, y, w / 2 | 0, h / 2 | 0); z.fillRect(x + (w >> 1) + 1, y, w / 2 | 0, h / 2 | 0); z.fillRect(x, y + (h >> 1) + 1, w / 2 | 0, h / 2 - 1 | 0); z.fillRect(x + (w >> 1) + 1, y + (h >> 1) + 1, w / 2 | 0, h / 2 - 1 | 0) } q.drawImage(dk, W > 320 ? 8 : -34, H - 130); return c;
 }
 function title() {
   g.drawImage(sunset(), 0, 0); const k = W > 330 ? 5 : 4, y = round(H * .07); text(g, 'CORNELL', W / 2, y, '#fff3b0', {k, a: .5, g: '#ffb040', sh: '#2a0f30'}); text(g, 'SURVIVORS', W / 2, y + 9 * k, '#ff9a5a', {k: k - 1, a: .5, g: '#d83a3a', sh: '#2a0f30'});
@@ -1089,7 +1155,7 @@ const seq = (a, w, d = .09, v = .1) => a.forEach((f, i) => tone(f, d * 2, {at: a
 const FX = {
   slide: () => tone(1150, .75, {to: 230, w: 'sine', v: .13}), pop: () => hiss(.14, {f: 2200, to: 300, v: .13}), bark: () => { tone(420, .07, {to: 210, w: 'sawtooth', v: .07}); hiss(.05, {f: 900, to: 500, v: .05}) }, hit: () => tone(230, .05, {to: 120, v: .035}), die: () => hiss(.12, {f: 900, to: 200, v: .11}), crack: () => { hiss(.1, {f: 3000, to: 600, v: .25}); tone(420, .05, {to: 160, v: .08}) }, gem: () => tone(rnd(880, 1000), .07, {to: 1500, v: .045, w: 'triangle'}), ouch: () => tone(170, .16, {to: 70, v: .13, w: 'sawtooth'}),
   shot: () => { hiss(.14, {f: 2200, to: 300, v: .2}); tone(160, .08, {to: 50, v: .1}) }, whip: () => hiss(.14, {f: 900, to: 4200, v: .1}), throw: () => hiss(.18, {f: 500, to: 1100, v: .07}), level: () => seq([523, 659, 784, 1047], 'square', .07, .08), pick: () => seq([659, 988], 'square', .06, .08), chest: () => seq([392, 494, 587, 784, 988, 1175], 'square', .09, .08),
-  bass: () => { tone(82, .3, {to: 78, w: 'sawtooth', v: .09}); tone(123, .24, {w: 'square', v: .035}) }, car: () => { tone(80, .35, {to: 210, w: 'sawtooth', v: .07}); hiss(.25, {f: 1400, to: 2600, v: .04}) },
+  bass: () => { tone(82, .3, {to: 78, w: 'sawtooth', v: .09}); tone(123, .24, {w: 'square', v: .035}) }, beam: () => { tone(620, .3, {to: 1250, w: 'sawtooth', v: .018}); hiss(.25, {f: 3000, to: 5200, v: .02}) }, golf: () => { tone(1500, .05, {to: 700, w: 'square', v: .05}); hiss(.12, {f: 2600, to: 900, v: .05}) }, car: () => { tone(80, .35, {to: 210, w: 'sawtooth', v: .07}); hiss(.25, {f: 1400, to: 2600, v: .04}) },
   boss: () => { tone(70, .9, {to: 38, w: 'sawtooth', v: .28}); hiss(.7, {f: 300, to: 80, v: .25}) }, roar: () => { tone(190, 1.1, {to: 45, w: 'sawtooth', v: .3}); tone(143, 1.1, {to: 38, w: 'square', v: .15}); hiss(1, {f: 900, to: 120, v: .35}) }, deer: () => { for (let i = 0; i < 10; i++) hiss(.06, {f: 180, v: .3, at: ac.currentTime + i * .1}) },
   bell: () => [0, .28, .56].forEach(d => { tone(1180, .5, {at: ac.currentTime + d, w: 'triangle', v: .16}); tone(1770, .3, {at: ac.currentTime + d, w: 'sine', v: .08}) }), dead: () => seq([392, 330, 262, 196], 'triangle', .2, .16), win: () => seq([523, 523, 659, 784, 659, 784, 1047], 'square', .12, .1)
 };
@@ -1124,6 +1190,6 @@ function frame(ms) {
 text(g, 'Loading Cornell...', W / 2, H / 2, '#ffe07a', {a: .5});
 setTimeout(() => {
   makeSprites(); makeWorld(); mode = 'title'; requestAnimationFrame(frame); sync();
-  if (['127.0.0.1', 'localhost'].includes(location.hostname)) window.CS = {slick, slickIn, SLICK, sync, bring, switchTo, newCode, openCode, clean, get link() { return link }, get shelf() { return shelf() }, step, newGame, draw, take, addWep, spawn, event, crack, SP, WEP, calc, region, choose, HEROES, ready, COMBOS, BOOST, options, has, top: topLv, buy, wear, finish, shop: openShop, save, BUFF, SKINS, FOOD, PLATE, levelUp, deal, reroll, removing, removeCard, canRemove, set cpage(v) { cpage = v }, HARD, EASY, get G() { return G }, get mode() { return mode }, set mode(m) { mode = m; menuT = 9 }, set bot(b) { bot = b }, openCooler};   // for tests only
+  if (['127.0.0.1', 'localhost'].includes(location.hostname)) window.CS = {slick, slickIn, SLICK, sync, bring, switchTo, newCode, openCode, clean, get link() { return link }, get shelf() { return shelf() }, step, newGame, draw, take, addWep, spawn, event, crack, SP, WEP, calc, region, riv, road, WW, WH, HX, HY, get objs() { return objs }, get ground() { return ground }, choose, HEROES, ready, COMBOS, BOOST, options, has, top: topLv, buy, wear, finish, shop: openShop, save, BUFF, SKINS, FOOD, PLATE, levelUp, deal, reroll, removing, removeCard, canRemove, set cpage(v) { cpage = v }, HARD, EASY, get G() { return G }, get mode() { return mode }, set mode(m) { mode = m; menuT = 9 }, set bot(b) { bot = b }, openCooler};   // for tests only
 }, 60);
 </script></body></html>
