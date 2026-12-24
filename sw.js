@@ -3,7 +3,7 @@
 // Bump VERSION when files are added or removed, or when a page and its scripts change together.
 // Files are always checked against the site (no-cache): the browser's own 10-minute copies
 // could otherwise mix an old script with a new page.
-const VERSION = 'games-v44';
+const VERSION = 'games-v45';
 const FILES = [
   '/', '/index.html', '/manifest.webmanifest',
   '/icons/icon-180.png', '/icons/icon-192.png', '/icons/icon-512.png',
