@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Cornell Survivors</title>
 <style>
 html,body{margin:0;height:100%;background:#0b0a14;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;display:block}
+canvas{--t:env(safe-area-inset-top,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);position:fixed;top:var(--t);left:var(--l);width:calc(100% - var(--l) - var(--r));height:calc(100% - var(--t));image-rendering:pixelated;touch-action:none;display:block}
 #code{position:fixed;inset:0;z-index:5;display:flex;overflow:auto;background:rgba(11,8,24,.7);font:18px/1.4 Arial,Helvetica,sans-serif;color:#fff}#code[hidden],#code [hidden]{display:none!important}
 #code>div{margin:auto;width:min(92vw,560px);box-sizing:border-box;padding:16px 20px;background:#26244c;border:3px solid #f0cc80;border-radius:6px;text-align:center}
 #code h2{margin:0;color:#ffe88a;font-size:26px}#code p{margin:10px 0}#codem{color:#ffe07a;min-height:1.4em}.r{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
@@ -1202,7 +1202,7 @@ $('codec').onclick = async () => { try { await navigator.clipboard.writeText(lin
 addEventListener('online', () => sync());
 
 // ---------- input ----------
-const keys = {}, pos = e => [e.clientX / innerWidth * W, e.clientY / innerHeight * H];
+const keys = {}, pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * W, (e.clientY - b.top) / b.height * H] };   // the picture starts below the phone's clock and camera
 cv.addEventListener('pointerdown', e => {
   audio(); const [x, y] = pos(e); try { cv.setPointerCapture(e.pointerId) } catch (e) {}
   for (const b of [...ui].sort((a, b) => (b.hud || 0) - (a.hud || 0))) if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) { if (menuT > .28 || b.hud) b.f(); return }
@@ -1257,8 +1257,8 @@ function music() {
 setInterval(music, 60);
 
 // ---------- main loop ----------
-function size() { const d = window.devicePixelRatio || 1, w = innerWidth * d, h = innerHeight * d, k = max(1, round(min(w, h) / 264)); W = max(240, ceil(w / k)); H = max(224, ceil(h / k)); cv.width = W; cv.height = H; g.imageSmoothingEnabled = false }
-addEventListener('resize', size); size();
+function size() { const d = window.devicePixelRatio || 1, b = cv.getBoundingClientRect(), w = b.width * d, h = b.height * d, k = max(1, round(min(w, h) / 264)); W = max(240, ceil(w / k)); H = max(224, ceil(h / k)); cv.width = W; cv.height = H; g.imageSmoothingEnabled = false }
+addEventListener('resize', size); size(); for (const t of [300, 1000]) setTimeout(() => { const b = cv.getBoundingClientRect(); if (abs(b.width / b.height - W / H) > .02) size() }, t);   // the phone can settle its edges a moment after opening
 let last = 0, acc = 0;
 const SCREENS = {title, pick: pickScreen, shop: shopScreen, combos: combosScreen, play: drawGame, level: levelScreen, cooler: coolerScreen, pause: pauseScreen, over: overScreen, code: () => { g.drawImage(sunset(), 0, 0) }};
 function draw() { ui = []; if (SCREENS[mode]) SCREENS[mode]() }
