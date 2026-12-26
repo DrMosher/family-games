@@ -28,7 +28,7 @@
   function daily(what) { if (!on) return; const d = new Date().toDateString(), s = get('mg-counted', {}); if (s[what] === d) return; s[what] = d; put('mg-counted', s); bump(what) }   // once a day per device
   addEventListener('online', send);
 
-  window.MGO = {on, rpc, rows, visit: () => daily('visit'), play: game => { bump('play:' + game); daily('player:' + game) }};
+  window.MGO = {on, rpc, rows, visit: () => daily('visit'), seen: game => daily('player:' + game), play: game => { bump('play:' + game); daily('player:' + game) }};
   if (!document.currentScript.hasAttribute('data-quiet')) window.MGO.visit();
   send();
 })();

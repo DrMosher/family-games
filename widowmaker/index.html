@@ -314,7 +314,8 @@ h1{font:700 min(14vw,clamp(44px,13vh,140px))/.95 Arial,Helvetica,sans-serif;colo
   <div class="btns"><button id="rback">Got it</button></div>
 </div>
 
-<script src="../profiles.js"></script>
+<script src="../profiles.js?v=2"></script>
+<script src="../online.js?v=2"></script>
 <!-- a page and its scripts must match. When they change together, put ?v=N on these two (here and in sw.js) -->
 <script src="engine2.js?v=4"></script>
 <script src="net2.js"></script>
@@ -658,8 +659,9 @@ function pickName(then) {
     <p>Pick a name once and it stays yours, on the leaderboard too. Everyone can see it, so kids should use a nickname.</p>
     <div class="btns"><input id="nname" maxlength="16" placeholder="Your name" aria-label="Your name" autocomplete="off" autocapitalize="words" spellcheck="false"><button data-n="make">That's me</button></div>
     <div class="avs">${MG.AVATARS.map(a => `<button data-av="${a}" aria-pressed="${a === newAv}" aria-label="picture: ${MG.PICS[a] || a}">${MG.pic(a)}</button>`).join('')}</div>
+    <div class="btns"><input id="fname" maxlength="16" placeholder="Played before?" aria-label="Your player name" autocomplete="off" spellcheck="false"><button class="alt" data-n="find">Find my name</button></div>
     <div class="err" role="alert"></div><div id="old"></div>`);
-  const old = () => { if ($('old')) $('old').innerHTML = MG.profiles().length ? '<p>Played before? Tap your name.</p><div class="btns olds">' + MG.profiles().map(p => `<button class="alt sm" data-pid="${p.id}">${MG.pic(p.avatar)} ${esc(p.name)}</button>`).join('') + '</div>' : '' };
+  const old = () => { if ($('old')) $('old').innerHTML = MG.mine().length ? '<p>Played here before? Tap your name.</p><div class="btns olds">' + MG.mine().map(p => `<button class="alt sm" data-pid="${p.id}">${MG.pic(p.avatar)} ${esc(p.name)}</button>`).join('') + '</div>' : '' };
   old(); MG.refresh().then(old);
 }
 function named(id) { MG.setPlayer(0, id); setMe(); afterName() }
@@ -695,6 +697,7 @@ $('net').onclick = async e => {
   switch (b.dataset.n) {
     case 'menu': history.replaceState(null, '', location.pathname); return menu();
     case 'name': { const g = $('net').querySelector('[data-code]')?.dataset.code; return pickName(() => g ? invited(g) : friends()) }
+    case 'find': { b.disabled = true; const r = await MG.find($('fname').value); b.disabled = false; return typeof r === 'string' ? err(r) : named(r.id) }
     case 'make': {
       b.disabled = true; const r = await MG.create($('nname').value, newAv); b.disabled = false;
       return typeof r === 'string' ? err(r) : named(r.id);
@@ -727,7 +730,7 @@ function leave(why) {
 }
 
 /* ----- the host's side ----- */
-const newGame = () => ({scores: [0, 0, 0], rows: [], dealer: Math.random() * 3 | 0, w: net ? G?.w || [0, 0, 0] : undefined, gid: newId()});
+const newGame = () => (window.MGO && MGO.play('widowmaker'), {scores: [0, 0, 0], rows: [], dealer: Math.random() * 3 | 0, w: net ? G?.w || [0, 0, 0] : undefined, gid: newId()});
 const saveHost = () => put('widow-host', {code: net.code, t: Date.now(), G, S: net.S.map(s => s && {id: s.id, pid: s.pid, name: s.name, av: s.av})});
 function host(again) {
   if (!meP) return pickName(() => host(again));
@@ -846,6 +849,7 @@ function join(code) {
 }
 function seeNames(m) { m.P.forEach((p, i) => { P[i] = {name: okName(p.name), av: ['👵', '🤠'].includes(p.av) ? p.av : okAv(p.av), human: !!p.human, off: p.off} }); net.hostSeat = m.hostSeat }
 function fromHost(m) {
+  if (window.MGO) MGO.seen('widowmaker');   // a friend's device counts too; the game itself is counted once, by the host
   if (net?.role !== 'guest' || !m || m.to !== myId || !(m.ep >= net.ep)) return;
   if (m.k === 'full') return leave('That game already has three players.');
   if (m.k === 'over') return leave(`${esc(firstName())} ended the game.`);

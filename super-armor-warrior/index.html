@@ -127,7 +127,8 @@ button.pants.on{background:#1f7a55;box-shadow:0 5px 0 #0b3a27}button.pants.no{ba
   <button id="dback">Done</button>
 </div>
 
-<script src="../profiles.js"></script>
+<script src="../profiles.js?v=2"></script>
+<script src="../online.js?v=2"></script>
 <script src="../widowmaker/net2.js"></script>
 <script>
 {
@@ -323,6 +324,7 @@ function newPlayer(i) {
 }
 const hideAll = () => ['menu', 'over', 'cards', 'drawer', 'pause', 'race'].forEach(k => { $(k).hidden = true });
 function start(n) {
+  if (window.MGO) MGO.play('super-armor-warrior');
   np = n; mode = 'play';
   COLORS.forEach((c, i) => { c.def = c.def || c.name; c.name = window.MG ? MG.label(i, c.def) : c.def });
   const un = UNDIES[save.wear], kids = Math.random() < .5 ? ['red', 'blond'] : ['blond', 'red'];

@@ -79,6 +79,8 @@ ol li.me{background:linear-gradient(177deg,transparent 12%,rgba(255,150,40,.55) 
 .grid{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:960px}
 .grid button{background:#fbf6ea;color:#1c1c22;box-shadow:0 3px 7px rgba(0,0,0,.5);display:flex;align-items:center;gap:.4em}
 .grid button[aria-pressed=true]{background:#ffd257;box-shadow:0 0 0 4px #c22a20}
+.who1{display:flex}.who1 button:first-child{border-radius:7px 0 0 7px}.who1 .x{border-radius:0 7px 7px 0;min-width:44px;padding:0 .4em;justify-content:center;color:#7a5a48;border-left:1px solid #d8c8a4}
+.find{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 .avs button{font-size:clamp(28px,5vh,46px);padding:.15em .3em}
 input{font:700 clamp(22px,4vh,38px) Arial,Helvetica,sans-serif;border-radius:7px;border:0;padding:.35em .9em;width:min(80vw,460px);text-align:center;background:#fbf6ea;color:#1c1c22;-webkit-user-select:text;user-select:text}
 .err{color:#ffc2b0;min-height:1.3em;font-size:clamp(16px,2.6vh,24px)}
@@ -151,14 +153,15 @@ input{font:700 clamp(22px,4vh,38px) Arial,Helvetica,sans-serif;border-radius:7px
 <div class="pick" id="pick" hidden role="dialog" aria-modal="true" aria-labelledby="pickh">
   <h2 id="pickh"></h2>
   <div class="grid" id="plist"></div>
+  <div class="find"><input id="fname" maxlength="16" placeholder="Played before?" aria-label="Your player name" autocomplete="off" autocorrect="off" spellcheck="false"><button id="ffind">Find my name</button></div>
   <h2>New player</h2>
   <input id="pname" maxlength="16" placeholder="Name" autocomplete="off" autocapitalize="words" spellcheck="false">
   <div class="grid avs" id="avs"></div>
   <div class="err" id="perr" role="alert"></div>
   <div class="seats"><button id="pmake">Add player</button><button class="ghost" id="pclose">Close</button></div>
 </div>
-<script src="profiles.js"></script>
-<script src="online.js"></script>
+<script src="profiles.js?v=2"></script>
+<script src="online.js?v=2"></script>
 <script>
 {
 const $ = i => document.getElementById(i);
@@ -188,19 +191,26 @@ function seats() {
 }
 function openPick(i) {
   slot = i; $('pickh').textContent = `Player ${i + 1}, who are you?`;
-  $('perr').textContent = ''; $('pname').value = '';
+  $('perr').textContent = ''; $('pname').value = ''; $('fname').value = '';
   list(); $('pick').hidden = false;
   MG.refresh().then(list);
 }
 function list() {
   const cur = MG.players()[slot]?.id;
-  $('plist').innerHTML = MG.profiles().map(p => `<button data-id="${p.id}" aria-pressed="${p.id === cur}"><span class="av">${MG.pic(p.avatar)}</span>${esc(p.name)}</button>`).join('')
+  $('plist').innerHTML = MG.mine().map(p => `<span class="who1"><button data-id="${p.id}" aria-pressed="${p.id === cur}"><span class="av">${MG.pic(p.avatar)}</span>${esc(p.name)}</button><button class="x" data-x="${p.id}" aria-label="Take ${esc(p.name)} off this device">&times;</button></span>`).join('')
     + `<button data-id="" class="ghost" aria-pressed="${!cur}">Nobody</button>`;
 }
 $('plist').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.x) { MG.forget(b.dataset.x); $('perr').textContent = 'Taken off this device. Find my name brings it back.'; list(); seats(); show(); return }
   MG.setPlayer(slot, b.dataset.id || null); $('pick').hidden = true; seats(); show();
 };
+$('ffind').onclick = async () => {
+  $('ffind').disabled = true; const r = await MG.find($('fname').value); $('ffind').disabled = false;
+  if (typeof r === 'string') { $('perr').textContent = r; return }
+  MG.setPlayer(slot, r.id); $('pick').hidden = true; seats(); show();
+};
+$('fname').onkeydown = e => { if (e.key === 'Enter') $('ffind').click() };
 $('avs').innerHTML = MG.AVATARS.map(a => `<button data-a="${a}" aria-pressed="${a === av}" aria-label="picture: ${MG.PICS[a] || a}">${MG.pic(a)}</button>`).join('');
 $('avs').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;

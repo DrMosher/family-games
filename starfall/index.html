@@ -95,7 +95,8 @@ button:active{transform:translateY(.08em)}
   <button id="sdone" class="p2">Done</button>
 </div>
 
-<script src="../profiles.js"></script>
+<script src="../profiles.js?v=2"></script>
+<script src="../online.js?v=2"></script>
 <script>
 {
 const $ = i => document.getElementById(i);
@@ -229,6 +230,7 @@ function sfx(k) {
 
 /* ---------- game flow ---------- */
 function start(n) {
+  if (window.MGO) MGO.play('starfall');
   np = n;
   players = [];
   for (let i = 0; i < np; i++) {

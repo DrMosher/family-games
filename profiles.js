@@ -42,6 +42,24 @@
     list.push(p); list.sort((a, b) => a.name.localeCompare(b.name));
     put('mg-profiles', list);
   }
+  // The players of this device: whoever signed in, was added or was found here. The sign-in screens list only these, never everyone online.
+  function mineIds() {
+    let m = get('mg-mine', null); if (Array.isArray(m)) return m;
+    const o = get('mosher-olympics-v2', {}) || {};   // first time: whoever has already played on this device
+    m = [...get('mg-players', []), ...get('mg-scores', []).map(s => s.profile_id), ...get('mg-outbox', []).filter(x => x.t === 'profile').map(x => x.p.id), ...(o.roster || []), ...Object.keys(o.tally || {})];
+    try { for (const k of Object.keys(localStorage)) if (k.startsWith('starfall-save-') && !k.includes('guest')) m.push(k.slice(14)) } catch (e) {}
+    m = [...new Set(m.filter(Boolean))]; put('mg-mine', m); return m;
+  }
+  const mine = () => { const m = mineIds(); return profiles().filter(p => m.includes(p.id)) };
+  function remember(id) { const m = mineIds(); if (id && !m.includes(id)) put('mg-mine', [...m, id]) }
+  function forget(id) { put('mg-mine', mineIds().filter(i => i !== id)); put('mg-players', playerIds().map(i => i === id ? null : i)) }   // off this device only; scores stay
+  // returns the player with that name, or a string saying what is wrong. Capitals, spaces and dots don't matter.
+  async function find(name) {
+    const plain = s => s.toLowerCase().replace(/[^a-z0-9]/g, ''), n = (name || '').trim().toLowerCase(); if (!n) return 'Type your player name.';
+    if (!navigator.onLine) return 'You need a connection to find a name.';
+    await refresh(); const all = profiles(), p = all.find(q => q.name.toLowerCase() === n) || (plain(n) && all.find(q => plain(q.name) === plain(n)));
+    if (!p) return 'No player by that name. Check the spelling, or make a new one.'; remember(p.id); return p;
+  }
   function taken(name, except) {
     const n = name.trim().toLowerCase();
     return profiles().some(p => p.id !== except && p.name.toLowerCase() === n);
@@ -52,9 +70,9 @@
     if (!NAME_OK.test(name)) return 'Use 1 to 16 letters or numbers.';
     if (!AVATARS.includes(avatar)) return 'Pick a picture.';
     await refresh();
-    if (taken(name)) return 'That name is taken. Try another.';
+    if (taken(name)) return 'That name is taken. If it is you, use Find my name.';
     const p = {id: uuid(), name, avatar};
-    saveProfile(p);
+    saveProfile(p); remember(p.id);
     outbox({t: 'profile', p});
     await flush();
     return byId(p.id) || p;
@@ -76,7 +94,7 @@
   function setPlayer(slot, id) {
     const ids = playerIds();
     if (id && ids[1 - slot] === id) ids[1 - slot] = ids[slot];   // swap if already in the other seat
-    ids[slot] = id; put('mg-players', ids);
+    ids[slot] = id; put('mg-players', ids); remember(id);
   }
   // a name for a game's screen: the profile name, or the game's own default
   const label = (slot, fallback) => players()[slot]?.name || fallback;
@@ -189,6 +207,6 @@
     return {rows: boardFrom(get('mg-scores', []), game, n), live: false};
   }
 
-  window.MG = {CONFIG, PICS, pic, picURL, win, about, GAMES, AVATARS, online, profiles, refresh, create, players, setPlayer, label, submit, flush, board};
+  window.MG = {CONFIG, PICS, pic, picURL, win, about, GAMES, AVATARS, online, profiles, mine, find, forget, refresh, create, players, setPlayer, label, submit, flush, board};
   flush();
 })();
