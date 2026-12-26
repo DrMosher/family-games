@@ -104,7 +104,7 @@ const SP = {};
 function makeSprites() {
   // Young Jim: red bowl cut with a rooster tail, striped play clothes, jeans, green rubber boots. Outfits change the colours and the hat.
   // h is who (hair, glasses, height), o is the outfit.
-  const person = (h, o) => anim(4, 16, 25 + h.tall, (q, f) => {
+  const person = (h, o, k) => anim(4, 16, 25 + h.tall, (q, f) => {
     const U = h.tall, p = {r: (x, y, ...a) => q.r(x, y + U, ...a), b: (x, y, ...a) => q.b(x, y + U, ...a), l: (x, y, x1, y1, ...a) => q.l(x, y + U, x1, y1 + U, ...a)};   // feet stay put, taller people reach higher
     const s = [0, 2, 0, -2][f], y = (f & 1 ? 2 : 3) - U, [l0, l1] = o.legs || ['#2f4a86', '#3d61a8'], [b0, b1] = o.boots || ['#2f5a34', '#4a8348'], sk = o.skin || SKIN, hr = o.hair || h.hair; if (!o.top && h.own) o = {...o, ...h.own}; const [L0, L1] = o.legs || [l0, l1], [B0, B1] = o.boots || [b0, b1];
     p.r(5 - s, 16 + y, 3, 4 + U, L0); p.r(9 + s, 16 + y, 3, 4 + U, L1);
@@ -116,7 +116,7 @@ function makeSprites() {
     else { p.b(8, 3.8 + y, 6.2, 3.8, hr); p.r(2, 4 + y, 3, h.bob ? 7 : 5, hr[1]); p.r(3, 4 + y, 2, h.bob ? 6 : 3, hr[2]); p.r(5, 5 + y, 9, 1, hr[1]); p.r(6, 5 + y, 3, 1, hr[2]); if (h.bob) p.r(5, 5 + y, 2, 3, hr[2]) } if (!o.hat && h.spike) for (const [x, c] of [[4, 1], [6, 2], [8, 3], [10, 2], [12, 3]]) p.r(x, y - 1 - (x & 2 ? 1 : 0), 1, 3, hr[c]); if (!o.hat && h.tail) { p.r(4, y - 2, 1, 3, hr[2]); p.r(5, y - 1, 1, 2, hr[3]); p.r(3, y - 2, 1, 1, hr[3]) }
     p.r(9, 7 + y, 1, 2, '#2a2236'); p.r(12, 7 + y, 1, 2, '#2a2236'); p.r(8, 9 + y, 1, 1, '#d8835c'); p.r(13, 9 + y, 1, 1, '#d8835c'); p.r(10, 10 + y, 2, 1, '#a34a3a');
     if (o.hat) o.hat(p, y); if (h.face) h.face(p, y);
-  });
+  }, k);
   const helmet = (p, y, pal) => { p.b(7.5, 4.8 + y, 6.9, 5.8, pal); p.r(2, 6 + y, 5, 5, pal[1]); p.r(7, 6 + y, 8, 4, SKIN[2]); p.r(9, 7 + y, 1, 2, '#2a2236'); p.r(12, 7 + y, 1, 2, '#2a2236') };
   const GLD = ['#9a6410', '#d89a20', '#ffd040', '#fff2a0'];
   const OUT = {
@@ -179,11 +179,16 @@ function makeSprites() {
   });
   const LIVER = ['#3e2018', '#6a3626', '#8e5038', '#b07452'], INK = ['#14121c', '#2a2834', '#46444e', '#6a6874'];
   SP.dog0 = hound(LIVER); SP.dog1 = hound(INK); SP.dog2 = hound(['#a05a20', '#d8863a', '#eca860', '#ffd098'], 1); SP.dog3 = hound(['#3a4258', '#5a647e', '#7e8aa4', '#a8b2c8'], 1);
-  SP.mosq = anim(2, 19, 15, (p, f) => {
+  const mosq = (p, f) => {
     f ? (p.b(6, 9, 5, 2, ['#8fa6bd', '#c5d6e4', '#eef6ff']), p.b(9, 10, 4, 2, ['#8fa6bd', '#c5d6e4'])) : (p.b(6, 2.8, 4, 2.6, ['#a9bdd0', '#d8e6f2', '#fff']), p.b(10, 2.5, 3.5, 2.5, ['#a9bdd0', '#d8e6f2', '#fff']));
     p.l(1, 8, 8, 6, '#6a5a58', 2); p.r(2, 7, 1, 2, '#e8ddc8'); p.r(5, 6, 1, 2, '#e8ddc8'); p.b(10, 6.5, 3, 2.4, ['#40343a', '#6e5c58', '#93806e']); p.b(13.5, 6.5, 1.8, 1.8, ['#5a2424', '#c03a34', '#ff7a5c']);
     p.l(15, 7, 18, 10, '#3a2f35'); p.l(8, 8, 5, 13, '#4a3d42'); p.l(10, 8, 9, 14, '#4a3d42'); p.l(12, 8, 13, 13, '#4a3d42');
-  });
+  };
+  SP.mosq = anim(2, 19, 15, mosq); SP.skeet = anim(2, 19, 15, mosq, 3.1);
+  SP.goose = anim(2, 27, 17, (p, f) => { const N = ['#14121c', '#2a2834', '#46444e'], w = ['#4a3c30', '#6e5a46', '#947a5e']; p.b(10, 10, 8, 3.8, ['#5a4a3a', '#8a7458', '#b89e7c', '#dcc8a8']); p.r(0, 9, 3, 2, '#fff'); p.r(0, 10, 2, 2, '#1b1322'); p.l(16, 9, 21, 7, N[1], 2); p.b(22, 6, 2.6, 2.2, N); p.r(21, 7, 2, 1, '#fff'); p.r(24, 6, 3, 1, '#2a2834'); f ? p.b(9, 13, 4, 3.6, w) : p.b(9, 4.5, 4, 4.4, w) });
+  SP.flag = spr(9, 8, p => { p.r(0, 1, 7, 5, '#f0c020'); p.r(1, 1, 6, 1, '#fff0a0'); p.r(6, 4, 3, 3, '#d89a10'); p.r(1, 6, 3, 1, '#d89a10') });
+  SP.barrel = spr(14, 19, p => { for (let y = 0; y < 16; y++) p.r(2, y, 10, 1, y % 6 > 3 ? '#fff' : '#f07a1a'); p.r(2, 0, 2, 16, '#ffb070'); p.r(10, 0, 2, 16, '#b85008'); p.r(0, 16, 14, 3, '#1f1d2c'); p.r(5, -1, 4, 1, '#ffd84a') });
+  SP.rock = spr(20, 17, p => p.b(10, 8.5, 9.5, 8, GREY));
   SP.fly = anim(2, 9, 8, (p, f) => { p.b(4.5, 4.6, 3.4, 2.6, BLK); f ? p.r(1, 1, 5, 2, '#c4d2e0') : p.r(1, 5, 4, 2, '#93a4b6'); p.r(7, 4, 1, 1, '#d84a3a') });
   const coon = (p, f) => {
     const s = f ? 1 : -1; p.b(4, 6, 4, 2.6, GREY); p.r(1, 4, 1, 4, '#22202c'); p.r(4, 3, 1, 5, '#22202c');
@@ -203,12 +208,20 @@ function makeSprites() {
     p.b(14, 9 - u, 8, 3.8, ['#6b5a48', '#9a8260', '#c0a67a', '#d9c69c']); p.r(9, 5 - u, 9, 1, '#54483f'); p.b(22, 6 - u, 3.6, 3.2, TAN); p.l(24, 7 - u, 27, 8 - u, TAN[2], 2); p.r(27, 7 - u, 1, 1, '#1b1322'); p.r(20, 0, 2, 4, TAN[1]); p.r(23, 1, 1, 3, TAN[0]); p.r(23, 5 - u, 1, 1, '#ffe14a');
   });
   // Troll: a tourist from below the bridge
-  SP.troll = anim(4, 20, 26, (p, f) => {
+  const troll = (p, f) => {
     const s = [0, 2, 0, -2][f], y = f & 1; p.r(5 - s, 20, 4, 5, GRN[1]); p.r(11 + s, 20, 4, 5, GRN[2]); p.r(4 - s, 23, 5, 2, '#e8e8ee'); p.r(11 + s, 23, 5, 2, '#fff');
     p.r(4, 18 + y, 12, 4, '#b8a070'); p.b(10, 15 + y, 7, 5.5, ['#7a2a5c', '#b0407e', '#e066a4', '#ff9cc8']); p.r(7, 13 + y, 6, 4, '#fff3dc'); p.r(8, 14 + y, 4, 2, '#7a4a2c');
     p.r(1, 13 + y + s / 2, 3, 6, GRN[2]); p.r(16, 13 + y - s / 2, 3, 6, GRN[3]); p.b(10, 7 + y, 6.5, 5.5, GRN); p.b(16, 8 + y, 2.8, 2.2, ['#4d7d3e', '#8fbf5a', '#c5e08a']); p.r(1, 6 + y, 3, 3, GRN[2]);
     p.r(9, 5 + y, 7, 2, '#17131f'); p.r(10, 5 + y, 2, 1, '#8fd8ff'); p.r(9, 10 + y, 5, 1, '#3a1f28'); p.r(10, 9 + y, 1, 1, '#fff'); p.r(4, 1 + y, 11, 3, '#f1e2b4'); p.r(2, 3 + y, 16, 1, '#cdb47c'); p.r(4, 2 + y, 11, 1, '#d84a3a');
-  });
+  };
+  SP.troll = anim(4, 20, 26, troll);
+  // the bosses. Their king wears a traffic cone; the fans are people in their team's colors, no logos
+  SP.king = anim(4, 20, 34, (p, f) => { const y = f & 1; troll({...p, r: (a, b, ...z) => p.r(a, b + 8, ...z), b: (a, b, ...z) => p.b(a, b + 8, ...z)}, f); for (let i = 0; i < 10; i++) p.r(9.5 - i * .45, y + i, 1 + i * .9, 1, i > 3 && i < 6 ? '#fff' : i & 1 ? '#f07a1a' : '#ff9a3c'); p.r(3, 10 + y, 14, 2, '#d85a08') }, 1.9);
+  const fan = (h, a, l, num, more, k = 1.9) => person({tall: 1, short: 1, hair: HB, ...h}, {top: a, legs: l, boots: ['#1b1322', '#34314a'], trim: (p, y) => { p.r(4, 12 + y, 9, 1, num); p.r(7, 14 + y, 3, 3, num); p.r(8, 15 + y, 1, 1, a[1]) }, ...more}, k);
+  SP.lions = fan({}, ['#0a5a90', '#1a80c4', '#4aa8e4'], ['#6a7080', '#9aa2b0'], '#d4dae4', {hat: (p, y) => { p.r(2, y, 13, 11, '#a87c4c'); p.r(3, y, 11, 10, '#c89c64'); p.r(3, y, 11, 1, '#e4c08a'); p.r(5, 1 + y, 1, 9, '#b48850'); p.r(7, 4 + y, 3, 3, '#1b1322'); p.r(11, 4 + y, 3, 3, '#1b1322'); p.r(8, 5 + y, 1, 1, '#fff'); p.r(12, 5 + y, 1, 1, '#fff'); p.r(8, 9 + y, 5, 1, '#1b1322'); p.r(7, 10 + y, 1, 1, '#1b1322'); p.r(13, 10 + y, 1, 1, '#1b1322') }});
+  SP.bears = fan({face: (p, y) => { p.r(8, 7 + y, 3, 2, '#1b1322'); p.r(12, 7 + y, 2, 2, '#1b1322'); p.r(6, 7 + y, 8, 1, '#1b1322'); p.r(8, 9 + y, 6, 2, '#4a2c1c') }}, ['#0c1838', '#182c5c', '#2c4684'], ['#2a2a38', '#3e3e52'], '#f0702a', {hat: (p, y) => { p.b(8, 3 + y, 6, 3.4, ['#0c1838', '#182c5c', '#2c4684']); p.r(2, 5 + y, 12, 2, '#f0702a'); p.b(8, y - .5, 1.8, 1.6, ['#d85a18', '#ff9a50']) }}, 2.5);
+  const horns = {hat: (p, y) => { p.b(8, 3.4 + y, 6.2, 3.8, ['#6a6a78', '#9a9aa8', '#c8c8d4', '#eeeef6']); p.r(2, 5 + y, 12, 1, '#ffc83a'); for (const [a, d] of [[1, -1], [14, 1]]) { p.r(a, 2 + y, 2, 3, '#f4ecd2'); p.r(a + d, y - 1, 1.5, 4, '#fff8e4') } }}, braid = {hair: ['#a87c30', '#dcb450', '#f6da78', '#fff0b0'], face: (p, y) => { p.r(7, 9 + y, 7, 3, '#dcb450'); p.r(8, 12 + y, 5, 2, '#f6da78'); p.r(10, 9 + y, 2, 1, '#a34a3a'); p.r(3, 7 + y, 2, 7, '#dcb450') }}, PURP = ['#38186a', '#56289c', '#7a48c8'];
+  SP.vikes = fan(braid, PURP, ['#c89a20', '#ffc83a'], '#ffc83a', horns); SP.vike = fan({...braid, tall: -2}, PURP, ['#c89a20', '#ffc83a'], '#ffc83a', horns, 1);
   SP.bear = anim(4, 50, 34, (p, f) => {
     const s = [4, 0, -4, 0][f], u = f & 1;
     p.r(10 - s, 23, 7, 10, BLK[0]); p.r(31 + s, 23, 7, 10, BLK[0]); p.r(13 + s, 24, 7, 10, BLK[1]); p.r(34 - s, 24, 7, 10, BLK[1]); p.r(13 + s, 32, 8, 2, '#c9bfa8'); p.r(34 - s, 32, 8, 2, '#c9bfa8');
@@ -571,12 +584,22 @@ const topLv = k => WEP[k].up.length + 1, FUSED = Object.keys(WEP).filter(k => WE
 const FOE = {
   mosq: {hp: 6, s: 33, d: 3, xp: 1, r: 6, f: 9, a: 14}, fly: {hp: 3, s: 45, d: 2, xp: 1, r: 4, f: 7, a: 16}, coon: {hp: 17, s: 31, d: 5, xp: 1, r: 7, a: 6}, porc: {hp: 52, s: 20, d: 8, xp: 3, r: 8, a: 4, kb: .3},
   coy: {hp: 34, s: 47, d: 6, xp: 2, r: 8, a: 10}, troll: {hp: 82, s: 29, d: 9, xp: 4, r: 8, a: 6, kb: .6},
-  bandit: {n: 'The Trash Bandit', hp: 420, s: 42, d: 10, xp: 20, r: 15, a: 7, kb: .1, boss: 1}, bear: {n: 'Black Bear', hp: 1700, s: 40, d: 16, xp: 40, r: 18, a: 7, kb: .04, boss: 1, dash: 1}, foot: {n: 'Bigfoot', hp: 6500, s: 43, d: 20, xp: 80, r: 17, a: 6, kb: 0, boss: 1, dash: 1},
+  bandit: {n: 'The Trash Bandit', hp: 750, s: 47, d: 11, dash: 1, xp: 20, r: 15, a: 7, kb: .1, boss: 1}, bear: {n: 'Black Bear', hp: 2700, s: 43, d: 17, xp: 40, r: 18, a: 7, kb: .04, boss: 1, dash: 1}, foot: {n: 'Bigfoot', hp: 9000, s: 45, d: 21, xp: 80, r: 17, a: 6, kb: 0, boss: 1, dash: 1},
+  skeet: {n: 'Giant Mosquito', hp: 700, s: 54, d: 8, xp: 20, r: 15, f: 14, a: 16, kb: .15, boss: 1}, lions: {n: 'Bitter Lions Fan', hp: 1500, s: 36, d: 12, xp: 30, r: 11, a: 7, kb: .08, boss: 1}, bears: {n: 'Bears Fan', hp: 2600, s: 34, d: 16, xp: 30, r: 15, a: 5, kb: 0, boss: 1},
+  vikes: {n: 'Vikings Fan', hp: 1500, s: 38, d: 14, xp: 30, r: 11, a: 8, kb: .06, boss: 1, dash: 1, wide: 1}, king: {n: 'The Troll King', hp: 3400, s: 37, d: 15, xp: 45, r: 14, a: 6, kb: .03, boss: 1}, vike: {hp: 46, s: 44, d: 7, xp: 2, r: 7, a: 9}, goose: {hp: 30, s: 150, d: 9, xp: 1, r: 8, f: 12, a: 9, kb: 0, run: 1},
   deer: {hp: 60, s: 165, d: 12, xp: 1, r: 10, a: 12, kb: 0, run: 1}, dnr: {n: 'The DNR Officer', hp: 1e9, s: 92, d: 999, xp: 0, r: 9, a: 9, kb: 0, boss: 1}
 };
 // from this second on: which critters, how many to keep around, seconds between spawns
-const WAVES = [[0, ['mosq'], 9, 1], [40, ['mosq', 'mosq', 'fly'], 20, .6], [80, ['mosq', 'coon'], 30, .45], [120, ['coon', 'fly', 'fly'], 42, .36], [165, ['coon', 'porc'], 48, .34], [210, ['fly', 'mosq', 'coy'], 66, .24], [255, ['coon', 'coy', 'porc'], 74, .24], [300, ['coy', 'mosq'], 88, .19], [345, ['porc', 'coon', 'troll'], 96, .19], [390, ['troll', 'coy', 'fly'], 112, .16], [435, ['troll', 'porc', 'coy'], 126, .14], [480, ['coy', 'fly', 'troll'], 146, .12], [530, ['troll', 'coy', 'porc'], 165, .1]];
-const EVENTS = [[60, 'cloud'], [125, 'deer'], [180, 'bandit'], [235, 'cloud'], [300, 'bear'], [365, 'deer'], [385, 'bandit'], [410, 'ring'], [450, 'bandit'], [480, 'cloud'], [510, 'foot'], [555, 'deer'], [570, 'ring']];
+// Every run picks one crowd from each row, so the waves differ.
+const WAVES = [[0, [['mosq'], ['fly', 'mosq']], 10, .95], [40, [['mosq', 'mosq', 'fly'], ['mosq', 'coon']], 24, .52], [80, [['mosq', 'coon'], ['coon', 'fly', 'fly'], ['coon', 'coon', 'mosq']], 36, .4], [120, [['coon', 'fly', 'fly'], ['mosq', 'mosq', 'porc'], ['coy', 'fly', 'mosq']], 50, .32], [165, [['coon', 'porc'], ['coy', 'fly', 'fly'], ['coon', 'mosq', 'coy']], 58, .3], [210, [['fly', 'mosq', 'coy'], ['porc', 'fly', 'coon'], ['coy', 'coy', 'mosq']], 78, .21], [255, [['coon', 'coy', 'porc'], ['troll', 'fly', 'fly'], ['coy', 'fly', 'mosq']], 90, .2], [300, [['coy', 'mosq'], ['coon', 'porc', 'fly'], ['coy', 'coon']], 104, .165], [345, [['porc', 'coon', 'troll'], ['coy', 'coy', 'fly'], ['troll', 'mosq', 'mosq']], 114, .16], [390, [['troll', 'coy', 'fly'], ['porc', 'porc', 'coy'], ['troll', 'coon', 'coon']], 132, .135], [435, [['troll', 'porc', 'coy'], ['coy', 'coy', 'troll'], ['troll', 'fly', 'fly', 'porc']], 148, .12], [480, [['coy', 'fly', 'troll'], ['troll', 'troll', 'mosq'], ['porc', 'coy']], 168, .1], [530, [['troll', 'coy', 'porc'], ['troll', 'coy', 'coy']], 190, .085]];
+// swarms: when, and which one (one picked a run, never the same twice in a row). Bosses: when, who (one picked), health at that time.
+const SWARMS = [[60, 'cloud geese'], [95, 'coons geese'], [130, 'deer geese pack'], [158, 'cloud coons'], [212, 'geese pack porcs'], [270, 'coons deer cloud2'], [325, 'porcs geese pack'], [378, 'ring cloud2 deer'], [430, 'pack ring porcs'], [482, 'cloud2 geese ring'], [535, 'deer2 pack porcs'], [562, 'ring pack'], [582, 'geese deer2']],
+  BOSSES = [[180, 'bandit skeet', 750], [240, 'FAN', 1500], [300, 'bear', 2700], [355, 'FAN', 3200], [408, 'king', 4000], [458, 'FAN', 4600], [510, 'foot', 9000]];
+function schedule() {
+  const fans = ['lions', 'bears', 'vikes'].sort(() => random() - .5), L = BOSSES.map(([t, k, hp]) => [t, k === 'FAN' ? fans.pop() : pick(k.split(' ')), hp]); let was = '';
+  for (const [t, k] of SWARMS) L.push([t, was = pick(k.split(' ').filter(q => q !== was))]); return L.sort((a, b) => a[0] - b[0]);
+}
+const TAUNT = {bandit: 'He brought the whole gang', skeet: 'The state bird', bear: 'It smells the buns', foot: 'So the stories are true', lions: 'Flags on every play', bears: 'Still talking about 1985', vikes: 'Wide left, again', king: 'He brought his own construction'};
 const SLICK = {r: 120, w: 44, t: 10, odds: .6};   // "Slick as whale snot" (Bill's idea): half length and half width of the patch, seconds, chance when you step onto the road
 // Buzz, only at Christmas time (December 1 to January 6): runs across now and then and throws presents. first, again: seconds until he shows up; n presents, d how hard one lands
 const BUZZ = {on: (d => d.getMonth() === 11 || d.getMonth() === 0 && d.getDate() < 7)(new Date()), first: [35, 80], again: [95, 150], n: 5, s: 92, d: 14};
@@ -599,7 +622,7 @@ const SKINS = {
   picture: {n: 'Picture Day', t: 'Red vest, white turtleneck. Smile!', c: 40}, gold: {n: 'Green and Gold', t: 'For Sundays in the fall.', c: 100}, dnr: {n: 'Ranger Suit', t: "Still won't fool the DNR.", c: 180}, solid: {n: 'Solid Gold', t: 'That is a lot of pop cans.', c: 400}
 };
 // Hard opens after the first win. hp, s speed, d damage, sp time between spawns, pay for cans
-const HARD = {hp: 1.82, s: 1.14, d: 1.92, sp: .68, pay: 1.5}, EASY = {hp: 1.24, s: 1.05, d: 1.4, sp: .85, pay: 1};
+const HARD = {hp: 1.55, s: 1.14, d: 1.55, sp: .68, pay: 1.5}, EASY = {hp: 1.08, s: 1.03, d: 1.1, sp: .85, pay: 1};
 
 // ---------- game ----------
 let mode = 'load', T = 0, G = null, shake = 0, menuT = 0, ui = [], sel = 0, stick = null, bot = null, tab = 0, page = -1, note = '', ask = '';
@@ -619,7 +642,7 @@ function choose(k) {   // first tap says who it is and the price, the second one
 }
 function newGame() {
   const S = {xp: 1, d: 1, s: 1, r: 1, hp: 0, heal: 0, arm: 0, ...HEROES[who()][3]}, hp0 = 100 + 10 * U('cook') + S.hp;
-  G = {S, buzz: null, bz: rnd(...BUZZ.first), toss: [], slick: null, sk: rnd(12, 45), road: false, gl: 0, spin: 0, vx: 0, vy: 0, pools: [], food: 20, bl: 55, plate: 0, pl: 70, power: 0, rings: [], as: {}, re: 1 + U('reroll'), rm: 1 + U('remove'), rmv: 0, out: {}, auto: '', say: random() < .2 ? {s: words(), t: -3.6} : null, M: save.hard && save.wins ? HARD : EASY, lives: U('second'), safe: 0, t: 0, x: HX + 4, y: HY + 72, hp: hp0, mhp: hp0, dir: 1, mv: 0, an: 0, hurt: 0, lv: 1, xp: 0, need: 5, kills: 0, cans: 0, weps: [], boosts: {}, foes: [], shots: [], gems: [], items: [], fx: [], nums: [], slash: [], sp: 0, ev: 0, grid: new Map(), id: 0, banner: null, done: 0, won: false, dealt: {}, bugs: Array.from({length: 26}, () => ({x: random() * 700, y: random() * 700, p: random() * 9}))};
+  G = {S, buzz: null, bz: rnd(...BUZZ.first), toss: [], slick: null, sk: rnd(12, 45), road: false, gl: 0, spin: 0, vx: 0, vy: 0, pools: [], food: 20, bl: 55, plate: 0, pl: 70, power: 0, rings: [], as: {}, re: 1 + U('reroll'), rm: 1 + U('remove'), rmv: 0, out: {}, auto: '', say: random() < .2 ? {s: words(), t: -3.6} : null, M: save.hard && save.wins ? HARD : EASY, lives: U('second'), safe: 0, t: 0, x: HX + 4, y: HY + 72, hp: hp0, mhp: hp0, dir: 1, mv: 0, an: 0, hurt: 0, lv: 1, xp: 0, need: 5, kills: 0, cans: 0, weps: [], boosts: {}, foes: [], shots: [], gems: [], items: [], fx: [], nums: [], slash: [], sp: 0, ev: 0, evs: schedule(), wv: WAVES.map(w => [w[0], pick(w[1]), w[2], w[3]]), junk: [], slow: 0, px: 0, py: 0, grid: new Map(), id: 0, banner: null, done: 0, won: false, dealt: {}, bugs: Array.from({length: 26}, () => ({x: random() * 700, y: random() * 700, p: random() * 9}))};
   note = ''; ask = ''; addWep(HEROES[who()][1]); for (const [x, y] of stones0) G.items.push({k: 'stone', x, y});
   if (window.MGO) MGO.play('cornell-survivors'); banner(G.M === HARD ? '9802, Hard' : '9802', 'Make it to supper: 10 minutes'); mode = 'play'; stick = null; song(1);
 }
@@ -673,11 +696,47 @@ function spawn(k, x, y, o) {
   if (x === undefined) { const w = W / 2 + 24, h = H / 2 + 30; if (random() < H / (W + H)) { x = G.x + (random() < .5 ? -w : w); y = G.y + rnd(-h, h) } else { x = G.x + rnd(-w, w); y = G.y + (random() < .5 ? -h : h) } }
   const D = FOE[k], hp = D.hp * (1 + G.t / 60 * (D.boss ? .05 : .08) + (D.boss ? 0 : max(0, G.t - 420) / 180 * LATE)) * G.M.hp, e = {k, D, x, y, hp, mhp: hp, id: G.id++, an: random() * 4, dir: 1, kx: 0, ky: 0, fl: 0, ht: -9, bt: 0, dt: 4, spin: 0, sc: 0, ...o}; G.foes.push(e); return e;
 }
-function event(k) {
-  if (k === 'cloud') { banner('Mosquito hatch!', ''); const s = random() < .5 ? -1 : 1; for (let i = 0; i < 34; i++) spawn(i % 3 ? 'mosq' : 'fly', G.x + s * (W / 2 + 30 + random() * 70), G.y + rnd(-90, 90)) }
-  else if (k === 'deer') { banner('Deer crossing!', 'Get out of the way'); const s = random() < .5 ? -1 : 1; for (let i = 0; i < 14; i++) spawn('deer', G.x - s * (W / 2 + 60 + i * 26 + random() * 20), G.y + rnd(-75, 75), {vx: s * FOE.deer.s * rnd(.9, 1.1), life: 9}); sfx('deer') }
-  else if (k === 'ring') { banner('Trolls! From below the bridge!', ''); for (let i = 0; i < 30; i++) { const a = i / 30 * TAU, R = max(W, H) / 2 + 20; spawn('troll', G.x + cos(a) * R, G.y + sin(a) * R) } }
-  else { spawn(k); banner(FOE[k].n + '!', k === 'foot' ? 'So the stories are true' : k === 'bear' ? 'It smells the buns' : 'Who left the lid off?'); sfx('boss'); shake = 5 }
+function event(k, hp) {
+  const s = random() < .5 ? -1 : 1, side = (kind, n, sd, deep = 70, tall = 90) => { for (let i = 0; i < n; i++) spawn(kind, G.x + sd * (W / 2 + 30 + random() * deep), G.y + rnd(-tall, tall)) }, around = (kind, n) => { for (let i = 0; i < n; i++) { const a = i / n * TAU, R = max(W, H) / 2 + 20; spawn(kind, G.x + cos(a) * R, G.y + sin(a) * R) } };
+  const herd = d => { for (let i = 0; i < 14; i++) spawn('deer', G.x - d * (W / 2 + 60 + i * 26 + random() * 20), G.y + rnd(-75, 75), {vx: d * FOE.deer.s * rnd(.9, 1.1), life: 9}) }, vee = (d, y) => { for (let i = -6; i <= 6; i++) spawn('goose', G.x - d * (W / 2 + 40 + abs(i) * 20), y + i * 17, {vx: d * FOE.goose.s, life: 9}) };
+  if (k === 'cloud') { banner('Mosquito hatch!', ''); side('mosq', 24, s); side('fly', 12, s) }
+  else if (k === 'cloud2') { banner('Mosquito hatch!', 'Both sides'); for (const d of [-1, 1]) { side('mosq', 20, d); side('fly', 10, d) } }
+  else if (k === 'deer') { banner('Deer crossing!', 'Get out of the way'); herd(s); sfx('deer') }
+  else if (k === 'deer2') { banner('Deer crossing!', 'Look both ways'); herd(1); herd(-1); sfx('deer') }
+  else if (k === 'geese') { banner('Geese!', 'They own this place'); vee(s, G.y); if (G.t > 200) { vee(-s, G.y - 60); if (G.t > 400) vee(s, G.y + 70) } sfx('honk') }
+  else if (k === 'pack') { banner('Coyote pack!', ''); side('coy', 10 + floor(G.t / 40), s, 90, 70); if (G.t > 300) side('coy', 10, -s, 90, 70); sfx('howl') }
+  else if (k === 'coons') { banner('Trash night!', ''); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) for (let i = 0; i < 6 + floor(G.t / 90); i++) spawn('coon', G.x + a * (W / 2 + rnd(5, 50)), G.y + b * (H / 2 + rnd(5, 50))) }
+  else if (k === 'porcs') { banner('Porcupine parade!', "Don't hug them"); around('porc', 22) }
+  else if (k === 'ring') { banner('Trolls! From below the bridge!', ''); around('troll', 30) }
+  else { const e = spawn(k); if (hp) e.hp = e.mhp = hp * G.M.hp; if (k === 'bandit') around('coon', 14); banner(FOE[k].n + '!', TAUNT[k] || ''); sfx('boss'); shake = 5 }
+}
+// Getting hurt. True when that was the end of the run.
+function ouch(d) {
+  G.hp -= max(1, d * G.M.d - B('kromer') - G.S.arm); G.hurt = .18; sfx('ouch'); if (d > 10) shake = max(shake, 3);
+  if (G.hp <= 0 && G.lives > 0 && !G.done) { G.lives--; G.hp = G.mhp / 2; G.safe = 2; banner('Second helping!', 'Back on your feet'); sfx('bell'); near(G.x, G.y, 90, o => { const q = hypot(o.x - G.x, o.y - G.y) || 1; o.kx += (o.x - G.x) / q * 420; o.ky += (o.y - G.y) / q * 420 }) }
+  if (G.hp <= 0) { G.hp = 0; G.over = .01; sfx('dead'); return true } return false;
+}
+// What each boss does besides chase you. Returns its speed this moment; everybody hurries once badly hurt.
+const mad = e => e.hp < e.mhp * .4;
+function act(e, s, d, dt) {
+  const near1 = d < W * .6, a = Math.atan2(G.y - e.y, G.x - e.x); e.cd = (e.cd ?? 2) - dt; if (mad(e)) s *= 1.22;
+  const toss = (k, x, y) => G.junk.push({k, x0: e.x, y0: e.y - 20, x: clamp(x, 30, WW - 30), y: clamp(y, 50, WH - 25), q: 0}), say = n => G.nums.push({x: e.x, y: e.y - 50, n, t: 1.3, c: '#ffe07a'});
+  if (e.k === 'lions') { s *= 1 + .6 * (1 - e.hp / e.mhp); if (e.cd < 0 && near1) { const n = mad(e) ? 2 : e.hp < e.mhp * .7 ? 1 : 0; e.cd = 2.3; for (let i = -n; i <= n; i++) G.junk.push({k: 'flag', x: e.x, y: e.y - 14, vx: cos(a + i * .3) * 125, vy: sin(a + i * .3) * 125, t: 2.6}); if (random() < .3) say(pick(['Holding!', 'Come on, ref!', 'Next year!'])); sfx('throw') } }
+  else if (e.k === 'bears') { if (e.st > 0) { s = 0; if ((e.st -= dt) <= 0) { G.fx.push({k: 'boom', x: e.x, y: e.y, r: 74, t: .35, m: .35, c: '#f0702a'}); sfx('pop'); shake = max(shake, 4); if (d < 74 && !(G.safe > 0)) { G.px = cos(a) * 330; G.py = sin(a) * 330; if (ouch(10)) return s } } } else if (e.cd < 0 && d < 85) { e.st = .7; e.cd = mad(e) ? 2.8 : 4.2 } }
+  else if (e.k === 'vikes') { if (e.cd < 0 && near1) { e.cd = mad(e) ? 7 : 9.5; say('Skol!'); sfx('horn'); for (let i = 0; i < 7; i++) { const b = i / 7 * TAU; const o = spawn('vike', e.x + cos(b) * 34, e.y + sin(b) * 26); shove(o, 7) } } }
+  else if (e.k === 'king') { if (e.cd < 0 && near1) { e.cd = mad(e) ? 2.6 : 3.8; const b = Math.atan2(G.vy, G.vx), go = hypot(G.vx, G.vy) > 10; for (const i of [-1, 0, 1]) { const c = (go ? b : random() * TAU) + i * .55; toss('barrel', G.x + cos(c) * 62, G.y + sin(c) * 62) } sfx('throw') } }
+  else if (e.k === 'skeet') { if (e.cd < 0) { e.cd = 7; for (let i = 0; i < 6; i++) spawn('mosq', e.x + rnd(-30, 30), e.y + rnd(-20, 20)) } if (floor(G.t / 1.6) % 3 === 0) s *= 1.7 }
+  else if (e.k === 'foot') { if (e.cd < 0 && near1) { e.cd = mad(e) ? 2 : 3.2; toss('rock', G.x + G.vx * .75, G.y + G.vy * .75); if (mad(e)) toss('rock', G.x + rnd(-60, 60), G.y + rnd(-60, 60)); sfx('throw') } }
+  return s;
+}
+function junk(dt) {   // what bosses throw. True when it ended the run
+  for (const o of G.junk) {
+    if (o.k === 'flag') { o.t -= dt; o.x += o.vx * dt; o.y += o.vy * dt; if (o.t > 0 && !(G.safe > 0) && hypot(o.x - G.x, o.y - G.y + 9) < 11) { o.t = 0; G.slow = 1.6; G.nums.push({x: G.x, y: G.y - 30, n: 'Penalty!', t: 1, c: '#ffe07a'}); if (ouch(5)) return true } continue }
+    if (o.q < 1) { if ((o.q += dt / (o.k === 'rock' ? .95 : .7)) < 1) continue; const hit = !(G.safe > 0) && hypot(o.x - G.x, o.y - G.y) < (o.k === 'rock' ? 24 : 12);
+      if (o.k === 'rock') { o.t = 0; G.fx.push({k: 'boom', x: o.x, y: o.y, r: 26, t: .3, m: .3, c: '#b8b9c4'}); sfx('pop') } else { o.t = 7; o.im = SP.barrel; o.ox = 8; o.oy = 19 } if (hit && ouch(o.k === 'rock' ? 14 : 6)) return true; continue }
+    o.t -= dt; const dx = G.x - o.x, dy = G.y - o.y, d = hypot(dx, dy) || 1; if (d < 13) { G.x = o.x + dx / d * 13; G.y = o.y + dy / d * 13; o.t -= dt * 8 }   // lean on a barrel and it goes over, so nobody is ever boxed in
+  }
+  G.junk = G.junk.filter(o => !(o.t <= 0)); return false;
 }
 // how far inside the slick patch a spot is, 0 at the edge, below 0 outside
 function slickIn(x, y, s = G.slick) { if (!s) return -1; const a = x - s.x, u = a / SLICK.r; if (abs(u) >= 1) return -1; const b = y - road(x); if (abs(b) > SLICK.w * 1.2) return -1; return 1 - abs(b) / (SLICK.w * sqrt(1 - u * u) * (.8 + .4 * vn(a / 15 + 99, b / 30 + 9))) }
@@ -846,42 +905,43 @@ function step(dt) {
   G.t += dt; const t = G.t;
   // you
   const [mx, my] = stickDir(), m = hypot(mx, my), wet = inRiver(G.x, G.y); G.wet = wet;
-  const sp = 66 * (1 + .09 * B('boots')) * (1 + .03 * U('chores')) * G.S.s * (wet ? .62 + .07 * B('boots') : 1);
+  const sp = 66 * (1 + .09 * B('boots')) * (1 + .03 * U('chores')) * G.S.s * (wet ? .62 + .07 * B('boots') : 1) * ((G.slow -= dt) > 0 ? .55 : 1);
   if (G.slick && (G.slick.t -= dt) <= 0) G.slick = null;
   const rd = onRoad(G.x, G.y); if (rd && !G.road && t > G.sk && t < END - 10 && !G.slick && !G.banner) { if (random() < SLICK.odds) slick(); else G.sk = t + 8 } G.road = rd;
   const q0 = m > .12 ? min(1, m) / m * sp : 0, ix = mx * q0, iy = my * q0, ice = !B('boots') && !G.S.grip && slickIn(G.x, G.y) > 0; G.spin -= dt;
   if (ice) { if (!(G.gl > 0)) { G.spin = .8; G.vx *= 1.5; G.vy *= 1.5; sfx('slide') } G.gl = .9 } else G.gl -= dt;   // your feet stay slimy a moment after you leave it
   if (G.gl > 0) { const k = min(1, dt * (ice ? q0 ? 1.7 : .5 : 3.2)); G.vx += (ix * (ice ? 1.4 : 1) - G.vx) * k; G.vy += (iy * (ice ? 1.4 : 1) - G.vy) * k } else { G.vx = ix; G.vy = iy }
-  G.x += G.vx * dt; G.y += G.vy * dt;
+  G.x += (G.vx + G.px) * dt; G.y += (G.vy + G.py) * dt; G.px *= max(0, 1 - 6 * dt); G.py *= max(0, 1 - 6 * dt);
   if (m > .12) { G.mv = 1; G.an += dt * 8; if (abs(mx) > .15) G.dir = mx > 0 ? 1 : -1; if (random() < dt * (wet ? 14 : 5)) G.fx.push({k: 'bit', x: G.x + rnd(-4, 4), y: G.y, vx: rnd(-12, 12), vy: rnd(-26, -8), t: .3, c: wet ? '#cfeaf4' : '#b8a888'}) } else G.mv = 0;
   if (wet) G.x += 9 * dt;   // the current
   shove(G, 5); G.x = clamp(G.x, 24, WW - 24); G.y = clamp(G.y, 40, WH - 20); G.hurt -= dt; G.safe -= dt; G.power -= dt; if (G.say && (G.say.t += dt) > 3) G.say = null; heal(dt * (.3 * B('jam') + G.S.heal));
   // who shows up
-  while (G.ev < EVENTS.length && t >= EVENTS[G.ev][0]) event(EVENTS[G.ev++][1]);
+  while (G.ev < G.evs.length && t >= G.evs[G.ev][0]) { const q = G.evs[G.ev++]; event(q[1], q[2]) }
   if (t < END) {
-    let w = WAVES[0]; for (const q of WAVES) if (t >= q[0]) w = q;
+    let w = G.wv[0]; for (const q of G.wv) if (t >= q[0]) w = q;
     G.sp -= dt; const live = G.foes.length;
     if (G.sp <= 0 && live < 290) { G.sp = w[3] * G.M.sp; const n = live < w[2] * .6 ? 3 : live < w[2] ? 2 : 1; for (let i = 0; i < n; i++) spawn(pick(w[1])) }
-  } else if (!G.done) { G.done = 1; G.won = true; G.power = G.safe = 0; for (const e of G.foes) G.fx.push({k: 'gone', im: SP[e.k].WR[0], x: e.x, y: e.y, z: 0, t: .4, m: .4}); G.foes = []; banner("Supper's ready! You made it!", 'But your fishing license expired...', 5); sfx('win'); G.dn = 5 }
+  } else if (!G.done) { G.done = 1; G.won = true; G.power = G.safe = 0; for (const e of G.foes) G.fx.push({k: 'gone', im: SP[e.k].WR[0], x: e.x, y: e.y, z: 0, t: .4, m: .4}); G.foes = []; G.junk = []; banner("Supper's ready! You made it!", 'But your fishing license expired...', 5); sfx('win'); G.dn = 5 }
   else if ((G.dn -= dt) <= 0) { G.dn = 4; const e = spawn('dnr'); e.D = {...FOE.dnr, s: FOE.dnr.s + G.done * 8}; if (G.done++ === 1) { banner('The DNR Officer!', 'Nobody outruns the DNR'); sfx('boss') } }
   if (random() < dt * .03) { const a = random() * TAU, x = G.x + cos(a) * W * .62, y = G.y + sin(a) * H * .75; if (x > 30 && y > 50 && x < WW - 30 && y < WH - 30 && region(x, y) && G.items.length < 40) G.items.push({k: 'stone', x, y}) }
   // critters
   G.grid.clear(); for (const e of G.foes) { const c = cell(e.x, e.y), q = G.grid.get(c); q ? q.push(e) : G.grid.set(c, [e]) }
   for (const e of G.foes) {
     const D = e.D; e.an += dt * D.a; e.fl -= dt; e.bt -= dt; let dx = G.x - e.x, dy = G.y - e.y, d = hypot(dx, dy) || 1, s = D.s * (1 + .15 * t / END) * (e.k === 'dnr' ? 1 : G.M.s); if (!D.f && !D.run && inRiver(e.x, e.y)) s *= .7; if (e.k !== 'dnr') { if (d < 75) s *= 1 - .07 * B('dope'); if (e.slow > 0) { e.slow -= dt; s *= D.boss ? .8 : .5 } if (e.held > 0) { e.held -= dt; s *= D.boss ? .6 : 0 } }
+    if (D.boss && e.k !== 'dnr' && !(e.spin > 0)) { s = act(e, s, d, dt); if (G.over) return }
     if (!D.f && G.slick && e.k !== 'dnr' && !(e.spin > 0) && !((e.sc -= dt) > 0) && slickIn(e.x, e.y) > 0) { const a = D.run ? (e.vx > 0 ? 0 : Math.PI) + rnd(-.5, .5) : Math.atan2(dy, dx) + rnd(-.8, .8), v = clamp(D.s * 1.8, 60, 190); e.spin = D.boss ? .7 : rnd(.8, 1.4); e.sc = rnd(.5, 1.1); e.sx = cos(a) * v; e.sy = sin(a) * v; e.sd = random() < .5 ? -1 : 1 }
     if (e.spin > 0) { e.spin -= dt; if (D.run) e.life -= dt; e.sx *= 1 - .8 * dt; e.sy *= 1 - .8 * dt; e.x += (e.sx + e.kx) * dt; e.y += (e.sy + e.ky) * dt; e.kx *= 1 - 9 * dt; e.ky *= 1 - 9 * dt; shove(e, D.r * .7) }   // spinning out: no steering, and it can't hurt you
     else if (D.run) { e.x += e.vx * dt; e.dir = e.vx > 0 ? 1 : -1; if ((e.life -= dt) <= 0) e.hp = -1 }
     else {
-      if (D.dash) { e.dt -= dt; if (e.dt < 0) { s *= 2.7; dx = e.ax * d; dy = e.ay * d; if (e.dt < -.75) e.dt = rnd(3, 5) } else if (e.dt < .5) { s = 0; e.ax = dx / d; e.ay = dy / d } }   // stops, shakes, then charges
+      if (D.dash) { e.dt -= dt; if (e.dt < 0) { s *= 2.7; dx = e.ax * d; dy = e.ay * d; if (e.dt < -.75) { e.dt = mad(e) ? rnd(1.6, 2.6) : rnd(2.6, 4.2); if (D.wide) { if (d > 26) G.nums.push({x: e.x, y: e.y - 50, n: e.wd > 0 ? 'Wide right!' : 'Wide left!', t: 1.2, c: '#ffe07a'}); e.wd = 0 } } } else if (e.dt < .5) { s = 0; const z = D.wide ? e.wd = e.wd || pick([-.3, .3]) : 0; e.ax = (dx * cos(z) - dy * sin(z)) / d; e.ay = (dy * cos(z) + dx * sin(z)) / d } }   // stops, shakes, then charges
       const wob = D.f ? sin(e.an * .5 + e.id) * .55 : 0; e.x += (dx / d - dy / d * wob) * s * dt + e.kx * dt; e.y += (dy / d + dx / d * wob) * s * dt + e.ky * dt; e.kx *= 1 - 9 * dt; e.ky *= 1 - 9 * dt; if (abs(dx) > 3) e.dir = dx > 0 ? 1 : -1;
       if (!D.f) shove(e, D.r * .7, (e.id & 1 ? 1 : -1) * s * dt);
       const c = G.grid.get(cell(e.x, e.y)); if (c && !D.boss) for (let i = 0; i < min(c.length, 9); i++) { const o = c[(i + e.id) % c.length]; if (o === e) continue; const ax = e.x - o.x, ay = e.y - o.y, q = hypot(ax, ay) || .1, mn = (D.r + o.D.r) * .82; if (q < mn) { const f = (mn - q) / q * .22; e.x += ax * f; e.y += ay * f } }
       if (d > max(W, H) * .5 + 230) { const a = m > .12 ? Math.atan2(my, mx) + rnd(-.9, .9) : random() * TAU, R = hypot(W, H) / 2 + 20; e.x = G.x + cos(a) * R; e.y = G.y + sin(a) * R }   // left behind: comes back around in front
     }
-    if (e.bt <= 0 && e.hp > 0 && !(e.spin > 0) && !(G.safe > 0) && hypot(G.x - e.x, G.y - e.y) < D.r + 5) { e.bt = .55; G.hp -= max(1, D.d * G.M.d - B('kromer') - G.S.arm); G.hurt = .18; sfx('ouch'); if (D.d > 10) shake = max(shake, 3); if (G.hp <= 0 && G.lives > 0 && !G.done) { G.lives--; G.hp = G.mhp / 2; G.safe = 2; banner('Second helping!', 'Back on your feet'); sfx('bell'); near(G.x, G.y, 90, o => { const q = hypot(o.x - G.x, o.y - G.y) || 1; o.kx += (o.x - G.x) / q * 420; o.ky += (o.y - G.y) / q * 420 }) }
-      if (G.hp <= 0) { G.hp = 0; G.over = .01; sfx('dead'); return } }
+    if (e.bt <= 0 && e.hp > 0 && !(e.spin > 0) && !(G.safe > 0) && hypot(G.x - e.x, G.y - e.y) < D.r + 5) { e.bt = .55; if (e.k === 'skeet') { e.hp = min(e.mhp, e.hp + e.mhp * .05); G.nums.push({x: e.x, y: e.y - 40, n: 'Slurp!', t: 1, c: '#ff8a8a'}) } if (e.k === 'bears') { G.px = dx / d * 260; G.py = dy / d * 260 } if (ouch(D.d)) return }
   }
+  if (junk(dt)) return;
   buzz(dt); for (const o of G.toss) if ((o.t += dt / .55) >= 1) land(o); G.toss = G.toss.filter(o => o.t < 1);
   for (const w of G.weps) fire(w, dt);
   for (const s of G.slash) {
@@ -946,7 +1006,7 @@ function drawGame() {
   // everything standing, back to front
   const L = [G];
   for (const o of objs) if (o.y > cy - 4 && o.y - o.oy < cy + H && o.x + o.ox > cx && o.x - o.ox < cx + W) L.push(o);
-  for (const e of G.foes) if (on(e.x, e.y, 50)) L.push(e); const parts = G.weps.flatMap(w => w.sub || [w]); for (const w of parts) { if (w.dogs) L.push(...w.dogs); if (w.crew) L.push(...w.crew) } for (const i of G.items) if (on(i.x, i.y)) L.push(i); if (G.buzz) L.push(G.buzz); const up = o => o.y + (o.D && (o.D.f || o.D.run) ? 70 : 0); L.sort((a, b) => up(a) - up(b));   // whatever flies or runs through is drawn over the trees
+  for (const e of G.foes) if (on(e.x, e.y, 50)) L.push(e); const parts = G.weps.flatMap(w => w.sub || [w]); for (const w of parts) { if (w.dogs) L.push(...w.dogs); if (w.crew) L.push(...w.crew) } for (const i of G.items) if (on(i.x, i.y)) L.push(i); if (G.buzz) L.push(G.buzz); for (const o of G.junk) if (o.im) L.push(o); const up = o => o.y + (o.D && (o.D.f || o.D.run) ? 70 : 0); L.sort((a, b) => up(a) - up(b));   // whatever flies or runs through is drawn over the trees
   for (const o of L) {
     const X = round(o.x - cx), Y = round(o.y - cy);
     if (o === G) {
@@ -959,6 +1019,9 @@ function drawGame() {
       if (o.sh) g.drawImage(SP.shadow(o.sh), X - o.sh, Y - (o.sh >> 1)); g.drawImage(o.im, X - o.ox, Y - o.oy);
     } else { const im = SP[o.k], b = o.k === 'stone' ? 0 : round(abs(sin(now * 3 + o.x)) * 3); g.drawImage(SP.shadow(6), X - 6, Y - 3); g.drawImage(im, X - (im.width >> 1), Y - im.height + 1 - b) }
   }
+  for (const o of G.junk) if (o.k === 'flag') g.drawImage(SP.flag, round(o.x - cx - 5), round(o.y - cy - 5 + sin(now * 18) * 2)); else if (!o.im) {   // a ring shows where it comes down
+    const q = o.q, R = o.k === 'rock' ? 24 : 12, im = SP[o.k]; g.globalAlpha = .35 + .4 * q; g.fillStyle = '#ff5a3a'; for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; g.fillRect(round(o.x - cx + cos(a) * R) - 1, round(o.y - cy + sin(a) * R * .7) - 1, 2, 2) } g.globalAlpha = 1; g.drawImage(im, round(lerp(o.x0, o.x, q) - cx - im.width / 2), round(lerp(o.y0, o.y, q) - sin(q * Math.PI) * 70 - cy - im.height)) }
+  for (const e of G.foes) if (e.st > 0) { const q = 1 - e.st / .7; g.fillStyle = '#ff8a3c'; g.globalAlpha = .4 + .4 * q; for (let i = 0; i < 44; i++) { const a = i / 44 * TAU; for (const R of [74, 74 * q]) g.fillRect(round(e.x - cx + cos(a) * R) - 1, round(e.y - cy + sin(a) * R) - 1, 2, 2) } g.globalAlpha = 1 }
   for (const o of G.toss) { const im = SP[o.k], x = lerp(o.x0, o.x, o.t), y = lerp(o.y0, o.y, o.t); g.drawImage(im, round(x - cx - im.width / 2), round(y - sin(o.t * Math.PI) * 30 - cy - im.height)) }
   for (const w of parts) if (w.gx !== undefined) g.drawImage(SP[G.dir > 0 ? 'gremR' : 'gremL'], round(w.gx - cx - 8), round(w.gy - cy - 9));
   for (const w of G.weps) if (w.pos) for (const [x, y] of w.pos) g.drawImage(SP.pasty, round(x - cx - 9), round(y - cy - 9));
@@ -1037,7 +1100,7 @@ function hud() {
   if (G.plate || G.power > 0) { const im = SP['plate' + (G.power > 0 ? 3 : G.plate)]; g.drawImage(im, r - im.width, 37); if (G.power > 0) text(g, ceil(G.power), r - im.width - 4, 41, '#ffe07a', {a: 1}) }
   if (G.say && G.say.t > 0 && mode === 'play') { g.globalAlpha = clamp(min(G.say.t, 3 - G.say.t), 0, 1) * .9; text(g, G.say.s, W / 2, H * .24, '#ffe9c8', {a: .5}); g.globalAlpha = 1 }
   if (mode === 'play') { panel(W - 26, 13, 22, 20); g.fillStyle = '#fff'; g.fillRect(W - 19, 18, 3, 10); g.fillRect(W - 13, 18, 3, 10); ui.push({x: W - 34, y: 8, w: 34, h: 34, f: pause, hud: 1}) }
-  const b = G.foes.find(e => e.D.boss && e.k !== 'dnr'); if (b) { const w = min(200, W - 60), x = W - w >> 1, f = round(w * max(0, b.hp) / b.mhp); text(g, b.D.n, W / 2, H - 25, '#fff', {a: .5}); g.fillStyle = '#1b1322'; g.fillRect(x - 1, H - 15, w + 2, 7); g.fillStyle = '#5a1420'; g.fillRect(x, H - 14, w, 5); g.fillStyle = '#e0383a'; g.fillRect(x, H - 14, f, 5); g.fillStyle = '#ff8a70'; g.fillRect(x, H - 14, f, 2) }
+  G.foes.filter(e => e.D.boss && e.k !== 'dnr').slice(0, 2).forEach((b, i) => { const w = min(200, W - 60), x = W - w >> 1, y = H - 15 - i * 21, f = round(w * max(0, b.hp) / b.mhp); text(g, b.D.n, W / 2, y - 10, mad(b) ? '#ff9a8a' : '#fff', {a: .5}); g.fillStyle = '#1b1322'; g.fillRect(x - 1, y, w + 2, 7); g.fillStyle = '#5a1420'; g.fillRect(x, y + 1, w, 5); g.fillStyle = '#e0383a'; g.fillRect(x, y + 1, f, 5); g.fillStyle = '#ff8a70'; g.fillRect(x, y + 1, f, 2) });
   if (G.banner && mode === 'play') { const n = G.banner, k = tw(n.a, 2) < W - 8 ? 2 : 1; g.globalAlpha = min(1, n.t * 2, (n.m - n.t) * 4 + .1); text(g, n.a, W / 2, H * .24, '#ffe88a', {k, a: .5, g: '#ff9a3c'}); if (n.b) text(g, n.b, W / 2, H * .24 + 20, '#fff', {a: .5}); g.globalAlpha = 1 }
   if (stick && mode === 'play') { const x = stick.x0, y = stick.y0, d = hypot(stick.x - x, stick.y - y) || 1, k = min(1, 22 / d); g.globalAlpha = .3; ring(x, y, 24, '#fff'); g.globalAlpha = .55; disc(x + (stick.x - x) * k, y + (stick.y - y) * k, 9, '#fff'); g.globalAlpha = 1 }
 }
@@ -1236,6 +1299,7 @@ const FX = {
   shot: () => { hiss(.14, {f: 2200, to: 300, v: .2}); tone(160, .08, {to: 50, v: .1}) }, whip: () => hiss(.14, {f: 900, to: 4200, v: .1}), throw: () => hiss(.18, {f: 500, to: 1100, v: .07}), level: () => seq([523, 659, 784, 1047], 'square', .07, .08), pick: () => seq([659, 988], 'square', .06, .08), chest: () => seq([392, 494, 587, 784, 988, 1175], 'square', .09, .08),
   bass: () => { tone(82, .3, {to: 78, w: 'sawtooth', v: .09}); tone(123, .24, {w: 'square', v: .035}) }, beam: () => { tone(620, .3, {to: 1250, w: 'sawtooth', v: .018}); hiss(.25, {f: 3000, to: 5200, v: .02}) }, golf: () => { tone(1500, .05, {to: 700, w: 'square', v: .05}); hiss(.12, {f: 2600, to: 900, v: .05}) }, car: () => { tone(80, .35, {to: 210, w: 'sawtooth', v: .07}); hiss(.25, {f: 1400, to: 2600, v: .04}) },
   boss: () => { tone(70, .9, {to: 38, w: 'sawtooth', v: .28}); hiss(.7, {f: 300, to: 80, v: .25}) }, roar: () => { for (const f of [311, 392]) { tone(f, .22, {w: 'sawtooth', v: .16}); tone(f, .6, {w: 'sawtooth', v: .16, at: ac.currentTime + .3}) } hiss(1.1, {f: 500, to: 120, v: .25}) }, deer: () => { for (let i = 0; i < 10; i++) hiss(.06, {f: 180, v: .3, at: ac.currentTime + i * .1}) },
+  horn: () => { tone(147, .9, {to: 152, w: 'sawtooth', v: .12}); tone(220, .9, {to: 224, w: 'triangle', v: .1}) }, honk: () => [0, .22, .5, .68].forEach((d, i) => tone(i & 1 ? 330 : 390, .13, {at: ac.currentTime + d, to: 270, w: 'sawtooth', v: .08})), howl: () => { tone(420, .5, {to: 760, w: 'triangle', v: .1}); tone(760, .8, {at: ac.currentTime + .5, to: 380, w: 'triangle', v: .1}) },
   jingle: () => [0, .13, .26, .52, .65, .78].forEach((d, i) => { const at = ac.currentTime + d; tone(i % 3 === 2 ? 2637 : 2093, .16, {at, w: 'triangle', v: .07}); hiss(.05, {f: 7000, v: .05, at}) }),
   bell: () => [0, .28, .56].forEach(d => { tone(1180, .5, {at: ac.currentTime + d, w: 'triangle', v: .16}); tone(1770, .3, {at: ac.currentTime + d, w: 'sine', v: .08}) }), dead: () => seq([392, 330, 262, 196], 'triangle', .2, .16), win: () => seq([523, 523, 659, 784, 659, 784, 1047], 'square', .12, .1)
 };
@@ -1270,6 +1334,6 @@ function frame(ms) {
 text(g, 'Loading Cornell...', W / 2, H / 2, '#ffe07a', {a: .5});
 setTimeout(() => {
   makeSprites(); makeWorld(); mode = 'title'; requestAnimationFrame(frame); sync();
-  if (['127.0.0.1', 'localhost'].includes(location.hostname)) window.CS = {shove, BUZZ, slick, slickIn, SLICK, sync, bring, switchTo, newCode, openCode, clean, get link() { return link }, get shelf() { return shelf() }, step, newGame, draw, take, addWep, spawn, event, crack, SP, WEP, calc, region, riv, road, WW, WH, HX, HY, get objs() { return objs }, get ground() { return ground }, choose, HEROES, ready, COMBOS, BOOST, options, has, top: topLv, buy, wear, finish, shop: openShop, save, BUFF, SKINS, FOOD, PLATE, levelUp, deal, reroll, removing, removeCard, canRemove, set cpage(v) { cpage = v }, HARD, EASY, get G() { return G }, get mode() { return mode }, set mode(m) { mode = m; menuT = 9 }, set bot(b) { bot = b }, openCooler};   // for tests only
+  if (['127.0.0.1', 'localhost'].includes(location.hostname)) window.CS = {FOE, schedule, SWARMS, BOSSES, shove, BUZZ, slick, slickIn, SLICK, sync, bring, switchTo, newCode, openCode, clean, get link() { return link }, get shelf() { return shelf() }, step, newGame, draw, take, addWep, spawn, event, crack, SP, WEP, calc, region, riv, road, WW, WH, HX, HY, get objs() { return objs }, get ground() { return ground }, choose, HEROES, ready, COMBOS, BOOST, options, has, top: topLv, buy, wear, finish, shop: openShop, save, BUFF, SKINS, FOOD, PLATE, levelUp, deal, reroll, removing, removeCard, canRemove, set cpage(v) { cpage = v }, HARD, EASY, get G() { return G }, get mode() { return mode }, set mode(m) { mode = m; menuT = 9 }, set bot(b) { bot = b }, openCooler};   // for tests only
 }, 60);
 </script></body></html>
