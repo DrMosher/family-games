@@ -3,10 +3,10 @@
 // Bump VERSION when files are added or removed, or when a page and its scripts change together.
 // Files are always checked against the site (no-cache): the browser's own 10-minute copies
 // could otherwise mix an old script with a new page.
-const VERSION = 'games-v61';
+const VERSION = 'games-v62';
 // Delta Drive (about 4 MB) is not in this list: a device keeps it after the first time it is played.
 const FILES = [
-  '/', '/index.html', '/manifest.webmanifest',
+  '/', '/index.html', '/manifest.webmanifest', '/favicon.ico', '/icons/favicon-96.png',
   '/icons/icon-180.png?v=2', '/icons/icon-192.png?v=2', '/icons/icon-512.png?v=2',
   '/home/case-cornell.webp', '/home/case-delta.webp', '/home/case-marquettevania.webp', '/home/case-olympics.webp', '/home/pine.webp', '/home/room.webp?v=2', '/home/sign-font.woff2', '/home/sign.webp', '/home/case-starfall.webp', '/home/case-super.webp', '/home/case-widowmaker.webp', '/profiles.js?v=3', '/online.js?v=2', '/counts/', '/avatars/cap.svg', '/avatars/long.svg', '/avatars/teal.svg', '/avatars/blue.svg', '/avatars/micah.svg', '/avatars/simon.svg', '/avatars/smiley.svg', '/avatars/bill.svg', '/starfall/', '/super-armor-warrior/', '/olympics/', '/cornell-survivors/', '/super-marquettevania/', '/widowmaker/', '/widowmaker/engine2.js?v=4', '/widowmaker/net2.js'
 ];
