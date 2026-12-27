@@ -3,7 +3,7 @@
 // Bump VERSION when files are added or removed, or when a page and its scripts change together.
 // Files are always checked against the site (no-cache): the browser's own 10-minute copies
 // could otherwise mix an old script with a new page.
-const VERSION = 'games-v58';
+const VERSION = 'games-v59';
 // Delta Drive (about 4 MB) is not in this list: a device keeps it after the first time it is played.
 const FILES = [
   '/', '/index.html', '/manifest.webmanifest',

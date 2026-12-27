@@ -32,11 +32,11 @@ window.run1 = (np, sk, cfg = {}) => {
     if (was > 3 && R.crack === 0 && R.ban?.txt === 'EARTHQUAKE!') quakes++;
     if (R.stage !== st) { st = R.stage; stageT.push(Math.round(t)) }
   }
-  return {coins: SAW.R.coins, t: Math.round(t), stage: SAW.R.stage + 1, quakes};
+  return {coins: SAW.R.stars + SAW.R.beat * 200, score: SAW.R.score, sup: SAW.R.firstSup || 999, t: Math.round(t), stage: SAW.R.stage + 1, quakes};
 };
 window.SK = {clumsy: {react: .4, noise: 1.1, miss: .35, wait: .2}, middling: {react: .24, noise: .7, miss: .15, wait: .4}, good: {react: .12, noise: .4, miss: .04, wait: .5}};
 window.batch = (np, n, cfg) => Object.fromEntries(Object.entries(SK).map(([k, s]) => {
   const r = Array.from({length: n}, () => run1(np, s, cfg)), med = f => r.map(f).sort((a, b) => a - b)[n >> 1];
-  return [k, `time ${med(x => x.t)}s stage ${med(x => x.stage)} (${Math.min(...r.map(x => x.stage))}-${Math.max(...r.map(x => x.stage))}) quakes ${(r.reduce((a, x) => a + x.quakes, 0) / n).toFixed(1)}`];
+  return [k, `time ${med(x => x.t)}s stage ${med(x => x.stage)} (${Math.min(...r.map(x => x.stage))}-${Math.max(...r.map(x => x.stage))}) score ${Math.round(med(x => x.score))} coins ${med(x => x.coins)} first SUPER ${Math.round(med(x => x.sup))}s quakes ${(r.reduce((a, x) => a + x.quakes, 0) / n).toFixed(1)}`];
 }));
 'ok ' + innerWidth + 'x' + innerHeight;

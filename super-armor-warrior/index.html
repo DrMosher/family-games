@@ -17,7 +17,7 @@ html,body{height:100%;background:#0a0820;overflow:hidden;touch-action:none;-webk
 body{font-family:Arial,Helvetica,sans-serif;color:#f6ecdf}
 canvas#c{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none}
 .ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;text-align:center;padding:3vh 3vw;background:rgba(10,6,30,.55)}
-.ov[hidden],[hidden]{display:none}
+[hidden]{display:none!important}
 #cards,#drawer{background:rgba(10,6,30,.8)}
 h1{font:700 min(12vw,clamp(44px,12.5vh,136px))/1 Arial,Helvetica,sans-serif;color:#f0b43c;text-shadow:0 .06em 0 #6e1420,0 0 .4em rgba(255,80,220,.45);letter-spacing:.02em}
 h1 small{display:block;font:700 .34em/1 Arial,Helvetica,sans-serif;color:#fff;letter-spacing:.3em;margin:0 -.3em .1em 0;text-shadow:0 0 .6em #ff50dc}
@@ -64,8 +64,8 @@ button.pants.on{background:#1f7a55;box-shadow:0 5px 0 #0b3a27}button.pants.no{ba
   <button class="corner mute">🔊</button>
   <h2>Paused</h2>
   <button id="resume">Keep playing</button>
-  <button id="quit" class="alt">End run, keep coins</button>
-  <p class="small">Every coin you picked up goes to the Underwear Drawer.</p>
+  <button id="quit" class="alt">End run</button>
+  <p class="small">You still get your coins for this run.</p>
 </div>
 
 <div class="ov" id="menu">
@@ -76,11 +76,11 @@ button.pants.on{background:#1f7a55;box-shadow:0 5px 0 #0b3a27}button.pants.no{ba
   <div class="row">
     <button id="b1">1 Player</button>
     <button id="b2" class="p2">2 Players</button>
-    <button id="brace" class="alt">🏁 Race on 2 iPads</button>
+    <button id="brace" class="alt" hidden>🏁 Race on 2 iPads</button>
   </div>
   <div class="row"><button id="mdrawer" class="alt">🩲 Underwear Drawer</button><span class="gold" id="mcoins"></span></div>
-  <p class="small">Wearing: <b id="mwear"></b> &nbsp; <b id="mbest"></b><br><span class="gold" id="mdare"></span></p>
-  <p class="small">Slide to move, tap to swing. Let the shovel charge for a HOME RUN. Coins level you up. Catch five pieces of armor to go SUPER: for a few seconds nothing can hurt you and you smash everything.</p>
+  <p class="small">Wearing: <b id="mwear"></b> &nbsp; <b id="mbest"></b></p>
+  <p class="small">Slide to move, tap to swing. Wait for the shovel to glow, then swing for a HOME RUN. Every piece of armor helps you, and every hit knocks one off. Make all five shine and you go SUPER: nothing can hurt you! Keep junk off the ground.</p>
 </div>
 
 <div class="ov" id="race" hidden>
@@ -150,9 +150,11 @@ const MATS = {
 const SLOTS = ['head', 'chest', 'arms', 'legs', 'feet'];
 
 /* ---------- the design, in tables ----------
-   Every stage: a wave of junk, then a boss. Bat junk back at things to build a combo,
-   smashed junk drops coins, coins level you up, each level is a choice of three cards.
-   Five armor pieces set off that armor's super. Coins are kept after a run for the Underwear Drawer. */
+   Every stage: a wave of junk, then a boss. Bat junk back at things, smashed junk drops stars,
+   stars level you up, each level is a choice of three cards for your shovel and armor.
+   Armor is your health: each piece does something (PERK), stays on between stages, and a hit knocks one off.
+   All five shining sets off SUPER. Coins come only at the end of a run, for the Underwear Drawer.
+   Trimmed 2026-12-26 (Muse's notes, Jim's yes): no hearts, dares or score multiplier, two automatic weapons, race hidden. */
 const STAGES = [
   {m: 'football',  f: 'Football pads',        sup: 'TOUCHDOWN RUSH', sd: 'You are big and fast. Run into junk to smash it!', boss: 'Meaty the Meteor', hp: 40,  atk: ['toss', 'dive', 'toss', 'dive'], tint: '255,90,40'},
   {m: 'hockey',    f: "Micah's goalie gear",  sup: 'BRICK WALL',     sd: 'You are GIANT. Junk bounces off you!', boss: 'Puck Norris',      hp: 85,  atk: ['toss', 'rain', 'dive', 'ducks'], tint: '60,140,255'},
@@ -164,47 +166,42 @@ const STAGES = [
 const CARDS = {
   reach:  {i: '📏', n: 'Long Shovel',   max: 3, d: ['Your shovel reaches farther.', 'Even farther.', 'Ridiculously far.']},
   hands:  {i: '⚡', n: 'Quick Hands',   max: 3, d: ['Home runs charge faster.', 'Faster still.', 'Nearly every swing is a homer.']},
-  split:  {i: '💥', n: 'Splitter',      max: 3, d: ['Smashed junk throws a shard.', 'Two shards.', 'Three shards!']},
-  boom:   {i: '🧨', n: 'Big Boom',      max: 3, d: ['Home runs explode.', 'Bigger explosions.', 'Enormous explosions.']},
-  bounce: {i: '🏀', n: 'Super Ball',    max: 3, d: ['Batted junk keeps going and bounces off walls.', 'Goes through one more.', 'Hard to stop.']},
-  kitten: {i: '🐱', n: 'Space Kitten',  max: 3, d: ['A kitten throws yarn for you.', 'Two kittens.', 'Three kittens!']},
-  flail:  {i: '⛓️', n: 'Flail',         max: 3, d: ['A spiked ball swings around you.', 'Two spiked balls.', 'Three spiked balls!']},
-  cannon: {i: '💣', n: 'Black Cannon',  max: 3, d: ['Fires a shell that bursts into smaller ones.', 'Fires more often, with more pieces.', 'Boom boom boom.']},
-  zap:    {i: '🌩️', n: 'Lightning Jar', max: 3, d: ['Every 8th smash calls lightning.', 'Every 6th smash.', 'Every 4th smash.']},
+  many:   {i: '✌️', n: 'Double Whack',  max: 3, d: ['A quick swing hits one more thing.', 'And another.', 'Hit everything!']},
+  slug:   {i: '💪', n: 'Heavy Hitter',  max: 3, d: ['Home runs hit harder and fly through more junk.', 'Harder still.', 'Out of this world.']},
   wave:   {i: '🌪️', n: 'Air Shovel',    max: 3, d: ['Home runs send up a blade of wind.', 'A wider blade.', 'Three blades at once.']},
-  heart:  {i: '❤️', n: 'Extra Heart',   max: 3, d: ['One more heart, and heal up.', 'Another heart, and heal up.', 'One last heart, and heal up.']},
+  long:   {i: '🌟', n: 'Super Size',    max: 3, d: ['SUPER lasts 2 seconds longer.', '2 more seconds.', '2 more seconds!']},
   sock:   {i: '🧦', n: 'Lucky Sock',    max: 3, d: ['Armor falls more often.', 'More often still.', 'It is raining armor.']},
-  penny:  {i: '💰', n: 'Coin Purse',    max: 3, d: ['More coins from junk.', 'Even more coins.', 'So many coins.']},
-  boots:  {i: '🥾', n: 'Rubber Boots',  max: 1, d: ['Goo cannot slow you down.']}
+  straps: {i: '🧷', n: 'Tight Straps',  max: 3, d: ['Every 4th hit knocks nothing off.', 'Every 3rd hit.', 'Every 2nd hit!']},
+  kitten: {i: '🐱', n: 'Space Kitten',  max: 3, d: ['A kitten throws yarn for you.', 'Two kittens.', 'Three kittens!']},
+  flail:  {i: '⛓️', n: 'Flail',         max: 3, d: ['A spiked ball swings around you.', 'Two spiked balls.', 'Three spiked balls!']}
 };
-const SNACK = {i: '🐟', n: 'Fish Snack', d: ['Heal one heart and grab 25 coins.']};
-// Owned pairs are saved by position, so keep the order. Every coin picked up in a run is kept,
-// so prices are in the same coins the kids see on screen (Jim, 2026-12-18: the first perks back, a bit pricier)
+const SNACK = {i: '🐟', n: 'Fish Snack', d: ['Put a missing piece of armor back on.']};
+// what each piece of armor does while you wear it
+const PERK = {head: 'Helmet: bonk falling junk!', chest: 'Chest: catch from farther!', arms: 'Gloves: swing faster!', legs: 'Leg guards: reach farther!', feet: 'Boots: run faster, no goo!'};
+// Owned pairs are saved by position, so keep the order. Each pair has one trick that no card has (2026-12-26, prices halved)
 const UNDIES = [
-  {n: 'Polka Dots',       cost: 0,     d: 'Classic. No powers.', c: null},
-  {n: 'Heart Boxers',     cost: 1500,  d: 'Start with one more heart.', c: '#ff6b8a', heart: 1},
-  {n: 'Lightning Briefs', cost: 2800,  d: 'Start with the Lightning Jar.', c: '#3b3fb8', card: 'zap'},
-  {n: 'Leopard Print',    cost: 4200,  d: 'Start with Quick Hands.', c: '#d9a045', card: 'hands'},
-  {n: 'Cannon Camo',      cost: 6000,  d: 'Start with the Black Cannon.', c: '#5f7a3c', card: 'cannon'},
-  {n: 'Cat Pajamas',      cost: 8000,  d: 'Start with a Space Kitten.', c: '#b79be8', card: 'kitten'},
-  {n: 'Rocket Pants',     cost: 10500, d: 'Supers last 4 seconds longer.', c: '#d83a3a', sup: 4},
-  {n: 'Golden Undies',    cost: 16000, d: 'Twice the coins after every run.', c: '#ffcf3a', rich: 2}
+  {n: 'Polka Dots',       cost: 0,    d: 'Classic. No powers.', c: null},
+  {n: 'Heart Boxers',     cost: 750,  d: 'Start with two pieces of armor on.', c: '#ff6b8a', kit: 1},
+  {n: 'Lightning Briefs', cost: 1400, d: 'Going SUPER starts with a lightning storm.', c: '#3b3fb8', storm: 1},
+  {n: 'Leopard Print',    cost: 2100, d: 'Run like a leopard.', c: '#d9a045', swift: 1.3},
+  {n: 'Cannon Camo',      cost: 3000, d: 'Get hit, and everything near you blows up.', c: '#5f7a3c', camo: 1},
+  {n: 'Cat Pajamas',      cost: 4000, d: 'You land on your feet. Earthquakes cannot hurt you.', c: '#b79be8', cat: 1},
+  {n: 'Rocket Pants',     cost: 5250, d: 'Knocked out? Blast back in, once a run.', c: '#d83a3a', rocket: 1},
+  {n: 'Golden Undies',    cost: 8000, d: 'Twice the coins after every run.', c: '#ffcf3a', rich: 2}
 ];
 // how hard the game is; raise a number to make it harder (Jim, 2026-12-18: the kids smoke through it)
 const DIFF = {step: 1.22, start: 1.15, boss: 1.6, bolt: .13, bossLvl: .03, xp: 1.3, duo: 2, duoBoss: 2.2, duoXp: 1.9, back: 20};   // duo, duoBoss, back: two players only
-const DARES = [
-  ['duck', 8, 'Whack 8 rubber ducks'], ['piano', 2, 'Smash 2 pianos'], ['combo', 30, 'Get a 30 combo'], ['homer', 20, 'Hit 20 home runs'],
-  ['boss', 3, 'Beat 3 bosses'], ['sup', 3, 'Go SUPER 3 times'], ['clean', 1, 'Beat a boss without getting hit'], ['glint', 10, 'Crack 10 sparkly rocks']
-];
-const DARE_PAY = 400, WAVE = 30, MAXMULT = 10;
-const KIND = {   // hits to smash, size, speed, points, coins
+const WAVE = 30, STAGE_PAY = 200;   // seconds before the boss; coins for each boss beaten
+const POINTS = 4;   // the score multiplier is gone; this keeps new scores in step with the old records
+const KIND = {   // hits to smash, size, speed, points, stars
   rock: [1, .42, 1, 10, 1], glint: [1, .44, .95, 25, 4], duck: [1, .5, .9, 20, 2], comet: [1, .38, 1.5, 25, 2],
   sat: [2, .55, .8, 40, 4], piano: [6, .95, .62, 150, 14], toast: [1, .42, 1.2, 15, 1], yarn: [1, .42, 1.1, 15, 1], puck: [1, .4, 1.35, 15, 1]
 };
-const SUPT = 8, SWING = .3, REST = .45, MAXH = 3;
+const DROP = [4.8, 7.2, 1.15];   // seconds between pieces of armor after the first SUPER, and how much slower each stage makes them
+const SUPT = 8, SWING = .3, REST = .45;
 const GOO = {half: 1.5, stay: 7, speed: 4};
 // junk that lands cracks the ground; when it is full, a quake hits every hero. pace = how much faster junk comes
-const GROUND = {full: 6, two: .7, pace: 1.2, sat: 2, piano: 3};
+const GROUND = {full: 9, two: .7, pace: 1.2, sat: 2, piano: 3};
 
 let DPR = 1, W = 0, H = 0, U = 0, GY = 0, bg = null, beams = [], twinkles = [], kittens = [];
 let mode = 'menu', np = 1, players = [], R = null, junk = [], shots = [], coins = [], picks = [], puddles = [], lasers = [], zaps = [];
@@ -315,41 +312,43 @@ function music() {
 const bare = () => ({head: null, chest: null, arms: null, legs: null, feet: null});
 const worn = p => SLOTS.filter(s => p.arm[s]);
 const stageOf = () => STAGES[R.stage % 6], loopOf = () => Math.floor(R.stage / 6);
-const card = k => R?.cards[k] || 0, wear = () => UNDIES[save.wear];
-const comboT = () => 2.8 * (wear().long || 1), starsNeeded = () => wear().need || 5;
+const card = k => R?.cards[k] || 0, wear = () => UNDIES[save.wear], COMBO = 2.8;
+const shiny = p => SLOTS.filter(k => p.arm[k]?.shine).length;
+function give(p, slot, shine = true) { const m = stageOf().m; p.arm[slot] = {m, s: MATS[m].s, shine} }
+const patch = p => { const k = SLOTS.filter(k => !p.arm[k]); if (k.length) give(p, any(k)) };   // put one missing piece back on
 const alive = () => players.filter(p => !p.down);
 function newPlayer(i) {
   const [a, b] = lane(i);
-  return {i, x: (a + b) / 2, tx: (a + b) / 2, kd: 0, hearts: MAXH, arm: bare(), star: 0, sup: 0, supK: -1, tick: 0, inv: 0, ouch: 0, sw: -1, swn: 0, cd: 0, buf: 0, chg: 0, homer: false, got: 0, pow: 0, big: 1, down: false, rev: 0, slow: 0, set: null, who: i ? 'blond' : 'red'};
+  return {i, x: (a + b) / 2, tx: (a + b) / 2, kd: 0, arm: bare(), sup: 0, supT: SUPT, bonk: 0, strap: 0, blast: 0, supK: -1, tick: 0, inv: 0, ouch: 0, sw: -1, swn: 0, cd: 0, buf: 0, chg: 0, homer: false, got: 0, pow: 0, big: 1, down: false, rev: 0, slow: 0, set: null, who: i ? 'blond' : 'red'};
 }
 const hideAll = () => ['menu', 'over', 'cards', 'drawer', 'pause', 'race'].forEach(k => { $(k).hidden = true });
 function start(n) {
   if (window.MGO) MGO.play('super-armor-warrior');
   np = n; mode = 'play';
   COLORS.forEach((c, i) => { c.def = c.def || c.name; c.name = window.MG ? MG.label(i, c.def) : c.def });
-  const un = UNDIES[save.wear], kids = Math.random() < .5 ? ['red', 'blond'] : ['blond', 'red'];
-  R = {t: 0, stage: 0, phase: 'wave', pt: 0, score: 0, combo: 0, comboT: 0, top: 0, coins: 0, xp: 0, lvl: 0, need: 10, pend: 0, cards: {}, spawn: 1.2, pick: 2.5, ev: 7, boss: null,
-    stop: 0, slowmo: 0, ban: null, smash: 0, hitThis: false, maxH: MAXH + (un.heart || 0), kit: [0, .5, 1], can: 2, stats: {}, dare: DARES[save.dare % DARES.length], dareDone: false, seen: {}, over: 0, crack: 0, jolt: 0};
-  if (un.card) R.cards[un.card] = 1;
-  players = Array.from({length: np}, (_, i) => ({...newPlayer(i), who: kids[i], hearts: R.maxH}));
+  const kids = Math.random() < .5 ? ['red', 'blond'] : ['blond', 'red'];
+  R = {t: 0, stage: 0, phase: 'wave', pt: 0, score: 0, combo: 0, comboT: 0, top: 0, stars: 0, beat: 0, xp: 0, lvl: 0, need: 10, pend: 0, cards: {}, spawn: 1.2, pick: .8, ev: 7, boss: null,
+    stop: 0, slowmo: 0, ban: null, smash: 0, hitThis: false, kit: [0, .5, 1], seen: {}, over: 0, crack: 0, jolt: 0, warm: true};   // warm: nobody is knocked out before the first SUPER (45 s at most)
+  players = Array.from({length: np}, (_, i) => ({...newPlayer(i), who: kids[i]}));
+  if (wear().kit) for (const p of players) { give(p, 'head'); give(p, 'chest') }
   junk = []; shots = []; coins = []; picks = []; puddles = []; lasers = []; zaps = []; parts = []; pops = []; rings = []; npcs = [];
   pickHelper(); ptr.clear(); hideAll(); audio(); sfx('win'); beat = 0; last = performance.now();
   banner('Stage 1', STAGES[0].f, 2.6);
-  say('red', save.runs ? `Dare: ${R.dare[2]}!` : 'Slide to move. Tap to swing!', 4);
+  say('red', save.runs > 2 ? 'Go get your armor!' : 'Slide to move. Tap to swing!', 3);
 }
 let armed = 0;   // overlays ignore taps for a moment, so a swing never presses a button
 const ok = f => e => { if (performance.now() >= armed) f(e) };
 function end() {
   mode = 'over'; hideAll();
-  R.coins += coins.length; coins = [];   // coins still bouncing around count too
-  const un = UNDIES[save.wear], pay = R.coins * (un.rich || 1) + (R.dareDone ? DARE_PAY : 0), sc = Math.min(999999, Math.floor(R.score)), rec = sc > save.best;
-  save.coins += pay; save.runs++; save.best = Math.max(save.best, sc); if (R.dareDone) save.dare++;
+  R.stars += coins.length; coins = [];   // stars still bouncing around count too
+  const pay = (R.stars + R.beat * STAGE_PAY) * (wear().rich || 1), sc = Math.min(999999, Math.floor(R.score)), rec = sc > save.best;
+  save.coins += pay; save.runs++; save.best = Math.max(save.best, sc);
   keep();
   if (window.MG) players.forEach(p => MG.submit('super-armor-warrior', p.i, sc, np));
   $('otitle').textContent = rec ? 'New record!' : any(['So close!', 'Squashed!', 'The cats win... this time.', 'One more try?']);
   $('ores').textContent = sc.toLocaleString();
   $('ostat').textContent = `${R.stage >= 6 ? 'You beat Emperor Whiskers! ' : ''}Stage ${R.stage + 1} · Best combo ${R.top} · ${R.smash} smashed`;
-  $('opay').textContent = `+${pay} coins${R.dareDone ? ' (dare done!)' : ''}`;
+  $('opay').textContent = `💰 +${pay} coins`;
   const next = UNDIES.reduce((b, u, i) => save.own.includes(i) || (b >= 0 && UNDIES[b].cost <= u.cost) ? b : i, -1);   // the cheapest one left
   $('onext').hidden = next < 0;
   if (next >= 0) {
@@ -363,7 +362,6 @@ function end() {
 }
 function menuText() {
   $('mcoins').textContent = `💰 ${save.coins}`; $('mwear').textContent = UNDIES[save.wear].n;
-  $('mdare').textContent = `Dare: ${DARES[save.dare % DARES.length][2]} for ${DARE_PAY} coins`;
   $('mbest').textContent = save.best ? `Best: ${save.best.toLocaleString()}` : '';
   document.querySelectorAll('.mute').forEach(b => { b.textContent = save.mute ? '🔇' : '🔊'; b.setAttribute('aria-label', save.mute ? 'Turn sound on' : 'Turn sound off') });
 }
@@ -425,11 +423,7 @@ function openCards() {
 function choose(i) {
   if (mode !== 'cards') return;
   const k = offer[i];
-  if (k === 'snack') { for (const p of alive()) p.hearts = Math.min(R.maxH, p.hearts + 1); R.coins += 25 }
-  else {
-    R.cards[k] = card(k) + 1;
-    if (k === 'heart') { R.maxH++; for (const p of alive()) p.hearts = R.maxH }
-  }
+  if (k === 'snack') alive().forEach(patch); else R.cards[k] = card(k) + 1;
   $('cards').hidden = true; mode = 'play'; sfx('pick');
   for (const p of players) { p.inv = Math.max(p.inv, 1); burst(p.x, GY - U * 1.5, '#ffd84a', 24, 2) }
   last = performance.now();
@@ -488,11 +482,6 @@ function burst(x, y, c, n, up = 1) {
 }
 const ring = (x, y, r, c = '190,232,255') => { rings.push({x, y, r: r * U, c, t: 0}) };
 const bump = v => { shake = Math.min(1, Math.max(shake, v)) };
-function stat(k, n = 1) {
-  R.stats[k] = (R.stats[k] || 0) + n;
-  const [dk, dn] = R.dare;
-  if (!R.dareDone && dk === k && R.stats[k] >= dn) { R.dareDone = true; say('blond', `Dare done! +${DARE_PAY} coins!`, 3); sfx('win') }
-}
 
 /* ---------- junk ---------- */
 const hard = () => DIFF.start * DIFF.step ** (R.stage % 6) * 1.7 ** loopOf();
@@ -531,27 +520,22 @@ function splat(o) {
 }
 
 /* ---------- smashing things ---------- */
-const mult = () => Math.min(MAXMULT, 1 + Math.floor(R.combo / 6));
 const WORDS = {10: 'NICE!', 20: 'SUPER!', 35: 'BONKERS!', 50: 'UNREAL!', 75: 'CATASTROPHE!', 100: 'PURRFECT!', 150: 'LEGENDARY!', 200: 'HOW?!'};
 function tally(x, y, pts) {
-  R.combo++; R.comboT = comboT(); R.smash++; R.top = Math.max(R.top, R.combo);
-  if (R.combo === 30) stat('combo', 30);
-  const got = pts * mult(); R.score += got;
+  R.combo++; R.comboT = COMBO; R.smash++; R.top = Math.max(R.top, R.combo);
+  const got = pts * POINTS; R.score += got;
   tone(note(Math.min(19, R.combo % 25)), .12, 'triangle', .07);
   if (pts >= 25 || R.combo % 5 === 0) pop(x, y, '+' + got, '#ffe9a8', .36);
   if (WORDS[R.combo]) { pop(W / 2, H * .36, WORDS[R.combo], '#ffd84a', 1.1); sfx('level'); flash = .25 }
-  const z = card('zap'); if (z && R.smash % (10 - z * 2) === 0) R.zaps = (R.zaps || 0) + 1;
-  if (wear().storm && R.combo % 10 === 0) R.zaps = (R.zaps || 0) + 1;
 }
 function drop(x, y, n) {
-  n = Math.round(n * (1 + card('penny') * .35) + Math.random() * .35 * (card('penny') ? 1 : 0));
   for (let i = 0; i < n; i++) {
     if (coins.length > 70) { gain(1); continue }
     coins.push({x, y, vx: rnd(-4, 4) * U, vy: rnd(-7, -2) * U, t: 0});
   }
 }
 function gain(n) {
-  R.coins += n; R.xp += n; R.score += 5 * n;
+  R.stars += n; R.xp += n; R.score += 5 * n;
   while (R.xp >= R.need) { R.xp -= R.need; R.lvl++; R.pend++; R.need = Math.round((12 + R.lvl * 14) * DIFF.xp * (np === 2 ? DIFF.duoXp : 1)) }
 }
 const DUST = {glint: '#f0c75a', duck: '#ffd84a', comet: '#ff9a4a', sat: '#d4a83a', piano: '#ffffff', toast: '#d9a15a'};
@@ -560,11 +544,9 @@ function kill(o, batted) {
   const [, , , pts, n] = KIND[o.type];
   tally(o.x, o.y, pts); drop(o.x, o.y, n);
   burst(o.x, o.y, DUST[o.type] || (o.type === 'yarn' ? o.hue : '#a89a92'), o.type === 'piano' ? 40 : 10, 1);
-  if (o.type === 'duck') { sfx('quack'); stat('duck') }
-  if (o.type === 'glint') stat('glint');
-  if (o.type === 'piano') { sfx('piano'); bump(.6); stat('piano'); for (let i = 0; i < 6; i++) shoot(o.x, o.y, (i - 2.5) * 3.2 * U, -11 * U, {type: 'key', dmg: 2}) }
+  if (o.type === 'duck') sfx('quack');
+  if (o.type === 'piano') { sfx('piano'); bump(.6); for (let i = 0; i < 6; i++) shoot(o.x, o.y, (i - 2.5) * 3.2 * U, -11 * U, {type: 'key', dmg: 2}) }
   if (o.type === 'comet' && !batted) boom(o.x, o.y, 1.9, 2);
-  for (let i = 0; i < card('split'); i++) { const a = rnd(-PI, 0); shoot(o.x, o.y, Math.cos(a) * 11 * U, Math.sin(a) * 11 * U, {type: 'shard', life: .7, kid: true, pierce: 0}) }
 }
 function harm(o, d) {
   if (o.dead || o.kind === 'goo') return;
@@ -583,7 +565,7 @@ function zap(n) {
   const b = R.boss; if (b && b.in > 1) { zaps.push({x1: x, y1: y, x2: b.x, y2: b.y, t: .22}); hitBoss(2, b.x, b.y) }
   if (list.length || b) sfx('zap');
 }
-function shoot(x, y, vx, vy, o = {}) { if (shots.length < 90) shots.push({x, y, vx, vy, dmg: 1, pierce: card('bounce'), bounce: card('bounce') ? 2 : 0, type: 'rock', rot: Math.random() * 6, t: 0, life: 2.4, hit: new Set(), ...o}) }
+function shoot(x, y, vx, vy, o = {}) { if (shots.length < 90) shots.push({x, y, vx, vy, dmg: 1, pierce: 0, bounce: 0, type: 'rock', rot: Math.random() * 6, t: 0, life: 2.4, hit: new Set(), ...o}) }
 // batted junk flies at the boss, or at the nearest thing above
 function aim(x, y, not) {
   const b = R.boss; if (b && b.in > 1) return b;
@@ -594,50 +576,52 @@ function aim(x, y, not) {
 function bat(p, o, homer) {
   if (o.dead) return;
   if (o.kind === 'goo') { if (homer) { o.dead = true; burst(o.x, o.y, '#a56bff', 16) } return }
-  const d = homer ? 3 : 1;
-  if (o.hp > d) { o.hp -= d; o.fl = .12; o.vy = -H * .42; o.vx = rnd(-2, 2) * U; sfx('clang'); burst(o.x, o.y, '#fff3c4', 10); R.comboT = comboT(); pop(o.x, o.y - U, `${o.hp} more!`, '#fff', .36); bump(.15); return }
+  const d = homer ? 3 + card('slug') : 1;
+  if (o.hp > d) { o.hp -= d; o.fl = .12; o.vy = -H * .42; o.vx = rnd(-2, 2) * U; sfx('clang'); burst(o.x, o.y, '#fff3c4', 10); R.comboT = COMBO; pop(o.x, o.y - U, `${o.hp} more!`, '#fff', .36); bump(.15); return }
   const tg = aim(o.x, o.y, o), a = tg ? Math.atan2(tg.y - o.y, tg.x - o.x) : -PI / 2 + clamp((o.x - p.x) / U, -1, 1) * .5, v = (homer ? 21 : 16) * U;
   kill(o, true);
-  if (o.type !== 'piano') shoot(o.x, o.y, Math.cos(a) * v, Math.sin(a) * v, {type: o.type, sh: o.sh, hue: o.hue, ru: o.ru, tg, dmg: homer ? 3 : 1, fire: homer, pierce: card('bounce') + (homer ? 2 : 0), boom: o.type === 'comet' ? 1.9 : homer && (card('boom') || wear().slug) ? 1.1 + (card('boom') + (wear().slug || 0)) * .5 : 0, bounce: o.type === 'duck' ? 5 : card('bounce') ? 2 : 0});
+  if (o.type !== 'piano') shoot(o.x, o.y, Math.cos(a) * v, Math.sin(a) * v, {type: o.type, sh: o.sh, hue: o.hue, ru: o.ru, tg, dmg: d, fire: homer, pierce: homer ? 2 + card('slug') : 0, boom: o.type === 'comet' ? 1.9 : 0, bounce: o.type === 'duck' ? 5 : 0});
 }
 function swing(p) {
   if (!p || p.down || mode !== 'play') return;
   if (p.cd > 0) { p.buf = .16; return }
-  p.homer = p.chg >= 1; p.chg = 0; p.sw = 0; p.swn++; p.cd = wear().cd || .34; p.buf = 0; p.got = 0; sfx('swing');
+  p.homer = p.chg >= 1; p.chg = 0; p.sw = 0; p.swn++; p.cd = p.arm.arms ? .25 : .34; p.buf = 0; p.got = 0; sfx('swing');
   if (p.homer && card('wave')) for (const a of card('wave') > 2 ? [-.3, 0, .3] : [0]) shoot(p.x, GY - 2.6 * U, Math.sin(a) * 13 * U, -Math.cos(a) * 13 * U, {type: 'wave', ru: .7 + card('wave') * .25, pierce: 99, bounce: 0, dmg: 2, life: 1.1});
 }
-const reach = p => (1.75 + card('reach') * .32 + (p.homer ? .25 : 0)) * (p.sup > 0 && p.supK === 4 ? 2 : 1) * U;
+const reach = p => (1.75 + (p.arm.legs ? .28 : 0) + card('reach') * .32 + (p.homer ? .25 : 0)) * (p.sup > 0 && p.supK === 4 ? 2 : 1) * U;
 
 /* ---------- heroes ---------- */
+// a hit knocks off one piece of armor. In nothing but underwear, a hit knocks you out.
 function hurt(p) {
   if (p.inv > 0 || p.sup > 0 || p.down) return;
-  R.hitThis = true; if (!wear().calm) R.combo = Math.floor(R.combo / 2); bump(.5); R.stop = .08;
-  const w = worn(p);
+  R.hitThis = true; R.combo = Math.floor(R.combo / 2); bump(.5); R.stop = .08; p.ouch = .4; sfx('hurt');
+  const w = worn(p), y = GY - 3 * U, k = card('straps');
+  if (wear().camo) boom(p.x, GY - 1.5 * U, 3, 3);
   if (w.length) {
-    p.arm[any(w)] = null; p.inv = 1.2; p.ouch = .4; burst(p.x, GY - 1.5 * U, MATS[stageOf().m].l, 20); pop(p.x, GY - 3 * U, 'Clonk!', '#ffb3a7'); sfx('hurt');
-  } else {
-    p.hearts--; p.inv = 2.5; p.ouch = .8; flash = -.4; sfx('hurt'); pop(p.x, GY - 3 * U, p.hearts > 0 ? 'OUCH!' : 'KO!', '#ff6b6b', .7);
-    if (p.hearts === 1) say('blond', 'Last heart! Catch some armor!');
-    if (p.hearts <= 0) { p.down = true; p.rev = DIFF.back; p.sw = -1; sfx('ko'); R.slowmo = .8; if (alive().length) say('red', `Hang on! Back in ${DIFF.back} seconds!`) }
-  }
+    p.inv = 1.2;
+    if (k && ++p.strap % (5 - k) === 0) { pop(p.x, y, 'Held on tight!', '#9cff8a'); return }
+    p.arm[any(w)] = null; burst(p.x, GY - 1.5 * U, MATS[stageOf().m].l, 20); pop(p.x, y, 'Clonk!', '#ffb3a7');
+    if (w.length === 1 && !R.warm) say('blond', 'Just your undies! Catch some armor!');
+  } else if (R.warm) { p.inv = 1.6; pop(p.x, y, 'Ouch! Get some armor!', '#ffb3a7') }
+  else if (wear().rocket && !p.blast) { p.blast = 1; p.inv = 3; patch(p); patch(p); boom(p.x, GY - 1.5 * U, 4, 4); pop(p.x, y, 'BLAST OFF!', '#ffd84a', .8) }
+  else { flash = -.4; pop(p.x, y, 'KO!', '#ff6b6b', .7); p.down = true; p.rev = DIFF.back; p.sw = -1; sfx('ko'); R.slowmo = .8; if (alive().length) say('red', `Hang on! Back in ${DIFF.back} seconds!`) }
 }
-function revive(p) { p.down = false; p.hearts = 1; p.inv = 2.5; pop(p.x, GY - 3 * U, "I'm back!", '#c8f7c5'); sfx('heart') }
+function revive(p) { p.down = false; p.inv = 2.5; patch(p); patch(p); pop(p.x, GY - 3 * U, "I'm back!", '#c8f7c5'); sfx('heart') }
 function catchPick(p, o) {
-  burst(o.x, o.y, '#ffe9a8', 16); R.score += 20 * mult();
-  if (o.type === 'heart') {
-    const d = players.find(q => q.down);
-    if (d) revive(d); else { p.hearts = Math.min(R.maxH, p.hearts + 1); pop(p.x, GY - 3 * U, '+1 heart', '#ff8fa3') }
-    sfx('heart'); return;
-  }
-  const m = stageOf().m, s = p.arm[o.slot] ? SLOTS.find(k => !p.arm[k]) : o.slot;
-  if (s) p.arm[s] = {m, s: MATS[m].s};
-  sfx('gear');
-  if (p.sup > 0) { p.sup = Math.min(SUPT + 4, p.sup + 1); return }
-  p.star++;
-  if (p.star < starsNeeded()) pop(p.x, GY - 3 * U, `${starsNeeded() - p.star} more for SUPER`, '#ffe9a8', .36); else goSuper(p);
+  burst(o.x, o.y, '#ffe9a8', 16); R.score += 20 * POINTS;
+  if (o.type === 'heart') { const d = players.find(q => q.down); if (d) revive(d); return }   // it brings your partner back
+  let k = o.slot;
+  if (p.arm[k]?.shine) k = SLOTS.find(q => !p.arm[q]) || SLOTS.find(q => !p.arm[q].shine) || k;
+  const had = p.arm[k]; give(p, k, !(p.sup > 0)); sfx('gear');
+  if (p.sup > 0) { p.sup = Math.min(p.supT + 4, p.sup + 1); return }
+  const left = 5 - shiny(p);
+  if (!left) { goSuper(p); return }
+  pop(p.x, GY - 3 * U, had ? `${left} more for SUPER` : PERK[k], '#ffe9a8', had ? .36 : .42);
 }
 function goSuper(p) {
-  p.star = 0; p.sup = SUPT + (UNDIES[save.wear].sup || 0); p.supK = R.stage % 6; p.tick = 0; stat('sup');
+  p.sup = p.supT = SUPT + 2 * card('long'); p.supK = R.stage % 6; p.tick = 0; R.warm = false; R.firstSup = R.firstSup || R.t;
+  for (const k of SLOTS) if (p.arm[k]) p.arm[k].shine = false;   // the armor stays on; catch five more to shine again
+  if (wear().storm) zap(9);
   banner(STAGES[p.supK].sup + '!', STAGES[p.supK].sd + " Nothing can hurt you!", 3); say(p.who, `SUPER for ${Math.round(p.sup)} seconds! Go smash stuff!`, 3); sfx('sup'); ring(p.x, GY - U * 1.5, 5, '255,220,90'); flash = .5; R.stop = .15; bump(.5);
 }
 const body = (p, o, pad = 0) => { const k = p.big, cx = clamp(o.x, p.x - U * .45 * k - pad, p.x + U * .45 * k + pad), cy = clamp(o.y, GY - 2.35 * U * k - pad, GY); return Math.hypot(o.x - cx, o.y - cy) < o.ru * U * .85 };
@@ -645,17 +629,17 @@ const nearBoss = (p, r, d) => { const B = R.boss; if (B && Math.hypot(B.x - p.x,
 // the flail swings wide, with no hit box up close by your head
 const flailAt = (p, i) => { const a = R.t * 3.1 + i * PI * 2 / card('flail'), r = (2.25 + card('reach') * .15) * U; return [p.x + Math.cos(a) * r, GY - 1.4 * U + Math.sin(a) * r * .75] };
 function stepHero(p, dt) {
-  for (const k of ['inv', 'ouch', 'slow', 'buf']) p[k] = Math.max(0, p[k] - dt);
+  for (const k of ['inv', 'ouch', 'slow', 'buf', 'bonk']) p[k] = Math.max(0, p[k] - dt);
   if (p.cd > 0 && (p.cd -= dt) <= 0) { p.cd = 0; if (p.buf > 0) swing(p) }
   if (p.sw >= 0 && (p.sw += dt) > SWING) p.sw = -1;
   if (p.down) { if (alive().length && (p.rev -= dt) <= 0) revive(p); return }
-  const c0 = p.chg; p.chg = Math.min(1, p.chg + dt / (1.05 * (wear().charge || 1) * .74 ** card('hands'))); if (c0 < 1 && p.chg >= 1) sfx('ready');
+  const c0 = p.chg; p.chg = Math.min(1, p.chg + dt / (1.05 * (p.arm.arms ? .8 : 1) * .74 ** card('hands'))); if (c0 < 1 && p.chg >= 1) sfx('ready');
   const k = p.sup > 0 ? p.supK : -1;
   p.big += ((k === 1 ? 1.7 : k === 0 ? 1.25 : 1) - p.big) * Math.min(1, dt * 8);
   const [a, b] = lane(p.i), m = U * .7;
-  if (p.kd) p.tx = p.x + p.kd * U * 11 * dt * (k === 0 ? 1.4 : 1);
+  if (p.kd) p.tx = p.x + p.kd * U * (p.arm.feet ? 12.5 : 9.5) * (wear().swift || 1) * dt * (k === 0 ? 1.4 : 1);
   p.tx = clamp(p.tx, a + m, b - m);
-  const mx = (p.slow > 0 && k < 0 ? U * GOO.speed : W * 1.7) * dt; p.x = clamp(p.x + clamp(p.tx - p.x, -mx, mx), a + m, b - m);
+  const mx = (p.slow > 0 && k < 0 ? U * GOO.speed : W * (p.arm.feet ? 1.9 : 1.2) * (wear().swift || 1)) * dt; p.x = clamp(p.x + clamp(p.tx - p.x, -mx, mx), a + m, b - m);
   // the shovel
   const hx = p.x, hy = GY - 1.7 * U, B = R.boss, id = p.swn * 2 + p.i;
   if (p.sw >= 0 && p.sw < .22) {
@@ -663,17 +647,17 @@ function stepHero(p, dt) {
     // a quick swing catches two things, a home run catches everything in reach
     const near = junk.filter(o => !o.dead && o.by !== id && o.y < GY + U * .2 && Math.hypot(o.x - hx, o.y - hy) < rr + o.ru * U * .5).sort((a, b) => Math.hypot(a.x - hx, a.y - hy) - Math.hypot(b.x - hx, b.y - hy));
     for (const o of near) {
-      if (o.kind !== 'goo' && !p.homer && p.got >= (wear().many || 2)) break;
+      if (o.kind !== 'goo' && !p.homer && p.got >= 2 + card('many')) break;
       o.by = id; bat(p, o, p.homer);
       if (o.kind !== 'goo' && !p.got++) {
-        sfx(p.homer ? 'homer' : 'bat'); R.stop = Math.max(R.stop, p.homer ? .07 : .025);
-        if (p.homer) { bump(.3); stat('homer'); ring(o.x, o.y, 1.6, '255,230,120'); if (!(p.sup > 0)) pop(o.x, o.y - U * .6, 'HOME RUN!', '#ffd84a', .5) }
+        sfx(p.homer ? 'homer' : 'bat'); R.stop = Math.max(R.stop, p.homer ? .1 : .025);
+        if (p.homer) { bump(.4); ring(o.x, o.y, 2.2, '255,230,120'); if (!(p.sup > 0)) pop(o.x, o.y - U * .6, 'HOME RUN!', '#ffd84a', .7) }
       }
     }
     if (B && B.in > 1 && B.by !== id && Math.hypot(B.x - hx, B.y - hy) < rr + B.r * U * .9) {
       B.by = id; sfx('homer'); R.stop = .08; bump(.5);
       if (B.state === 'dive') { B.state = 'stun'; B.st = 2.2; B.vy = 0; pop(B.x, B.y - U * 1.4, 'STUNNED! Whack it!', '#ffd84a', .6); ring(B.x, B.y, 3) }
-      hitBoss((p.homer ? wear().slug ? 10 : 6 : 3) * (1 + R.lvl * DIFF.bossLvl), B.x, B.y + B.r * U * .6);
+      hitBoss((p.homer ? 6 + 2 * card('slug') : 3) * (1 + R.lvl * DIFF.bossLvl), B.x, B.y + B.r * U * .6);
     }
   }
   // supers: anything that touches you goes flying, plus each armor's own trick
@@ -693,13 +677,14 @@ function stepHero(p, dt) {
     for (const o of junk) if (!o.dead && o.kind !== 'goo' && (o.fh || 0) < R.t && Math.hypot(o.x - fx, o.y - fy) < (o.ru + .36) * U) { o.fh = R.t + .4; harm(o, 1) }
     if (C && (C.fh || 0) < R.t && Math.hypot(C.x - fx, C.y - fy) < (C.r + .3) * U) { C.fh = R.t + .4; hitBoss(2, fx, fy) }
   }
-  for (const q of puddles) if (!card('boots') && k < 0 && Math.abs(p.x - q.x) < GOO.half * U) { if (!p.slow) pop(p.x, GY - 3 * U, 'Ew, goo!', '#c9a2ff', .4); p.slow = Math.max(p.slow, .5) }
+  for (const q of puddles) if (!p.arm.feet && k < 0 && Math.abs(p.x - q.x) < GOO.half * U) { if (!p.slow) pop(p.x, GY - 3 * U, 'Ew, goo!', '#c9a2ff', .4); p.slow = Math.max(p.slow, .5) }
   for (const o of junk) if (!o.dead && body(p, o)) {
     if (o.kind === 'goo') { o.dead = true; splat(o) }
     else if (p.sup > 0) bat(p, o, true);
+    else if (p.arm.head && !p.bonk && o.type !== 'piano' && o.y < GY - 1.9 * U) { p.bonk = 4; kill(o); sfx('bat'); pop(p.x, GY - 3 * U, 'BONK!', '#9cff8a', .55) }   // a helmet takes one on the head every 4 seconds
     else if (!(p.inv > 0)) { o.dead = true; burst(o.x, o.y, '#9a8f8a', 14); hurt(p) }
   }
-  for (const o of picks) if (!o.dead && body(p, o, U * .35)) { o.dead = true; catchPick(p, o) }
+  for (const o of picks) if (!o.dead && body(p, o, U * (p.arm.chest ? 1.1 : .35))) { o.dead = true; catchPick(p, o) }
 }
 
 /* ---------- the ground ---------- */
@@ -711,7 +696,7 @@ function crack(o) {
   if (R.crack < crackMax()) return;
   R.crack = 0; R.jolt = .8; bump(1); flash = -.3; sfx('boom'); sfx('piano');
   banner('EARTHQUAKE!', 'Too much junk hit the ground!', 1.6);
-  for (const p of alive()) { ring(p.x, GY, 4, '255,120,90'); burst(p.x, GY, '#a89a92', 20, 2); hurt(p) }
+  for (const p of alive()) { ring(p.x, GY, 4, '255,120,90'); burst(p.x, GY, '#a89a92', 20, 2); if (wear().cat) pop(p.x, GY - 3 * U, 'Landed on your feet!', '#9cff8a'); else hurt(p) }
 }
 
 /* ---------- bosses ---------- */
@@ -724,7 +709,7 @@ function bossIn() {
 }
 function hitBoss(d, x, y) {
   const b = R.boss; if (!b || b.in < 1) return;
-  b.hp -= d; b.fl = .09; R.score += Math.round(d * 12 * mult() ** .5); R.comboT = Math.max(R.comboT, 2);
+  b.hp -= d; b.fl = .09; R.score += Math.round(d * 6 * POINTS); R.comboT = Math.max(R.comboT, 2);
   burst(x, y, '#fff3c4', 6); if (d >= 3) pop(x + rnd(-1, 1) * U, y, String(Math.round(d)), '#fff', .5);
   if (b.hp <= 0) bossOut();
 }
@@ -735,14 +720,14 @@ function bossOut() {
   for (const r of [3, 5, 8]) ring(b.x, b.y, r, '255,230,140');
   for (const o of junk) if (!o.dead) { o.dead = true; if (o.kind !== 'goo') { burst(o.x, o.y, '#ffd84a', 6); gain(1) } }
   lasers = []; puddles = []; R.crack = 0;
-  R.score += 500 * (R.stage + 1); drop(b.x, b.y, 18 + R.stage * 4); stat('boss');
-  if (!R.hitThis) { stat('clean'); R.score += 1000; pop(W / 2, H * .56, 'NO HITS! +1000', '#9cff8a', .8) }
-  banner(emperor ? 'YOU BEAT THE EMPEROR!' : `Bye, ${s.boss}!`, emperor ? 'Round two. Now he is angry.' : 'Back to your underwear!', 3);
-  for (const p of players) { if (p.down) revive(p); p.hearts = Math.min(R.maxH, p.hearts + 1); p.inv = 3 }
+  R.score += 500 * (R.stage + 1); drop(b.x, b.y, 18 + R.stage * 4); R.beat++;
+  if (!R.hitThis) { R.score += 1000; pop(W / 2, H * .56, 'NO HITS! +1000', '#9cff8a', .8) }
+  banner(emperor ? 'YOU BEAT THE EMPEROR!' : `Bye, ${s.boss}!`, emperor ? 'Round two. Now he is angry.' : `Next up: ${STAGES[R.stage % 6 + 1].f}`, 3);
+  for (const p of players) { if (p.down) revive(p); else patch(p); p.inv = 3 }
 }
 function nextStage() {
   R.stage++; R.phase = 'wave'; R.pt = 0; R.ev = 7; R.spawn = .8;
-  for (const p of players) { p.arm = bare(); p.sup = 0; p.pow = 0 }
+  for (const p of players) { p.sup = 0; p.pow = 0 }   // the armor stays on
   banner(`Stage ${R.stage + 1}`, stageOf().f, 2.2); sfx('gear');
 }
 const lob = (b, type, dx = 0) => { const p = any(alive()) || players[0], x = p.x + dx, t = 1.5 / hard() ** .5; return add(type, b.x, b.y + b.r * U * .5, (x - b.x) / t, (GY - 1.2 * U - b.y) / t) };
@@ -785,32 +770,26 @@ function slam(b) {
 /* ---------- one step of the game ---------- */
 const kitAt = i => { const p = players[i % np]; return [p.x + [-1.6, 1.6, 0][i] * U, GY - (i > 1 ? 4 : 3) * U + Math.sin(R.t * 3 + i) * U * .2] };
 function update(dt) {
-  R.t += dt; R.pt += dt; R.jolt = Math.max(0, R.jolt - dt);
+  R.t += dt; R.pt += dt; if (R.t > 45) R.warm = false; R.jolt = Math.max(0, R.jolt - dt);
   if (R.ban && (R.ban.t -= dt) <= 0) R.ban = null;
   if (R.comboT > 0 && (R.comboT -= dt) <= 0 && R.combo) { if (R.combo >= 10) pop(W / 2, H * .4, `${R.combo} combo!`, '#cfd6ff', .6); R.combo = 0 }
   if (R.phase === 'wave') { wave(dt); if (R.pt > WAVE) bossIn() }
   else if (R.phase === 'boss') { wave(dt); stepBoss(dt) }
   else if (R.pt > 2.6) nextStage();
   if (R.phase !== 'clear' && (R.pick -= dt) <= 0) {
-    R.pick = (R.stage < 2 && players.some(p => worn(p).length < 2) ? rnd(2.4, 3.6) : rnd(4.8, 7.2) * 1.13 ** Math.min(R.stage, 12)) * .82 ** card('sock') / (np === 2 ? 1.3 : 1);
-    const p = any(alive()) || players[0], need = SLOTS.filter(s => !p.arm[s]), m = stageOf().m, [a, b] = lane(p.i), x = clamp(p.x + rnd(-5, 5) * U, a + U, b - U);
-    const heart = players.some(q => q.hearts < R.maxH) && Math.random() < .1;
-    picks.push({kind: 'pick', type: heart ? 'heart' : 'armor', slot: any(need.length ? need : SLOTS), m, s: MATS[m].s, p: 0, x, x0: x, y: -U, vy: H * .17, ru: .6, ph: Math.random() * 6, ph0: 0});
-    if (!R.seen.arm && save.runs < 3) { R.seen.arm = 1; say('red', `Catch armor! ${starsNeeded() < 5 ? 'Four' : 'Five'} pieces and you go SUPER: nothing can hurt you!`, 3.8) }
+    const p = any(alive()) || players[0], lost = SLOTS.filter(k => !p.arm[k]), dull = SLOTS.filter(k => !p.arm[k]?.shine), m = stageOf().m, [a, b] = lane(p.i), x = clamp(p.x + rnd(-4, 4) * U, a + U, b - U);
+    R.pick = (R.warm ? rnd(2, 2.8) : rnd(DROP[0], DROP[1]) * DROP[2] ** Math.min(R.stage, 12)) * .82 ** card('sock') / (np === 2 ? 1.4 : 1);
+    const heart = np === 2 && players.some(q => q.down) && Math.random() < .3;
+    picks.push({kind: 'pick', type: heart ? 'heart' : 'armor', slot: any(lost.length ? lost : dull.length ? dull : SLOTS), m, s: MATS[m].s, p: 0, x, x0: x, y: -U, vy: H * .21, ru: .6, ph: Math.random() * 6, ph0: 0});
+    if (!R.seen.arm && save.runs < 3) { R.seen.arm = 1; say('red', 'Catch five pieces of armor to go SUPER!', 3.4) }
   }
   if (!save.runs && R.t > 9 && !R.seen.hr) { R.seen.hr = 1; say('blond', 'Wait for the shovel to glow: HOME RUN!', 3.8) }
   for (const p of players) stepHero(p, dt);
   // helpers from cards
   for (let i = 0; i < card('kitten'); i++) if ((R.kit[i] -= dt) <= 0) {
-    const [x, y] = kitAt(i), t = aim(x, GY, null); R.kit[i] = t ? 1.05 * (wear().cats || 1) : .2;
+    const [x, y] = kitAt(i), t = aim(x, GY, null); R.kit[i] = t ? 1.05 : .2;
     if (t) { const a = Math.atan2(t.y - y, t.x - x); shoot(x, y, Math.cos(a) * 14 * U, Math.sin(a) * 14 * U, {type: 'yarn', hue: any(['#ff6b9a', '#6bd0ff', '#9cff8a']), tg: t, pierce: 0, ru: .28}) }
   }
-  const cn = card('cannon');
-  if (cn && (R.can -= dt) <= 0) {
-    const p = any(alive()), t = p && aim(p.x, GY - U, null); R.can = t ? 3.6 - cn * .7 : .3;
-    if (t) { const a = Math.atan2(t.y - GY + 2 * U, t.x - p.x); shoot(p.x, GY - 2 * U, Math.cos(a) * 12 * U, Math.sin(a) * 12 * U, {type: 'shell', tg: t, pierce: 0, burst: 4 + cn * 2, dmg: 2, ru: .34, life: .55}); sfx('boom') }
-  }
-  if (R.zaps) { R.zaps = 0; zap(2 + card('zap')) }
   for (const o of junk) {
     if (o.dead) continue;
     o.fl = Math.max(0, o.fl - dt);
@@ -838,8 +817,7 @@ function update(dt) {
     const sr = (s.ru || .25) * U;
     if (!s.dead) for (const o of junk) if (!o.dead && o.kind !== 'goo' && !s.hit.has(o) && Math.hypot(o.x - s.x, o.y - s.y) < sr + o.ru * U) {
       s.hit.add(o);
-      // shards do not make more shards
-      if (s.kid) { o.hp -= s.dmg; if (o.hp <= 0) { o.dead = true; tally(o.x, o.y, KIND[o.type][3]); drop(o.x, o.y, 1); burst(o.x, o.y, '#cfc4bc', 8) } } else harm(o, s.dmg);
+      harm(o, s.dmg);
       if (s.boom) boom(s.x, s.y, s.boom, 2);
       if (s.pierce-- <= 0) { s.dead = true; break }
     }
@@ -847,7 +825,6 @@ function update(dt) {
     if (!s.dead && b && b.in > 1 && !s.hit.has(b) && Math.hypot(b.x - s.x, b.y - s.y) < sr + b.r * U * .9) {
       s.hit.add(b); if (s.boom) boom(s.x, s.y, s.boom, 1); hitBoss(s.dmg * (1 + R.lvl * DIFF.bossLvl), s.x, s.y); sfx('clang'); if (s.type !== 'wave') s.dead = true;
     }
-    if (s.dead && s.burst) { burst(s.x, s.y, '#555', 12); for (let i = 0; i < s.burst; i++) { const a = i / s.burst * PI * 2; shoot(s.x, s.y, Math.cos(a) * 11 * U, Math.sin(a) * 11 * U, {type: 'pellet', life: .6, pierce: 0}) } s.burst = 0 }
   }
   for (const c of coins) {
     c.t += dt;
@@ -855,7 +832,7 @@ function update(dt) {
     else {
       const p = alive().reduce((a, q) => !a || Math.abs(q.x - c.x) < Math.abs(a.x - c.x) ? q : a, null) || players[0], a = Math.atan2(GY - 1.3 * U - c.y, p.x - c.x), v = U * (9 + c.t * 14);
       c.vx = Math.cos(a) * v; c.vy = Math.sin(a) * v;
-      if (Math.hypot(p.x - c.x, GY - 1.3 * U - c.y) < U * .8) { c.dead = true; gain(1); if (R.coins % 2) sfx('coin') }
+      if (Math.hypot(p.x - c.x, GY - 1.3 * U - c.y) < U * .8) { c.dead = true; gain(1); if (R.stars % 2) sfx('coin') }
     }
     c.x += c.vx * dt; c.y = Math.min(GY, c.y + c.vy * dt);
   }
@@ -1086,7 +1063,7 @@ function hero(p, t) {
   const th = ph >= 0 ? REST - 1.95 * Math.sin(ph * PI) : REST + Math.sin(t * 2) * .05;
   // swing trail
   if (ph > 0) {
-    g.beginPath(); g.arc(.64, -1, 1.78 * (p.sup > 0 && p.supK === 4 ? 2 : 1) * (1 + .14 * card('reach')), th - PI / 2, REST - PI / 2);
+    g.beginPath(); g.arc(.64, -1, 1.78 * (p.sup > 0 && p.supK === 4 ? 2 : 1) * (1 + .14 * card('reach') + (p.arm.legs ? .1 : 0)), th - PI / 2, REST - PI / 2);
     g.strokeStyle = p.homer ? 'rgba(255,200,60,.75)' : 'rgba(255,240,200,.35)'; g.lineWidth = .3; g.stroke();
   }
   // legs and feet
@@ -1109,7 +1086,7 @@ function hero(p, t) {
   if (A.arms) gauntlet(A.arms, -.62, -1.2, -.6, -.86);
   // right arm and shovel
   limb(.42, -1.48, .68, -1.22, .2, SKIN); limb(.68, -1.22, .64, -1, .2, SKIN);
-  shovel(th, p.pow > 0 || p.chg >= 1, (p.sup > 0 && p.supK === 4 ? 2 : 1) * (1 + .14 * card('reach')));
+  shovel(th, p.pow > 0 || p.chg >= 1, (p.sup > 0 && p.supK === 4 ? 2 : 1) * (1 + .14 * card('reach') + (p.arm.legs ? .1 : 0)));
   draw(pEl(.64, -1, .12, .12), SKIN);
   if (A.arms) gauntlet(A.arms, .66, -1.26, .64, -1);
   if (A.chest) pauldrons(A.chest);
@@ -1352,18 +1329,19 @@ function drawObj(o, t) {
       const M = MATS[o.m], rare = M.k === 'diamond' || M.k === 'netherite';
       glow(0, 0, rare ? 1.4 : 1, rare ? `rgba(${M.k === 'diamond' ? '120,255,250' : '180,130,255'},${.45 + .2 * Math.sin(t * 6)})` : 'rgba(220,235,255,.3)');
       draw(pEl(0, 0, .6, .6), 'rgba(88,78,160,.92)', .05);
-      g.save(); g.scale(.85, .85);
-      const pc = {m: o.m, s: o.s};
-      if (o.slot === 'head') { g.translate(0, 2.05); g.fillStyle = '#b8aee0'; g.beginPath(); g.arc(0, -1.98, .42, 0, 7); g.fill(); helm(pc, COLORS[o.p]) }
-      else if (o.slot === 'chest') { g.scale(.8, .8); g.translate(0, 1.22); if (o.s === 'champ') { g.fillStyle = '#b8aee0'; g.beginPath(); g.ellipse(0, -1.22, .47, .46, 0, 0, 7); g.fill() } chest(pc); pauldrons(pc) }
-      else if (o.slot === 'arms') { g.scale(1.25, 1.25); gauntlet(pc, -.18, -.25, -.18, .15); gauntlet(pc, .18, -.25, .18, .15) }
-      else if (o.slot === 'legs') { g.translate(0, .6); leggings(pc) }
-      else { g.scale(.95, .95); g.translate(0, .16); boots(pc) }
-      g.restore();
+      g.save(); g.scale(.85, .85); pieceArt(o.slot, {m: o.m, s: o.s}); g.restore();
       label(M.n, M.l, .86);
     }
   }
   g.restore();
+}
+// one piece of armor by itself, about 1 across: the falling pieces and the row at the top
+function pieceArt(slot, pc) {
+  if (slot === 'head') { g.translate(0, 2.05); g.fillStyle = '#b8aee0'; g.beginPath(); g.arc(0, -1.98, .42, 0, 7); g.fill(); helm(pc, COLORS[0]) }
+  else if (slot === 'chest') { g.scale(.8, .8); g.translate(0, 1.22); if (pc.s === 'champ') { g.fillStyle = '#b8aee0'; g.beginPath(); g.ellipse(0, -1.22, .47, .46, 0, 0, 7); g.fill() } chest(pc); pauldrons(pc) }
+  else if (slot === 'arms') { g.scale(1.25, 1.25); gauntlet(pc, -.18, -.25, -.18, .15); gauntlet(pc, .18, -.25, .18, .15) }
+  else if (slot === 'legs') { g.translate(0, .6); leggings(pc) }
+  else { g.scale(.95, .95); g.translate(0, .16); boots(pc) }
 }
 function label(txt, c, y) {
   g.font = '700 .3px Arial,Helvetica,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -1430,7 +1408,7 @@ function paintSpace() {
   // a cluster of giant cat heads gazing into space
   const heads = [[-.55, -.75, '#e39a4a', '#b0662a', '#7aa860', .95], [.7, -.2, '#8e8c96', '#55545e', '#6fb0c8', .9], [-.4, .7, '#a88866', '#6a5038', '#c8a040', .82], [.85, 1.05, '#eaa560', '#bb7434', '#8ab868', .8]];
   const cs = U * .7, cx = W * .82, cy = H * .33;
-  g.save(); g.globalAlpha = .85;
+  g.save(); g.globalAlpha = .3;   // faint, so nobody takes them for something to hit
   for (const [hx, hy, f, s2, e, sc] of heads) { g.save(); g.translate(cx + hx * cs * 1.6, cy + hy * cs * 1.6); g.scale(cs * sc, cs * sc); glow(0, 0, 1.6, 'rgba(255,200,140,.18)'); catHead(f, s2, e, .06); g.restore() }
   g.restore();
   // neon grid floor
@@ -1543,7 +1521,7 @@ function toastArt(r) {
   draw(pPoly([[-r * .2, -r * .2], [r * .25, -r * .25], [r * .2, r * .2], [-r * .22, r * .18]]), '#ffe95a', .025);
 }
 function puckArt(r) { draw(pRR(-r, -r * .35, r * 2, r * .8, r * .2), '#15151c'); draw(pEl(0, -r * .35, r, r * .38), '#5a5a6c') }
-const NEWJUNK = ['duck', 'piano', 'yarn', 'toast', 'puck', 'shard', 'key', 'wave', 'shell', 'pellet'];
+const NEWJUNK = ['duck', 'piano', 'yarn', 'toast', 'puck', 'key', 'wave'];
 function junkArt(o, t) {
   if (!NEWJUNK.includes(o.type)) drawObj(o, t);
   else {
@@ -1555,10 +1533,7 @@ function junkArt(o, t) {
       if (o.type === 'yarn') yarn(r, o.hue || '#ff6b9a');
       if (o.type === 'toast') toastArt(r);
       if (o.type === 'puck') { glow(0, 0, r * 1.8, 'rgba(120,190,255,.6)'); puckArt(r) }
-      if (o.type === 'shard') { glow(0, 0, .35, 'rgba(255,220,120,.6)'); draw(pPoly([[0, -.2], [.1, .08], [-.12, .1]]), '#ffe9a8', .03) }
       if (o.type === 'key') draw(pRR(-.09, -.28, .18, .56, .03), '#fff', .04);
-      if (o.type === 'pellet') draw(pEl(0, 0, .13, .13), '#7a7a90', .04);
-      if (o.type === 'shell') { glow(0, 0, .7, 'rgba(255,160,60,.6)'); draw(pEl(0, 0, .32, .32), '#1d1d26'); g.fillStyle = '#888'; g.beginPath(); g.arc(-.1, -.1, .07, 0, 7); g.fill() }
       if (o.type === 'wave') for (const [k, a] of [[1, .9], [.8, .5], [.6, .3]]) { g.strokeStyle = `rgba(170,255,240,${a})`; g.lineWidth = .14; g.beginPath(); g.arc(0, r * .7, r * 1.2 * k, -PI * .85, -PI * .15); g.stroke() }
     }
     g.restore();
@@ -1581,9 +1556,9 @@ function drawShots(t) {
     junkArt(NEWJUNK.includes(s.type) ? s : {...s, type: s.type === 'comet' ? 'rock' : s.type, kind: 'debris', ph0: 0}, t);
   }
 }
-function drawCoins(t) {
-  g.lineWidth = U * .035; g.strokeStyle = '#7a4a08';
-  for (const c of coins) { g.fillStyle = '#ffd23a'; g.beginPath(); g.ellipse(c.x, c.y, U * .15 * Math.max(.25, Math.abs(Math.cos(t * 9 + c.x))), U * .15, 0, 0, 7); g.fill(); g.stroke() }
+function drawCoins(t) {   // the stars that level you up
+  g.lineWidth = U * .035; g.strokeStyle = '#7a4a08'; g.fillStyle = '#ffd23a';
+  for (const c of coins) { starPath(c.x, c.y, U * .19); g.fill(); g.stroke() }
 }
 
 /* ---------- the six bosses, drawn at radius 1 ---------- */
@@ -1696,7 +1671,7 @@ function heroExtras(p, t) {
     if (k === 2) for (let i = 0; i < 4; i++) { const a = t * 16 + i * PI / 2; g.strokeStyle = 'rgba(255,225,160,.6)'; g.lineWidth = .16; g.beginPath(); g.ellipse(0, .2, 2.5 - i * .25, .8 + i * .15, 0, a, a + 1.1); g.stroke() }
     if (k === 0) for (let i = 0; i < 4; i++) for (const s of [-1, 1]) line([[s * (1 + i * .1), -.9 + i * .6], [s * (1.8 + Math.sin(t * 20 + i) * .3), -.9 + i * .6]], 'rgba(255,220,90,.7)', .08);
     g.restore();
-    bar(p.x - U * .7, GY + U * .12, U * 1.4, U * .2, p.sup / SUPT, '#ffd84a');
+    bar(p.x - U * .7, GY + U * .12, U * 1.4, U * .2, p.sup / p.supT, '#ffd84a');
   } else {
     // the home run charge, under your feet
     bar(p.x - U * .55, GY + U * .14, U * 1.1, U * .17, p.chg, p.chg >= 1 ? '#ffd84a' : '#8fb6ff');
@@ -1705,15 +1680,9 @@ function heroExtras(p, t) {
 }
 function drawHelpers(t) {
   for (let i = 0; i < card('kitten'); i++) { const [x, y] = kitAt(i); kitten({x, y, rot: Math.sin(t * 2 + i) * .15, s: U * .42, fur: ['#e39a4a', '#8e8c96', '#eaa560'][i], str: ['#b0662a', '#55545e', '#bb7434'][i]}, t) }
-  const p = card('cannon') && alive()[0];
-  if (p) { g.save(); g.translate(p.x - U * .95, GY - U * .3); g.scale(U, U); g.save(); g.rotate(.25); draw(pRR(-.17, -.75, .34, .8, .1), '#2a2a36'); draw(pRR(-.21, -.8, .42, .16, .05), '#4a4a5c'); g.restore(); draw(pEl(0, .1, .22, .22), '#7a4a20'); draw(pEl(0, .1, .07, .07), '#d8b060', .03); g.restore() }
 }
 
 /* ---------- heads-up display ---------- */
-function heartIcon(x, y, s, full) {
-  const q = new Path2D(); q.moveTo(x, y + s * .3); q.bezierCurveTo(x - s * .55, y - s * .05, x - s * .35, y - s * .5, x, y - s * .22); q.bezierCurveTo(x + s * .35, y - s * .5, x + s * .55, y - s * .05, x, y + s * .3);
-  g.fillStyle = full ? '#ff4d6d' : 'rgba(255,255,255,.15)'; g.fill(q); g.strokeStyle = INK; g.lineWidth = s * .08; g.stroke(q);
-}
 function text(s, x, y, size, c = '#fff', room = 0) {
   g.font = `700 ${size}px Arial,Helvetica,sans-serif`;
   if (room) { const w = g.measureText(s).width; if (w > room) { size *= room / w; g.font = `700 ${size}px Arial,Helvetica,sans-serif` } }
@@ -1727,6 +1696,7 @@ function bar(x, y, w, h, k, c) {
 function drawCracks(t) {
   const k = Math.min(1, R.crack / crackMax()), hot = k > .7 ? .75 + Math.sin(t * 12) * .25 : 1, y = GY + U * .39, w = W - U * .6;
   bar(U * .3, y - U * .1, w, U * .2, 0);
+  g.textAlign = 'left'; g.textBaseline = 'middle'; text(k > .7 ? 'EARTHQUAKE COMING!' : 'Ground', U * .35, GY + U * .15, U * .24, k > .7 ? '#ff8a6a' : '#cfc8ea');
   if (!(k > 0)) return;
   const half = w / 2 * k, jig = R.jolt * U * .12;
   g.fillStyle = `rgba(255,${Math.round(190 - k * 130)},60,${hot})`; g.fill(pRR(W / 2 - half, y - U * .07 + rnd(-jig, jig), half * 2, U * .14, U * .07));
@@ -1738,36 +1708,38 @@ function drawCracks(t) {
 }
 function hud(t) {
   g.textBaseline = 'middle';
-  bar(U * .15, U * .1, W - U * .3, U * .22, R.xp / R.need, '#ffcf3a');   // fill it, pick a card
+  bar(U * .15, U * .1, W - U * .3, U * .22, R.xp / R.need, '#ffcf3a');   // stars fill it, then you pick a card
+  starPath(U * .28, U * .21, U * .24); g.fillStyle = '#ffd23a'; g.fill(); g.strokeStyle = INK; g.lineWidth = U * .04; g.stroke();
+  // each player's armor: gone, on, or shining. Five shining is SUPER.
   for (const p of players) {
-    const right = p.i === 1, x = k => right ? W - U * .55 - k : U * .55 + k, hs = Math.min(.62, 2.9 / R.maxH);
-    for (let k = 0; k < R.maxH; k++) heartIcon(x(k * U * hs), U * .82, U * .72 * hs / .62, k < p.hearts);
-    g.textAlign = right ? 'right' : 'left';
-    text(p.sup > 0 ? 'SUPER!' : 'SUPER', x(-U * .25), U * 1.42, U * .32, p.sup > 0 ? '#ffd84a' : '#cfc8ea');   // the stars fill with armor caught, then drain as the super runs out
-    for (let k = 0; k < starsNeeded(); k++) { starPath(x(U * 1.2 + k * U * .42), U * 1.4, U * .2); g.fillStyle = (p.sup > 0 ? k < Math.ceil(p.sup / SUPT * starsNeeded()) : k < p.star) ? '#ffd84a' : 'rgba(255,255,255,.13)'; g.fill(); g.strokeStyle = INK; g.lineWidth = U * .04; g.stroke() }
-    if (p.sup > 0) text(String(Math.ceil(p.sup)), x(U * (1.05 + starsNeeded() * .42)), U * 1.42, U * .36, '#ffd84a');
-    if (np === 2) text(COLORS[p.i].name, x(-U * .25), U * 1.92, U * .36, COLORS[p.i].main, W * .28);
+    const right = p.i === 1, st = Math.min(U * .8, (W / 2 - U * 1.6) / 5), z = st / U / 1.35, x = k => right ? W - st * .6 - (4 - k) * st : st * .6 + k * st;
+    SLOTS.forEach((k, i) => {
+      const a = p.arm[k], on = a?.shine || p.sup > 0 && a, m = stageOf().m;
+      g.save(); g.translate(x(i), U * .92); g.scale(U * z, U * z);
+      if (on) glow(0, 0, .95, 'rgba(255,216,74,.65)');
+      const q = pEl(0, 0, .6, .6); g.fillStyle = a ? 'rgba(88,78,160,.9)' : 'rgba(10,6,30,.6)'; g.fill(q);
+      g.globalAlpha = a ? 1 : .22; g.save(); g.scale(.8, .8); pieceArt(k, a || {m, s: MATS[m].s}); g.restore(); g.globalAlpha = 1;
+      g.strokeStyle = on ? '#ffd84a' : a ? '#cfc8ea' : 'rgba(255,255,255,.25)'; g.lineWidth = on ? .12 : .06; g.stroke(q); g.restore();
+    });
+    g.textAlign = right ? 'right' : 'left'; const tx = right ? W - U * .2 : U * .2, n = shiny(p);
+    text(p.sup > 0 ? 'SUPER!' : p.down ? 'Knocked out' : !worn(p).length && !R.warm ? 'Get some armor!' : `${5 - n} more for SUPER`, tx, U * 1.62, U * .32, p.sup > 0 ? '#ffd84a' : !worn(p).length && !R.warm ? '#ff8a8a' : '#fff');
+    if (np === 2) text(COLORS[p.i].name, tx, U * 2, U * .34, COLORS[p.i].main, W * .28);
   }
   g.textAlign = 'center';
   text(Math.floor(R.score).toLocaleString(), W / 2, U * .82, U * .62);
   const b = R.boss, s = stageOf(), bw = Math.min(W * .34, U * 4.6);
   if (b) { bar(W / 2 - bw / 2, U * 1.22, bw, U * .4, b.hp / b.max, b.pw ? '#ff9a3a' : '#ff4d5a'); text(s.boss, W / 2, U * 1.43, U * .32, '#fff', bw * .9) }
   else { bar(W / 2 - bw / 2, U * 1.3, bw, U * .2, R.phase === 'clear' ? 1 : R.pt / WAVE, `rgb(${s.tint})`); text(`Stage ${R.stage + 1}`, W / 2, U * 1.4, U * .32) }
-  if (np === 1) { g.textAlign = 'right'; text(`💰 ${R.coins}`, W - U * .3, U * .82, U * .42, '#ffe08a') }
   // the combo, loud
   if (R.combo > 2) {
-    const m = mult(), k = clamp(R.comboT / comboT(), 0, 1), pulse = 1 + Math.max(0, R.comboT - comboT() + .2) * .9, mc = m >= 10 ? `hsl(${t * 120 % 360},100%,70%)` : m >= 5 ? '#ffb03a' : '#fff';
+    const k = clamp(R.comboT / COMBO, 0, 1), pulse = 1 + Math.max(0, R.comboT - COMBO + .2) * .9, c = R.combo >= 50 ? `hsl(${t * 120 % 360},100%,70%)` : R.combo >= 20 ? '#ffb03a' : '#fff';
     g.textAlign = 'center';
-    if (np === 2) { // beside the score, clear of the boss
-      text(`x${m}`, W / 2 + U * 1.95, U * .82, U * .6 * pulse, mc); text(`${R.combo} combo`, W / 2 - U * 1.95, U * .82, U * .32, '#ffe9a8', U * 1.5); bar(W / 2 - bw / 2, U * 1.7, bw, U * .13, k, '#7ff0ec');
-    } else {
-      const cx = W - U * 1.35, cy = U * 4.4;
-      text(`x${m}`, cx, cy, U * (.8 + m * .03) * pulse, mc); text(`${R.combo} combo`, cx, cy + U * .66, U * .34, '#ffe9a8'); bar(cx - U * .8, cy + U * .92, U * 1.6, U * .16, k, '#7ff0ec');
-    }
+    if (np === 2) { text(`${R.combo} combo`, W / 2, U * 1.95, U * .36 * pulse, c); bar(W / 2 - bw / 2, U * 2.2, bw, U * .12, k, '#7ff0ec') }
+    else { const cx = W - U * 1.35, cy = U * 4.4; text(String(R.combo), cx, cy, U * .85 * pulse, c); text('combo', cx, cy + U * .62, U * .34, '#ffe9a8'); bar(cx - U * .8, cy + U * .88, U * 1.6, U * .16, k, '#7ff0ec') }
   }
-  // your cards, along the floor
-  const own = Object.keys(CARDS).filter(card), st = Math.min(U * .72, (W - U) / Math.max(1, own.length)); g.textAlign = 'center';
-  own.forEach((k, i) => { const x = W / 2 + (i - (own.length - 1) / 2) * st, y = H - U * .2; g.font = `${U * .3}px sans-serif`; g.fillStyle = '#fff'; g.fillText(CARDS[k].i, x, y); if (card(k) > 1) text(String(card(k)), x + U * .2, y + U * .06, U * .2, '#ffd84a') });
+  // your cards: at the upper right, or under the score with two players
+  const own = Object.keys(CARDS).filter(card), sp = Math.min(U * .62, (np === 1 ? W / 2 - U * 1.9 : W * .3) / Math.max(1, own.length)), y = np === 1 ? U * .9 : U * 2.6; g.textAlign = 'center';
+  own.forEach((k, i) => { const x = np === 1 ? W - U * .45 - (own.length - 1 - i) * sp : W / 2 + (i - (own.length - 1) / 2) * sp; g.font = `${sp * .62}px sans-serif`; g.fillStyle = '#fff'; g.fillText(CARDS[k].i, x, y); if (card(k) > 1) text(String(card(k)), x + sp * .3, y + sp * .3, sp * .42, '#ffd84a') });
   const n = R.ban;
   if (n && mode === 'play') {
     const a = Math.min(1, n.t * 3), z = 1 + Math.max(0, .2 - (n.t0 - n.t)) * 3;
@@ -1811,14 +1783,16 @@ function frame(dt) {
   for (const q of pops) { g.globalAlpha = Math.min(1, q.t * 2); text(q.txt, clamp(q.x, U * 1.8, W - U * 1.8), Math.max(U * 2, q.y), U * q.s * (1 + Math.max(0, q.t - 1) * 4), q.c) }
   g.globalAlpha = 1; g.restore();
   if (Math.abs(flash) > .01) { g.fillStyle = flash > 0 ? `rgba(255,250,220,${flash * .45})` : `rgba(255,30,50,${-flash * .7})`; g.fillRect(0, 0, W, H) }
-  if (R && mode !== 'over') { hud(T); raceHud(); drawNpcs(live ? dt : 0) }
+  if (R && mode !== 'over') { hud(T); raceHud(); if (mode === 'play') drawNpcs(dt) }
   raceTick(dt);
 }
 function loop(now) { const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; frame(dt); requestAnimationFrame(loop) }
 /* ---------- race on 2 iPads ----------
+   Hidden 2026-12-26 (Jim's yes to Muse's cut). To bring it back, set RACE_ON to true.
    Each iPad plays its own one-player game; they share live scores through a Supabase Realtime
    channel 'saw-CODE' (nothing stored). Both press "I'm ready!" and the run starts on both.
    The junk is not the same on both screens: each game rolls its own. */
+const RACE_ON = false;
 const RACE = {room: null, code: '', me: Math.random().toString(36).slice(2), ready: false, foe: null, foeName: '', foeT: 0, foeReady: false, foe$: null, sendT: 0, up: false};
 const myName = () => (window.MG ? MG.label(0, '') : '') || 'Player';
 const racing = () => !!RACE.code;
@@ -1899,6 +1873,7 @@ function raceHud() {
   g.textAlign = 'right';
   text(`🏁 ${RACE.foeName}: ${lost ? 'lost connection' : o.d ? 'done, ' + o.s.toLocaleString() : o.s.toLocaleString() + ' · Stage ' + o.g}`, W - U * .3, U * 1.45, U * .36, '#7ff0ec', W * .4);
 }
+$('brace').hidden = !RACE_ON;
 $('brace').onclick = () => { audio(); raceOpen() };
 $('rnew').onclick = () => raceJoin(WN.newCode());
 $('rjoin').onclick = () => { const c = $('rcode').value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length === 5) raceJoin(c); else $('rmsg').textContent = 'The code has 5 letters.' };
@@ -1907,11 +1882,11 @@ $('rgo').onclick = () => { audio(); raceReady() };
 $('rback').onclick = () => { raceLeave(); toMenu() };
 
 // test hook, only when served from this computer
-if (location.hostname === '127.0.0.1') window.SAW = {get helper() { return helper }, pause, resume, say, update, frame, start, swing, choose, openCards, bossIn, bossOut, goSuper, add, event, goo, slam, nextStage, drawer, end, flailAt, KIND, CARDS, STAGES, GROUND, UNDIES, get GY() { return GY }, get U() { return U }, set quiet(v) { quiet = v }, set armed(v) { armed = v }, get offer() { return offer }, get R() { return R }, get mode() { return mode }, get players() { return players }, get junk() { return junk }, get picks() { return picks }, get lasers() { return lasers }, get shots() { return shots }, get coins() { return coins }, get save() { return save }, RACE, raceOpen, raceReady};
+if (location.hostname === '127.0.0.1') window.SAW = {get helper() { return helper }, pause, resume, say, update, frame, start, swing, choose, openCards, bossIn, bossOut, goSuper, add, event, goo, slam, nextStage, drawer, end, flailAt, KIND, CARDS, STAGES, GROUND, DIFF, DROP, UNDIES, hurt, give, shiny, get GY() { return GY }, get U() { return U }, set quiet(v) { quiet = v }, set armed(v) { armed = v }, get offer() { return offer }, get R() { return R }, get mode() { return mode }, get players() { return players }, get junk() { return junk }, get picks() { return picks }, get lasers() { return lasers }, get shots() { return shots }, get coins() { return coins }, get save() { return save }, RACE, raceOpen, raceReady};
 size(); menuText();
 requestAnimationFrame(loop);
 $('b1').focus();
-{ const c = (new URLSearchParams(location.search).get('race') || '').toUpperCase().replace(/[^A-Z]/g, ''); if (c.length === 5) raceOpen(c) }
+{ const c = (new URLSearchParams(location.search).get('race') || '').toUpperCase().replace(/[^A-Z]/g, ''); if (RACE_ON && c.length === 5) raceOpen(c) }
 
 }
 </script>
