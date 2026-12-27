@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Delta Drive</title>
+<link rel="icon" href="../icons/icon-192.png?v=2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1c2a24">
+<style>
+@font-face{font-family:Sign;src:url(../home/sign-font.woff2) format("woff2");font-weight:200 800;font-display:swap}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#1c2a24;color:#fff;font-family:Arial,Helvetica,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}
+h1,h2,.sign{font-family:Sign,Arial,sans-serif;font-weight:800;line-height:.95}
+button,a.btn{font:700 17px Arial,Helvetica,sans-serif;color:#fff;background:rgba(16,24,21,.72);border:1px solid rgba(255,255,255,.28);border-radius:8px;min-height:46px;padding:0 18px;cursor:pointer;touch-action:manipulation;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:active{transform:translateY(1px)}button:focus-visible,a:focus-visible{outline:3px solid #ffb347;outline-offset:3px}
+button.go{background:#f0a32c;color:#1b1206;border-color:#ffd08a;font-size:22px;min-height:58px;padding:0 34px}
+.cover{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px;background:rgba(10,16,14,.62)}
+#load{background:#1c2a24}#load h1{font-size:clamp(44px,9vw,96px)}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:max(26px,env(safe-area-inset-top)) max(34px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(34px,env(safe-area-inset-left));background:linear-gradient(90deg,rgba(8,14,12,.74),rgba(8,14,12,.30) 42%,transparent 62%);overflow:auto;touch-action:pan-y}
+#menu h1{font-size:clamp(50px,8.6vw,112px);text-shadow:0 3px 14px rgba(0,0,0,.5)}
+#menu .tag{font-size:clamp(15px,1.7vw,20px);margin-top:8px;color:#e4e0d2}
+.pickc{display:flex;align-items:center;gap:12px;margin:20px 0 4px}.pickc button{width:46px;padding:0;font-size:20px}
+.pickc strong{display:block;font-size:clamp(21px,2.5vw,30px)}.pickc span{color:#ddd8c9;font-size:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#best{margin:6px 0 16px;color:#ffc873;font-weight:700}
+#mmsg{min-height:1.3em;margin:12px 0 8px;color:#ffd99a;max-width:34em;line-height:1.35}
+.fine{font-size:12px;color:#c9c5b8;max-width:62em;line-height:1.45}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 5px rgba(0,0,0,.75)}
+#hud button{pointer-events:auto}
+.tl{position:absolute;left:max(20px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top))}
+#time{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}#pos{font-size:44px;color:#ffc05c}#left{font-size:16px;font-weight:700}
+.tr{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;gap:8px}
+#dial{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:clamp(130px,17vw,210px);aspect-ratio:1}
+#map{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));height:clamp(140px,28vh,250px)}
+#big{position:absolute;left:0;right:0;top:20%;text-align:center;font-size:clamp(90px,17vw,200px);color:#fff}
+#msg{position:absolute;left:0;right:0;top:15%;text-align:center;font-size:clamp(20px,2.6vw,32px);font-weight:800}
+.pads{display:none}
+.touch .pads{display:block}.touch #map{bottom:auto;top:120px;height:110px}.touch #dial{bottom:auto;top:70px;width:120px}
+.pads button{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));width:88px;height:88px;border-radius:50%;padding:0;font-size:30px;touch-action:none;background:rgba(16,24,21,.45)}
+.pads button.on{background:rgba(240,163,44,.7)}
+.pads [data-t=l]{left:max(20px,env(safe-area-inset-left))}.pads [data-t=r]{left:calc(max(20px,env(safe-area-inset-left)) + 104px)}
+.pads [data-t=g]{right:max(20px,env(safe-area-inset-right));height:118px;font-size:18px}.pads [data-t=b]{right:calc(max(20px,env(safe-area-inset-right)) + 104px);font-size:16px}
+.cover h2{font-size:clamp(34px,6vw,64px)}#dtime{font-size:clamp(40px,7vw,76px);font-weight:800;font-variant-numeric:tabular-nums}#dbest{color:#ffc873;font-weight:700;font-size:20px}
+#pinfo{font-size:13px;color:#cfcabd}
+#wstep{font-size:clamp(24px,3.6vw,40px);font-weight:800;max-width:20em}#wnum,#wid{color:#cfcabd}#wid{font-size:13px}
+#wbars{display:flex;gap:6px;height:60px}#wbars i{width:22px;height:60px;border-radius:4px;font:700 12px/1 Arial;color:#fff;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;background:linear-gradient(0deg,#f0a32c var(--v),rgba(255,255,255,.18) var(--v))}
+@media (max-height:520px){#menu h1{font-size:44px}.pickc{margin:8px 0 2px}#best{margin:2px 0 8px}button.go{min-height:48px}.fine{font-size:11px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div class="tl"><div id="pos" class="sign"></div><div id="time"></div><div id="left"></div></div>
+  <div class="tr"><button id="bcam">View</button><button id="breset">Reset</button><button id="bpause">Pause</button></div>
+  <canvas id="map" width="300" height="420"></canvas><canvas id="dial" width="260" height="260"></canvas>
+  <div id="big" class="sign"></div><div id="msg" role="status"></div>
+  <div class="pads"><button data-t="l" aria-label="Steer left">&#9664;&#xFE0E;</button><button data-t="r" aria-label="Steer right">&#9654;&#xFE0E;</button><button data-t="b">Brake</button><button data-t="g">Gas</button></div>
+</div>
+<div id="menu" hidden>
+  <div>
+    <h1>Delta Drive</h1>
+    <p class="tag">Delta County, Michigan. Past the mill and up through the farms.</p>
+    <div class="pickc"><button id="prevc" aria-label="Other car">&#9664;&#xFE0E;</button><div><strong id="cname"></strong><span id="csub"></span></div><button id="nextc" aria-label="Other car">&#9654;&#xFE0E;</button></div>
+    <div id="best"></div>
+    <div class="row"><button id="race" class="go">Race</button><button id="free">Free drive</button></div>
+    <p id="mmsg" role="status"></p>
+    <div class="row"><button id="wheel">Set up wheel</button><button id="osens"></button><button id="force">Force feedback (test)</button></div>
+    <div class="row" style="margin-top:10px"><button id="oshift"></button><button id="osnd"></button><button id="olook"></button><a class="btn" href="../">All games</a></div>
+  </div>
+  <p class="fine">Keyboard: arrows to drive, Space handbrake, C view, R reset, M automatic or manual, E and Q shift, P pause. Controller: triggers for gas and brake, Y view, Start pause.<br>Map data &copy; OpenStreetMap contributors (ODbL). Building outlines &copy; Microsoft (ODbL). Terrain and aerial photo: U.S. Geological Survey. Graphics: three.js (MIT). Buildings and trees are filled in by the computer.</p>
+</div>
+<div id="pause" class="cover" hidden><h2>Paused</h2><button id="resume" class="go">Keep driving</button><div class="row"><button id="again">Start over</button><button id="tomenu">Menu</button></div><p id="pinfo"></p></div>
+<div id="done" class="cover" style="background:linear-gradient(rgba(10,16,14,.25),rgba(10,16,14,.7))" hidden><h2 id="dtitle"></h2><div id="dtime"></div><div id="dbest"></div><div class="row"><button id="dagain" class="go">Race again</button><button id="dmenu">Menu</button></div></div>
+<div id="setup" class="cover" style="background:rgba(10,16,14,.9)" hidden><p id="wnum"></p><p id="wstep"></p><div id="wbars"></div><button id="wcancel">Cancel</button><p id="wid"></p></div>
+<div id="load" class="cover"><h1>Delta Drive</h1><p id="loadt">Loading Delta County…</p></div>
+<script type="module" src="game.js?v=1"></script>
+</body>
+</html>
