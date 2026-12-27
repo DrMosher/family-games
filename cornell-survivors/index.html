@@ -38,7 +38,7 @@ const mmss = t => floor(t / 60) + ':' + String(floor(t % 60)).padStart(2, '0');
 
 // ---------- font: 5x7 pixels, each letter five columns ----------
 const FONT = ('0000000000 00005F0000 0007000700 147F147F14 242A7F2A12 2313086462 3649562050 0008070300 001C224100 0041221C00 2A1C7F1C2A 08083E0808 0080703000 0808080808 0000606000 2010080402 ' +
-'3E5149453E 00427F4000 7249494946 2141494D33 1814127F10 2745454539 3C4A494931 4121110907 3649494936 464949291E 0000140000 0040340000 0008142241 1414141414 0041221408 0201590906 3E415D594E ' +
+'003E41413E 00427F4000 7249494946 2141494D33 1814127F10 2745454539 3C4A494931 4121110907 3649494936 464949291E 0000140000 0040340000 0008142241 1414141414 0041221408 0201590906 3E415D594E ' +
 '7C1211127C 7F49494936 3E41414122 7F4141413E 7F49494941 7F09090901 3E41415173 7F0808087F 00417F4100 2040413F01 7F08142241 7F40404040 7F021C027F 7F0408107F 3E4141413E 7F09090906 3E4151215E 7F09192946 2649494932 03017F0103 3F4040403F 1F2040201F 3F4038403F 6314081463 0304780403 6159494D43 ' +
 '007F414141 0204081020 004141417F 0402010204 4040404040 0003070800 ' +
 '2054547840 7F28444438 3844444428 384444287F 3854545418 00087E0902 18A4A49C78 7F08040478 00447D4000 2040403D00 7F10284400 00417F4000 7C04780478 7C08040478 3844444438 FC18242418 18242418FC 7C08040408 4854545424 04043F4424 3C4040207C 1C2040201C 3C4030403C 4428102844 4C9090907C 4464544C44').split(' ').map(s => s.match(/../g).map(h => parseInt(h, 16)));
@@ -622,7 +622,7 @@ const SKINS = {
   picture: {n: 'Picture Day', t: 'Red vest, white turtleneck. Smile!', c: 40}, gold: {n: 'Green and Gold', t: 'For Sundays in the fall.', c: 100}, dnr: {n: 'Ranger Suit', t: "Still won't fool the DNR.", c: 180}, solid: {n: 'Solid Gold', t: 'That is a lot of pop cans.', c: 400}
 };
 // Hard opens after the first win. hp, s speed, d damage, sp time between spawns, pay for cans
-const HARD = {hp: 1.55, s: 1.14, d: 1.55, sp: .68, pay: 1.5}, EASY = {hp: 1.08, s: 1.03, d: 1.1, sp: .85, pay: 1};
+const HARD = {hp: 1.66, s: 1.14, d: 1.66, sp: .68, pay: 1.5}, EASY = {hp: 1.16, s: 1.03, d: 1.18, sp: .85, pay: 1};
 
 // ---------- game ----------
 let mode = 'load', T = 0, G = null, shake = 0, menuT = 0, ui = [], sel = 0, stick = null, bot = null, tab = 0, page = -1, note = '', ask = '';
@@ -642,7 +642,7 @@ function choose(k) {   // first tap says who it is and the price, the second one
 }
 function newGame() {
   const S = {xp: 1, d: 1, s: 1, r: 1, hp: 0, heal: 0, arm: 0, ...HEROES[who()][3]}, hp0 = 100 + 10 * U('cook') + S.hp;
-  G = {S, buzz: null, bz: rnd(...BUZZ.first), toss: [], slick: null, sk: rnd(12, 45), road: false, gl: 0, spin: 0, vx: 0, vy: 0, pools: [], food: 20, bl: 55, plate: 0, pl: 70, power: 0, rings: [], as: {}, re: 1 + U('reroll'), rm: 1 + U('remove'), rmv: 0, out: {}, auto: '', say: random() < .2 ? {s: words(), t: -3.6} : null, M: save.hard && save.wins ? HARD : EASY, lives: U('second'), safe: 0, t: 0, x: HX + 4, y: HY + 72, hp: hp0, mhp: hp0, dir: 1, mv: 0, an: 0, hurt: 0, lv: 1, xp: 0, need: 5, kills: 0, cans: 0, weps: [], boosts: {}, foes: [], shots: [], gems: [], items: [], fx: [], nums: [], slash: [], sp: 0, ev: 0, evs: schedule(), wv: WAVES.map(w => [w[0], pick(w[1]), w[2], w[3]]), junk: [], slow: 0, px: 0, py: 0, grid: new Map(), id: 0, banner: null, done: 0, won: false, dealt: {}, bugs: Array.from({length: 26}, () => ({x: random() * 700, y: random() * 700, p: random() * 9}))};
+  G = {S, buzz: null, bz: rnd(...BUZZ.first), toss: [], slick: null, sk: rnd(12, 45), road: false, gl: 0, spin: 0, vx: 0, vy: 0, pools: [], food: 20, bl: 55, plate: 0, pl: 70, power: 0, rings: [], as: {}, re: 1 + U('reroll'), rm: 1 + U('remove'), rmv: 0, out: {}, auto: '', say: random() < .2 ? {s: words(), t: -3.6} : null, M: save.hard && save.wins ? HARD : EASY, lives: U('second'), safe: 0, t: 0, x: HX + 4, y: HY + 72, hp: hp0, mhp: hp0, dir: 1, mv: 0, an: 0, hurt: 0, lv: 1, xp: 0, need: needs(1), kills: 0, cans: 0, pay: {}, picks: 0, tip: null, warned: null, weps: [], boosts: {}, foes: [], shots: [], gems: [], items: [], fx: [], nums: [], slash: [], sp: 0, ev: 0, evs: schedule(), wv: WAVES.map(w => [w[0], pick(w[1]), w[2], w[3]]), junk: [], slow: 0, px: 0, py: 0, grid: new Map(), id: 0, banner: null, done: 0, won: false, dealt: {}, bugs: Array.from({length: 26}, () => ({x: random() * 700, y: random() * 700, p: random() * 9}))};
   note = ''; ask = ''; addWep(HEROES[who()][1]); for (const [x, y] of stones0) G.items.push({k: 'stone', x, y});
   if (window.MGO) MGO.play('cornell-survivors'); banner(G.M === HARD ? '9802, Hard' : '9802', 'Make it to supper: 10 minutes'); mode = 'play'; stick = null; song(1);
 }
@@ -651,7 +651,7 @@ const has = k => G.weps.find(w => w.k === k), B = k => G.boosts[k] || 0;
 function addWep(k) { const w = {k, lv: 1, t: .4, on: 0}; G.weps.push(w); calc(w) }
 function calc(w) { const D = WEP[w.k], s = {...D.b}; for (let i = 0; i < w.lv - 1 && D.up; i++) for (const q in D.up[i][0]) s[q] += D.up[i][0][q]; if (!/axe|bunyan|rifle|opening/.test(w.k)) s.a *= 1 + .06 * B('whistle'); if (s.dur) s.dur *= 1 + .12 * B('tape'); w.s = s; if (D.mix) w.sub = D.mix.map((k, i) => { const o = {k, lv: 1, t: .2, on: 0, ...(w.sub ? {t: w.sub[i].t, on: w.sub[i].on} : {})}; calc(o); o.s.d *= .8; G.as[k] = w.k; return o }) }
 const cdm = () => (1 - .08 * B('coffee')) * (G.power > 0 ? .5 : 1), dmg = d => d * (1 + .06 * B('tackle')) * (1 + .05 * U('wood')) * (1 + .03 * B('tape')) * (1 + .04 * B('socket')) * G.S.d * rnd(.9, 1.12);
-const reach = () => 30 * (1 + .35 * B('tackle')) * (1 + .15 * U('arms')) * G.S.r;
+const reach = () => 38 * (1 + .35 * B('tackle')) * (1 + .15 * U('arms')) * G.S.r;
 function options() {
   const o = [];
   const full = G.weps.length >= SLOTS, bfull = Object.keys(G.boosts).length >= SLOTS;
@@ -669,14 +669,23 @@ function info(o) {
 function take(o) {
   if (o.t === 'e' || o.t === 'f') { const w = has(o.a); if (o.t === 'f') G.weps = G.weps.filter(q => q.k !== o.b); Object.assign(w, {k: o.k, lv: 1, t: 0, on: 0, dogs: null, pos: null, R: 0, sw: null, sub: null, car: null, beams: null, gx: undefined}); calc(w); if (!bot) { save.found[o.k] = 1; store() } G.got = [{t: 'w', k: o.k, lv: 1}]; return }
   if (o.t === 'wait') return regular();
-  if (o.t === 'w') { const w = has(o.k); if (w) { w.lv++; calc(w) } else addWep(o.k) } else if (o.t === 'b') { G.boosts[o.k] = B(o.k) + 1; if (o.k === 'whistle' || o.k === 'tape') G.weps.forEach(calc); if (o.k === 'flannel') { G.mhp += 15; G.hp += 15 } if (o.k === 'jam') { G.mhp += 10; G.hp += 10 } } else if (o.t === 'toast') heal(40); else G.cans += pay(5) }
+  if (o.t === 'w') { const w = has(o.k); if (w) { w.lv++; calc(w) } else addWep(o.k) } else if (o.t === 'b') { G.boosts[o.k] = B(o.k) + 1; if (o.k === 'whistle' || o.k === 'tape') G.weps.forEach(calc); if (o.k === 'flannel') { G.mhp += 15; G.hp += 15 } if (o.k === 'jam') { G.mhp += 10; G.hp += 10 } } else if (o.t === 'toast') heal(40); else { const v = pay(5); G.cans += v; G.pay.found = (G.pay.found || 0) + v } }
+const cents = v => v < 10 ? round(v * 10) + 'c' : cash(v);
+function earn(n, why, say = '') { const v = pay(n); G.cans += v; G.pay[why] = (G.pay[why] || 0) + v; G.nums.push({x: G.x, y: G.y - 34, n: (say ? say + ' ' : '') + '+' + cents(v), t: 1.3, c: '#ffe07a'}) }   // can money, shown as it comes in
 const heal = n => { G.hp = min(G.mhp, G.hp + n) };
 // what can be powered up right now: a full weapon plus its boost, or two full weapons
 function ready() {
   const full = k => { const w = has(k); return w && w.lv >= topLv(k) }, r = [];
   for (const [a, b, k] of COMBOS) if (WEP[k].fuse ? full(a) && full(b) : full(a) && B(b)) r.push({t: WEP[k].fuse ? 'f' : 'e', a, b, k}); return r;
 }
-function levelUp() { G.xp -= G.need; G.lv++; heal(5 * B('sew')); G.need = round(5 + (G.lv - 1) * 3.6 + (G.lv > 16 ? (G.lv - 16) * 5 : 0)); if (G.auto && !options().length) return extra(); G.hdr = 'Level up!'; G.rmv = 0; G.cards = deal(3 + (random() < .15 * B('agate'))); mode = 'level'; menuT = 0; sel = 0; stick = null; sfx('level') }
+const needs = lv => round(5 + (lv - 1) * 3.6 + max(0, 5 - lv) + (lv > 16 ? (lv - 16) * 5 : 0));
+function levelUp() { do { G.xp -= G.need; G.lv++; G.picks++; heal(5 * B('sew')); G.need = needs(G.lv) } while (G.xp >= G.need); nextPick() }
+// G.picks: level ups still to spend after the one on screen
+function nextPick() { if (G.auto && !options().length) { while (G.picks > 0) { G.picks--; extra() } return } G.picks--; G.hdr = 'Level up!'; G.rmv = 0; G.cards = deal(3 + (random() < .15 * B('agate'))); mode = 'level'; menuT = 0; sel = 0; stick = null; sfx('level') }
+function another(o) {   // more than one level at once: stay on the screen, with a fresh card in place of the one taken
+  G.picks--; const n = max(3, G.cards.length), O = options(); G.cards = G.cards.filter(c => c !== o).map(c => O.find(q => q.t === c.t && q.k === c.k)).filter(Boolean);
+  while (G.cards.length < n) { const L = O.filter(q => !G.cards.includes(q)); if (!L.length) break; G.cards.push(pick(L)) } if (!G.cards.length) G.cards = deal(1); menuT = .05; sel = 0;
+}
 const AUTO = {toast: 'Always health', cans: 'Always cans', mix: 'Mix it up'};
 function extra() { const t = G.auto === 'mix' ? pick(['toast', 'cans']) : G.auto; take({t}); G.nums.push({x: G.x, y: G.y - 34, n: t === 'toast' ? 'Trenary Toast +40' : 'Cans +' + cash(pay(5)), t: 1.2, c: t === 'toast' ? '#8cf08c' : '#ffe07a'}); sfx('level') }
 function reroll() { if (G.re > 0 && !G.rmv && G.cards[0].t !== 'toast' && G.hdr === 'Level up!') { G.re--; G.cards = deal(G.cards.length); menuT = 0; sel = 0; sfx('pick') } }
@@ -689,10 +698,12 @@ function removeCard(i) {
 }
 function regular() { const got = G.got = []; for (let i = random() < .25 ? 3 : 1; i--;) { const o = options().filter(o => o.t === 'w' ? has(o.k) : B(o.k)); const c = o.length ? pick(o) : {t: 'toast'}; take(c); got.push(c) } }
 function openCooler() {   // with something ready, you choose; otherwise it holds regular upgrades
-  const r = ready(); G.cans += pay(10); menuT = 0; sel = 0; stick = null; sfx('chest');
+  const r = ready(); earn(10, 'boss', 'Boss cooler'); menuT = 0; sel = 0; stick = null; sfx('chest');
   if (r.length) { G.hdr = 'Power up!'; G.cards = [...r.sort((a, b) => (b.t === 'f') - (a.t === 'f')).slice(0, 3), {t: 'wait'}]; mode = 'level' } else { regular(); mode = 'cooler' }
 }
+const edge = a => min((W / 2 + 24) / (abs(cos(a)) || 1e-6), (H / 2 + 30) / (abs(sin(a)) || 1e-6));   // how far off the screen's edge is, that way
 function spawn(k, x, y, o) {
+  if (x === undefined && G.mv && random() < .4) { const a = Math.atan2(G.vy, G.vx) + rnd(-.9, .9), R = edge(a); x = G.x + cos(a) * R; y = G.y + sin(a) * R }   // some wait up ahead, so running one way never empties the yard
   if (x === undefined) { const w = W / 2 + 24, h = H / 2 + 30; if (random() < H / (W + H)) { x = G.x + (random() < .5 ? -w : w); y = G.y + rnd(-h, h) } else { x = G.x + rnd(-w, w); y = G.y + (random() < .5 ? -h : h) } }
   const D = FOE[k], hp = D.hp * (1 + G.t / 60 * (D.boss ? .05 : .08) + (D.boss ? 0 : max(0, G.t - 420) / 180 * LATE)) * G.M.hp, e = {k, D, x, y, hp, mhp: hp, id: G.id++, an: random() * 4, dir: 1, kx: 0, ky: 0, fl: 0, ht: -9, bt: 0, dt: 4, spin: 0, sc: 0, ...o}; G.foes.push(e); return e;
 }
@@ -768,22 +779,22 @@ function land(o) {   // a present comes down: bops whatever is under it, then wa
 }
 function unwrap(o) {   // cookies if you're hurt, otherwise cans or trilobites
   const r = random(), say = (n, c) => G.nums.push({x: G.x, y: G.y - 26, n, t: 1.2, c}); sfx('pick');
-  if (r < .5 && G.hp < G.mhp * .9) { heal(12); say('Christmas cookies +12', '#8cf08c') } else if (r < .6) { G.cans += pay(2); say('Pop cans +' + cash(pay(2)), '#ffe07a') } else { for (let i = 0; i < 3; i++) G.gems.push({x: o.x + rnd(-12, 12), y: o.y + rnd(-8, 8), v: 2, go: 40}); say('Trilobites!', '#9ad8ff') }
+  if (r < .5 && G.hp < G.mhp * .9) { heal(12); say('Christmas cookies +12', '#8cf08c') } else if (r < .6) earn(2, 'found', 'Pop cans'); else { for (let i = 0; i < 3; i++) G.gems.push({x: o.x + rnd(-12, 12), y: o.y + rnd(-8, 8), v: 2, go: 40}); say('Trilobites!', '#9ad8ff') }
 }
 const cell = (x, y) => floor(y / 32) * 4096 + floor(x / 32);
 function near(x, y, r, fn) { for (let j = floor((y - r - 18) / 32); j <= floor((y + r + 18) / 32); j++) for (let i = floor((x - r - 18) / 32); i <= floor((x + r + 18) / 32); i++) { const c = G.grid.get(j * 4096 + i); if (c) for (const e of c) if (e.hp > 0 && hypot(e.x - x, e.y - y) < r + e.D.r && fn(e) === false) return } }
 function hurtFoe(e, d, kx, ky, w) {
   if (e.hp <= 0) return; d = dmg(d); const act = w; w = G.as[w] || w; if (act === 'sale' && random() < .08) heal(1); e.hp -= d; if (e.fl < -.14) e.fl = .07; const kb = (e.D.kb ?? 1) * (1 + .12 * B('socket')); e.kx += kx * kb; e.ky += ky * kb; if (w) G.dealt[w] = (G.dealt[w] || 0) + d;
-  if (G.nums.length < 70) G.nums.push({x: e.x + rnd(-4, 4), y: e.y - 14, n: max(1, round(d)), t: .6});
+  const hit = max(1, round(d)); if (e.nm && e.nm.t > .2) e.nm.n += hit; else if (G.nums.length < (G.foes.length > 60 ? 22 : 45)) G.nums.push(e.nm = {x: e.x + rnd(-4, 4), y: e.y - 14, n: hit, t: .6});
   if (e.hp <= 0) kill(e, act); else if (e.D.boss) sfx('hit');
 }
 function kill(e, w) {
   if (e.k === 'dnr') { e.hp = 1e9; return }
-  G.kills++; sfx('die'); if ((w === 'sisu' || w === 'voyageur') && random() < .12) heal(1); if (w === 'jackpot' && random() < .012) G.items.push({k: 'can', x: e.x + 6, y: e.y});
+  G.kills++; sfx('die'); if (G.kills % (G.kills > 1000 ? 100 : 50) === 0) { earn(1, 'ko', G.kills + ' critters!'); tip('can') } if ((w === 'sisu' || w === 'voyageur') && random() < .12) heal(1); if (w === 'jackpot' && random() < .012) G.items.push({k: 'can', x: e.x + 6, y: e.y});
   G.fx.push({k: 'gone', im: SP[e.k][e.dir > 0 ? 'WR' : 'WL'][0], x: e.x, y: e.y, z: e.D.f || 0, t: .22, m: .22});
   for (let i = 0; i < (e.D.boss ? 26 : 5); i++) G.fx.push({k: 'bit', x: e.x, y: e.y - 6, vx: rnd(-50, 50), vy: rnd(-80, -10), t: rnd(.25, .6), c: pick(['#fff', '#ffe0a0', '#c8b090'])});
   if (G.gems.length > 320) pick(G.gems).v += e.D.xp; else G.gems.push({x: e.x + rnd(-3, 3), y: e.y + rnd(-3, 3), v: e.D.xp});
-  if (!e.D.boss && G.t > G.food && G.hp < G.mhp * .9 && random() < .12) { G.food = G.t + 22; G.items.push({k: random() < .7 ? 'berry' : 'noodle', x: e.x, y: e.y}) }   // a small heal, at most every 22 seconds, only when hurt
+  if (!e.D.boss && G.t > G.food && G.hp < G.mhp * .9 && random() < (G.hp < G.mhp * .4 ? .3 : .12)) { G.food = G.t + (G.hp < G.mhp * .4 ? 13 : 22); G.items.push({k: random() < .7 ? 'berry' : 'noodle', x: e.x, y: e.y}) }   // a small heal, at most every 22 seconds, only when hurt
   if (!e.D.boss && abs(e.x - G.x) < W * .4 && abs(e.y - G.y) < H * .38 && random() < .15) {   // on a clock, dropped where you can see it
     if (G.t > G.bl) { G.bl = G.t + 85; G.items.push({k: 'bell', x: e.x, y: e.y}) }
     else if (G.t > G.pl) { G.items = G.items.filter(i => !PLATE.some(q => q[0] === i.k)); G.pl = G.t + 60; G.items.push({k: PLATE[G.plate][0], x: e.x, y: e.y}) }   // one layer out at a time; left behind, it turns up again
@@ -916,6 +927,7 @@ function step(dt) {
   if (wet) G.x += 9 * dt;   // the current
   shove(G, 5); G.x = clamp(G.x, 24, WW - 24); G.y = clamp(G.y, 40, WH - 20); G.hurt -= dt; G.safe -= dt; G.power -= dt; if (G.say && (G.say.t += dt) > 3) G.say = null; heal(dt * (.3 * B('jam') + G.S.heal));
   // who shows up
+  const nb = G.evs.find((q, i) => i >= G.ev && q[2]); if (nb && nb !== G.warned && t > nb[0] - 4) { G.warned = nb; banner(FOE[nb[1]].n + ' is coming!', 'Get ready', 3); sfx('boss') }
   while (G.ev < G.evs.length && t >= G.evs[G.ev][0]) { const q = G.evs[G.ev++]; event(q[1], q[2]) }
   if (t < END) {
     let w = G.wv[0]; for (const q of G.wv) if (t >= q[0]) w = q;
@@ -935,11 +947,11 @@ function step(dt) {
     else {
       if (D.dash) { e.dt -= dt; if (e.dt < 0) { s *= 2.7; dx = e.ax * d; dy = e.ay * d; if (e.dt < -.75) { e.dt = mad(e) ? rnd(1.6, 2.6) : rnd(2.6, 4.2); if (D.wide) { if (d > 26) G.nums.push({x: e.x, y: e.y - 50, n: e.wd > 0 ? 'Wide right!' : 'Wide left!', t: 1.2, c: '#ffe07a'}); e.wd = 0 } } } else if (e.dt < .5) { s = 0; const z = D.wide ? e.wd = e.wd || pick([-.3, .3]) : 0; e.ax = (dx * cos(z) - dy * sin(z)) / d; e.ay = (dy * cos(z) + dx * sin(z)) / d } }   // stops, shakes, then charges
       const wob = D.f ? sin(e.an * .5 + e.id) * .55 : 0; e.x += (dx / d - dy / d * wob) * s * dt + e.kx * dt; e.y += (dy / d + dx / d * wob) * s * dt + e.ky * dt; e.kx *= 1 - 9 * dt; e.ky *= 1 - 9 * dt; if (abs(dx) > 3) e.dir = dx > 0 ? 1 : -1;
-      if (!D.f) shove(e, D.r * .7, (e.id & 1 ? 1 : -1) * s * dt);
       const c = G.grid.get(cell(e.x, e.y)); if (c && !D.boss) for (let i = 0; i < min(c.length, 9); i++) { const o = c[(i + e.id) % c.length]; if (o === e) continue; const ax = e.x - o.x, ay = e.y - o.y, q = hypot(ax, ay) || .1, mn = (D.r + o.D.r) * .82; if (q < mn) { const f = (mn - q) / q * .22; e.x += ax * f; e.y += ay * f } }
-      if (d > max(W, H) * .5 + 230) { const a = m > .12 ? Math.atan2(my, mx) + rnd(-.9, .9) : random() * TAU, R = hypot(W, H) / 2 + 20; e.x = G.x + cos(a) * R; e.y = G.y + sin(a) * R }   // left behind: comes back around in front
+      if (!D.f) shove(e, D.r * .7, (e.id & 1 ? 1 : -1) * s * dt);
+      if (abs(G.x - e.x) > W / 2 + 190 || abs(G.y - e.y) > H / 2 + 190) { const a = m > .12 ? Math.atan2(my, mx) + rnd(-.9, .9) : random() * TAU, R = edge(a); e.x = G.x + cos(a) * R; e.y = G.y + sin(a) * R }   // left behind: comes back around in front
     }
-    if (e.bt <= 0 && e.hp > 0 && !(e.spin > 0) && !(G.safe > 0) && hypot(G.x - e.x, G.y - e.y) < D.r + 5) { e.bt = .55; if (e.k === 'skeet') { e.hp = min(e.mhp, e.hp + e.mhp * .05); G.nums.push({x: e.x, y: e.y - 40, n: 'Slurp!', t: 1, c: '#ff8a8a'}) } if (e.k === 'bears') { G.px = dx / d * 260; G.py = dy / d * 260 } if (ouch(D.d)) return }
+    if (e.bt <= 0 && e.hp > 0 && !(e.spin > 0) && !(G.safe > 0) && hypot(G.x - e.x, G.y - e.y) < D.r + 5) { let bit = 0; e.bt = .55; if (e.k === 'skeet') { e.hp = min(e.mhp, e.hp + e.mhp * .05); G.nums.push({x: e.x, y: e.y - 40, n: 'Slurp!', t: 1, c: '#ff8a8a'}); if (!(G.hp <= 0)) bit = 1 } if (e.k === 'bears') { G.px = dx / d * 260; G.py = dy / d * 260 } if (ouch(D.d)) return; if (bit) G.safe = max(G.safe, 1) }
   }
   if (junk(dt)) return;
   buzz(dt); for (const o of G.toss) if ((o.t += dt / .55) >= 1) land(o); G.toss = G.toss.filter(o => o.t < 1);
@@ -972,7 +984,7 @@ function step(dt) {
   for (const i of G.items) if (i.k !== 'stone' && !i.dead && hypot(G.x - i.x, G.y - i.y) < (i.k === 'cooler' ? 15 : max(16, R * .6))) {
     i.dead = 1; sfx('gem');
     const f = FOOD[i.k], q = PLATE.findIndex(p => p[0] === i.k); if (f) { heal(f[1]); G.nums.push({x: G.x, y: G.y - 26, n: f[0] + ' +' + f[1], t: 1.1, c: '#8cf08c'}) }
-    else if (q >= 0) { heal(10); G.pl = G.t + 40; G.plate = q + 1; if (q === 2) { G.power = G.safe = POWER; G.plate = 0; banner('Potato power!', 'Potatoes, mayonnaise, lettuce', 2.4); sfx('chest') } else { G.nums.push({x: G.x, y: G.y - 26, n: PLATE[q][1] + '!', t: 1.4, c: '#fff6d4'}); sfx('pick') } } else if (i.k === 'can') { G.cans += pay(1); G.nums.push({x: G.x, y: G.y - 26, n: round(pay(1) * 10) + 'c', t: .9, c: '#ffe07a'}) }
+    else if (q >= 0) { heal(10); G.pl = G.t + 40; G.plate = q + 1; if (q === 2) { G.power = G.safe = POWER; G.plate = 0; banner('Potato power!', 'Potatoes, mayonnaise, lettuce', 2.4); sfx('chest') } else { G.nums.push({x: G.x, y: G.y - 26, n: PLATE[q][1] + '!', t: 1.4, c: '#fff6d4'}); sfx('pick') } } else if (i.k === 'can') { earn(1, 'found', 'Pop can'); tip('can') }
     else if (i.k.startsWith('gift')) unwrap(i);
     else if (i.k === 'bell') { for (const m of G.gems) m.go = m.go || 60; banner('Supper bell!', '', 1.6); sfx('bell') }
     else if (i.k === 'trex') { shake = 8; banner("Mr. Brandt's bus!", 'Everybody out of the road', 2.4); G.fx.push({k: 'roar', t: 1.2, m: 1.2}); sfx('roar'); for (const e of [...G.foes]) if (abs(e.x - G.x) < W / 2 + 10 && abs(e.y - G.y) < H / 2 + 10) hurtFoe(e, e.D.boss ? 250 : 9999, 0, 0) }
@@ -981,7 +993,8 @@ function step(dt) {
   for (const f of G.fx) { f.t -= dt; if (f.k === 'bit') { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 190 * dt } } for (const n of G.nums) { n.t -= dt; n.y -= 22 * dt }
   G.foes = G.foes.filter(e => e.hp > 0); G.shots = G.shots.filter(s => s.t > 0); G.slash = G.slash.filter(s => s.t > 0); G.gems = G.gems.filter(m => !m.dead); G.items = G.items.filter(i => !i.dead); G.fx = G.fx.filter(f => f.t > 0); G.nums = G.nums.filter(n => n.t > 0);
   if (G.banner && (G.banner.t -= dt) <= 0) G.banner = null;
-  if (mode === 'play' && G.xp >= G.need) levelUp();
+  if (G.tip && (G.tip.t -= dt) <= 0) G.tip = null; if (!G.tip && tipped.length < 5) { if (t > 1.5) tip('move'); if (t > 14) tip('rock'); if (G.items.some(i => i.k === 'cooler')) tip('cooler'); if (t > 40 && G.weps.some(w => w.lv > 3)) tip('combo') }
+  if (mode === 'play') { if (G.xp >= G.need) levelUp(); else if (G.picks > 0) nextPick() }
 }
 function finish() { mode = 'over'; menuT = 0; sel = 0; stick = null; save.cans = round((save.cans + G.cans) * 10) / 10; const b = G.M === HARD ? 'bestH' : 'best', w = G.M === HARD ? 'winsH' : 'wins'; G.first = G.won && !save.wins; G.rec = floor(G.t) > save[b]; save[b] = max(save[b], floor(G.t)); if (G.won) save[w]++; store(); song(0) }
 
@@ -1007,7 +1020,8 @@ function drawGame() {
   const L = [G];
   for (const o of objs) if (o.y > cy - 4 && o.y - o.oy < cy + H && o.x + o.ox > cx && o.x - o.ox < cx + W) L.push(o);
   for (const e of G.foes) if (on(e.x, e.y, 50)) L.push(e); const parts = G.weps.flatMap(w => w.sub || [w]); for (const w of parts) { if (w.dogs) L.push(...w.dogs); if (w.crew) L.push(...w.crew) } for (const i of G.items) if (on(i.x, i.y)) L.push(i); if (G.buzz) L.push(G.buzz); for (const o of G.junk) if (o.im) L.push(o); const up = o => o.y + (o.D && (o.D.f || o.D.run) ? 70 : 0); L.sort((a, b) => up(a) - up(b));   // whatever flies or runs through is drawn over the trees
-  for (const o of L) {
+  const tall = L.filter(o => o.im && o.oy > 24), hid = o => tall.some(b => b.y > o.y && abs(b.x - o.x) < b.ox + 4 && b.y - b.oy < o.y - 2);
+  const one = o => {
     const X = round(o.x - cx), Y = round(o.y - cy);
     if (o === G) {
       const s = hero(), r = G.spin > 0 ? floor(t * 10) & 1 : G.dir > 0, im = (G.over || G.hurt > 0 && floor(now * 20) & 1 ? s[r ? 'WR' : 'WL'] : s[r ? 'R' : 'L'])[G.mv ? floor(G.an) % 4 : 0]; if (!G.wet) g.drawImage(SP.shadow(8), X - 8, Y - 4);
@@ -1018,7 +1032,9 @@ function drawGame() {
     } else if (o.im) {
       if (o.sh) g.drawImage(SP.shadow(o.sh), X - o.sh, Y - (o.sh >> 1)); g.drawImage(o.im, X - o.ox, Y - o.oy);
     } else { const im = SP[o.k], b = o.k === 'stone' ? 0 : round(abs(sin(now * 3 + o.x)) * 3); g.drawImage(SP.shadow(6), X - 6, Y - 3); g.drawImage(im, X - (im.width >> 1), Y - im.height + 1 - b) }
-  }
+  };
+  for (const o of L) one(o);
+  if (!G.over) { g.globalAlpha = .4; for (const o of L) if (o.D && !o.D.f && !o.D.run && hid(o)) one(o); g.globalAlpha = .75; if (hid(G) || G.foes.some(e => e.D.boss && abs(e.x - G.x) < e.D.r + 8 && e.y > G.y - 30 && e.y < G.y + 40)) one(G); g.globalAlpha = 1 }
   for (const o of G.junk) if (o.k === 'flag') g.drawImage(SP.flag, round(o.x - cx - 5), round(o.y - cy - 5 + sin(now * 18) * 2)); else if (!o.im) {   // a ring shows where it comes down
     const q = o.q, R = o.k === 'rock' ? 24 : 12, im = SP[o.k]; g.globalAlpha = .35 + .4 * q; g.fillStyle = '#ff5a3a'; for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; g.fillRect(round(o.x - cx + cos(a) * R) - 1, round(o.y - cy + sin(a) * R * .7) - 1, 2, 2) } g.globalAlpha = 1; g.drawImage(im, round(lerp(o.x0, o.x, q) - cx - im.width / 2), round(lerp(o.y0, o.y, q) - sin(q * Math.PI) * 70 - cy - im.height)) }
   for (const e of G.foes) if (e.st > 0) { const q = 1 - e.st / .7; g.fillStyle = '#ff8a3c'; g.globalAlpha = .4 + .4 * q; for (let i = 0; i < 44; i++) { const a = i / 44 * TAU; for (const R of [74, 74 * q]) g.fillRect(round(e.x - cx + cos(a) * R) - 1, round(e.y - cy + sin(a) * R) - 1, 2, 2) } g.globalAlpha = 1 }
@@ -1093,10 +1109,12 @@ function cast(s, cx, cy) {   // the fly line rolls out and the tip snaps
 }
 const cash = n => '$' + (n / 10).toFixed(2);
 function hud() {
-  g.fillStyle = '#1b1322'; g.fillRect(0, 0, W, 10); g.fillStyle = '#23345e'; g.fillRect(1, 1, W - 2, 8); const q = clamp(G.xp / G.need, 0, 1); g.fillStyle = '#2f7ade'; g.fillRect(1, 1, round((W - 2) * q), 8); g.fillStyle = '#8fd0ff'; g.fillRect(1, 1, round((W - 2) * q), 3); text(g, 'LV ' + G.lv, W - 4, 1, '#fff', {a: 1});
+  g.fillStyle = '#1b1322'; g.fillRect(0, 0, W, 10); g.fillStyle = '#23345e'; g.fillRect(1, 1, W - 2, 8); const q = clamp(G.xp / G.need, 0, 1); g.fillStyle = '#2f7ade'; g.fillRect(1, 1, round((W - 2) * q), 8); g.fillStyle = '#8fd0ff'; g.fillRect(1, 1, round((W - 2) * q), 3); text(g, 'LV ' + G.lv, W / 2, 1, '#fff', {a: .5});
   text(g, mmss(G.t), W / 2, 14, '#fff', {k: 2, a: .5});
   const sx = 19; g.globalAlpha = .35; g.fillStyle = '#1b1322'; for (let i = 0; i < SLOTS; i++) { if (i >= G.weps.length) g.fillRect(4 + i * sx, 13, 18, 18); if (i >= Object.keys(G.boosts).length) g.fillRect(4 + i * sx, 33, 18, 18) } g.globalAlpha = 1; G.weps.forEach((w, i) => slot(4 + i * sx, 13, WEP[w.k].ic, WEP[w.k].from ? '*' : w.lv, WEP[w.k].from)); Object.keys(G.boosts).forEach((k, i) => slot(4 + i * sx, 33, k, G.boosts[k]));
-  const r = W - 30, m = cash(G.cans); text(g, G.kills, r, 15, '#fff', {a: 1}); text(g, 'KO', r - tw(G.kills) - 4, 15, '#ff9a8a', {a: 1}); text(g, m, r, 26, '#ffe07a', {a: 1}); g.drawImage(SP.can, r - tw(m) - 12, 24);
+  { const q = clamp(G.hp / G.mhp, 0, 1), low = q < .3; g.fillStyle = '#1b1322'; g.fillRect(4, 54, 75, 11); g.fillStyle = '#4a1c28'; g.fillRect(5, 55, 73, 9); g.fillStyle = low ? '#d8382c' : '#3f9a48'; g.fillRect(5, 55, round(73 * q), 9); text(g, 'HP ' + ceil(G.hp) + '/' + round(G.mhp), 42, 56, low && floor(T * 4) & 1 ? '#ffe07a' : '#fff', {a: .5}) }
+  if (mode === 'play') { pointers(); tipBox() }
+  const r = W - 30, m = cash(G.cans); g.globalAlpha = .45; g.fillStyle = '#1b1322'; g.fillRect(r - 48, 12, 49, 24); g.globalAlpha = 1; text(g, G.kills, r, 15, '#fff', {a: 1}); text(g, 'KO', r - tw(G.kills) - 4, 15, '#ff9a8a', {a: 1}); text(g, m, r, 26, '#ffe07a', {a: 1}); g.drawImage(SP.can, r - tw(m) - 12, 24);
   if (G.plate || G.power > 0) { const im = SP['plate' + (G.power > 0 ? 3 : G.plate)]; g.drawImage(im, r - im.width, 37); if (G.power > 0) text(g, ceil(G.power), r - im.width - 4, 41, '#ffe07a', {a: 1}) }
   if (G.say && G.say.t > 0 && mode === 'play') { g.globalAlpha = clamp(min(G.say.t, 3 - G.say.t), 0, 1) * .9; text(g, G.say.s, W / 2, H * .24, '#ffe9c8', {a: .5}); g.globalAlpha = 1 }
   if (mode === 'play') { panel(W - 26, 13, 22, 20); g.fillStyle = '#fff'; g.fillRect(W - 19, 18, 3, 10); g.fillRect(W - 13, 18, 3, 10); ui.push({x: W - 34, y: 8, w: 34, h: 34, f: pause, hud: 1}) }
@@ -1104,6 +1122,25 @@ function hud() {
   if (G.banner && mode === 'play') { const n = G.banner, k = tw(n.a, 2) < W - 8 ? 2 : 1; g.globalAlpha = min(1, n.t * 2, (n.m - n.t) * 4 + .1); text(g, n.a, W / 2, H * .24, '#ffe88a', {k, a: .5, g: '#ff9a3c'}); if (n.b) text(g, n.b, W / 2, H * .24 + 20, '#fff', {a: .5}); g.globalAlpha = 1 }
   if (stick && mode === 'play') { const x = stick.x0, y = stick.y0, d = hypot(stick.x - x, stick.y - y) || 1, k = min(1, 22 / d); g.globalAlpha = .3; ring(x, y, 24, '#fff'); g.globalAlpha = .55; disc(x + (stick.x - x) * k, y + (stick.y - y) * k, 9, '#fff'); g.globalAlpha = 1 }
 }
+// at the edge of the screen, whatever is worth walking to: bosses and coolers from anywhere, the rest when it is fairly close
+function pointers() {
+  const cx = camX(), cy = clamp(G.y - 8 - H / 2, 0, WH - H), L = [], add = (o, im, c, far) => { const x = o.x - cx, y = o.y - 8 - cy; if (x > 4 && x < W - 4 && y > 12 && y < H - 2) return; const d = hypot(o.x - G.x, o.y - G.y); if (d < far) L.push({x, y, im, c, d: far > 1e4 ? d - 1e5 : d}) };
+  for (const e of G.foes) if (e.D.boss) add(e, SP[e.k].R[0], '#ff5a4a', 1e5);
+  for (const i of G.items) if (i.k === 'cooler') add(i, SP.cooler, '#ffe07a', 1e5); else if (FOOD[i.k]) { if (G.hp < G.mhp * .8) add(i, SP[i.k], '#8cf08c', 520) } else if (i.k !== 'stone' && i.k !== 'can') add(i, SP[i.k], '#fff', 520);
+  L.sort((a, b) => a.d - b.d); for (const o of L.slice(0, 5)) {
+    const a = Math.atan2(o.y - H / 2, o.x - W / 2), u = cos(a), v = sin(a), k = min((W / 2 - 16) / (abs(u) || 1e-6), (H / 2 - 48) / (abs(v) || 1e-6)), X = W / 2 + u * k, Y = max(H / 2 + v * k, X < 98 ? 84 : 0), z = min(1, 16 / max(o.im.width, o.im.height));
+    g.globalAlpha = .7; disc(X, Y, 10, '#1b1322'); g.globalAlpha = 1; g.drawImage(o.im, round(X - o.im.width * z / 2), round(Y - o.im.height * z / 2), round(o.im.width * z), round(o.im.height * z));
+    g.fillStyle = o.c; for (let i = 0; i < 5; i++) { const w = 4 - i, q = 11 + i + (sin(T * 6) > 0 ? 1 : 0); for (let j = -w; j <= w; j++) g.fillRect(round(X + u * q - v * j), round(Y + v * q + u * j), 1, 1) }
+  }
+}
+// first-time tips: each one shows once on a device
+const KEYB = window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches, TIPS = {
+  move: KEYB ? 'Hold the arrow keys or W A S D to move. Weapons fire on their own.' : 'Slide your thumb anywhere to move. Weapons fire on their own.', rock: 'Crack open the round rocks: food, pop cans, a supper bell, or worse.',
+  can: 'Pop cans are money, and so is every pile of critters. Spend it in the Shop after the run.', cooler: 'That boss dropped a cooler. Follow the arrow and open it.', combo: 'Fill a weapon all the way up, find its partner, then open a cooler. That makes a combo.'
+};
+let tipped = []; try { tipped = JSON.parse(localStorage.getItem('cornell-survivors-tips')) || [] } catch (e) {}
+function tip(k) { if (bot || tipped.includes(k) || G.tip) return; tipped.push(k); try { localStorage.setItem('cornell-survivors-tips', JSON.stringify(tipped)) } catch (e) {} G.tip = {s: TIPS[k], t: 6} }
+function tipBox() { if (!G.tip) return; const L = wrap(G.tip.s, min(250, W - 40)), w = max(...L.map(l => tw(l))) + 20, h = L.length * 10 + 11, y = H - 58 - h; g.globalAlpha = clamp(G.tip.t * 2, 0, 1); panel(W / 2 - w / 2, y, w, h); L.forEach((l, i) => text(g, l, W / 2, y + 7 + i * 10, '#ffe9c8', {a: .5})); g.globalAlpha = 1 }
 function slot(x, y, ic, lv, gold) { g.globalAlpha = .75; g.fillStyle = '#1b1322'; g.fillRect(x, y, 18, 18); g.globalAlpha = 1; g.fillStyle = gold ? '#ffd84a' : '#4a4468'; g.fillRect(x, y, 18, 1); g.fillRect(x, y, 1, 18); g.drawImage(SP[ic], x, y); text(g, lv, x + 18, y + 11, gold ? '#ffd84a' : '#fff', {a: 1}) }
 function disc(x, y, r, c) { g.fillStyle = c; for (let j = -r; j <= r; j++) { const h = sqrt(r * r - j * j); g.fillRect(round(x - h), round(y + j), round(h * 2), 1) } }
 function ring(x, y, r, c) { g.fillStyle = c; for (let i = 0; i < 90; i++) g.fillRect(round(x + cos(i / 90 * TAU) * r), round(y + sin(i / 90 * TAU) * r), 2, 2) }
@@ -1142,10 +1179,10 @@ function pickScreen() {
     text(g, tw(nm) > cw - 4 ? nm.split(' ')[0] : nm, x + cw / 2 - 1, 66, own ? '#fff' : '#b8b2d4', {a: .5}); text(g, own ? me ? 'Playing' : 'Ready' : cash(c), x + cw / 2 - 1, 75, own ? '#8cf08c' : save.cans >= c ? '#ffe07a' : '#a08a9c', {a: .5}); ui.push({x, y: 32, w: cw - 2, h: 54, i: 3 + i, f: () => { choose(k); menuT = 0 }});
   });
   const c = W < 300 ? 2 : 3, w = min(108, floor((W - 8) / c)), X = W - w * c >> 1; LEVELS.forEach(([nm, sub, ok], i) => { const x = X + i % c * w, y = 90 + floor(i / c) * 35; panel(x, y, w - 3, 32, ok); text(g, nm, x + w / 2 - 1, y + 7, ok ? '#fff' : '#8a84b0', {a: .5}); text(g, ok ? sub : 'Later', x + w / 2 - 1, y + 18, ok ? '#ffe07a' : '#6a6498', {a: .5}) });
-  const y = 90 + ceil(6 / c) * 35 + 4, bw = min(100, floor((W - 16) / 3)), hard = save.hard && save.wins > 0;
-  button('Play', W / 2 - bw / 2, y, bw, 26, newGame, 0); button('Shop', W / 2 - bw * 1.5 - 4, y, bw, 26, () => openShop(0), 1); button(hard ? 'Hard' : 'Normal', W / 2 + bw / 2 + 4, y, bw, 26, () => { if (save.wins) { save.hard = !save.hard; note = save.hard ? 'Hard: tougher critters, cans pay half again.' : ''; store() } else note = 'Win once to open Hard.'; ask = ''; menuT = 0 }, 2);
-  const [n1, n2] = note.split('|'); text(g, n1 || 'Move with one thumb. Weapons fire on their own.', W / 2, y + 32, n1 ? '#ffe07a' : '#fff', {a: .5}); text(g, n2 || (n1 ? 'Four weapons, four boosts. Find the combos.' : 'Crack open rocks. Pick up trilobites to level up.'), W / 2, y + 43, n2 ? '#ffe07a' : '#cfc8e8', {a: .5});
-  const b = hard ? save.bestH : save.best; text(g, (b ? `Best ${mmss(b)}   Wins ${hard ? save.winsH : save.wins}   ` : '') + `Can money ${cash(save.cans)}`, W / 2, y + 54, '#ffe07a', {a: .5}); mute();
+  const y = 90 + ceil(6 / c) * 35 + 4, bw = min(84, floor((W - 20) / 4)), x4 = W / 2 - bw * 2 - 6, hard = save.hard && save.wins > 0;
+  button('Play', x4, y, bw, 26, newGame, 0); button('Shop', x4 + bw + 4, y, bw, 26, () => openShop(0), 1); button('Combos', x4 + (bw + 4) * 2, y, bw, 26, () => openShop(2), 4 + n); button(hard ? 'Hard' : 'Normal', x4 + (bw + 4) * 3, y, bw, 26, () => { if (save.wins) { save.hard = !save.hard; note = save.hard ? 'Hard: tougher critters, cans pay half again.' : ''; store() } else note = 'Win once to open Hard.'; ask = ''; menuT = 0 }, 2);
+  const [n1, n2] = note.split('|'); text(g, n1 || (KEYB ? 'Hold the arrow keys to move. Weapons fire alone.' : 'Move with one thumb. Weapons fire on their own.'), W / 2, y + 32, n1 ? '#ffe07a' : '#fff', {a: .5}); text(g, n2 || (n1 ? 'Four weapons, four boosts. Find the combos.' : 'Crack open rocks. Pick up trilobites to level up.'), W / 2, y + 43, n2 ? '#ffe07a' : '#cfc8e8', {a: .5});
+  const b = hard ? save.bestH : save.best; text(g, (b ? `Best ${mmss(b)}   Wins ${hard ? save.winsH : save.wins}   ` : '') + `Can money ${cash(save.cans)}`, W / 2, y + 54, '#ffe07a', {a: .5}); text(g, 'The goal: make it to supper, 10 minutes.', W / 2, y + 66, '#ffe9c8', {a: .5}); mute();
 }
 function openShop(t) { mode = 'shop'; tab = t; menuT = 0; sel = t === 2 ? 2 : 0; note = '' }
 function shopScreen() {
@@ -1176,11 +1213,11 @@ function hint(o) {
 }
 function levelScreen() {
   const last = G.cards[0].t === 'toast', foot = last || G.hdr === 'Level up!' ? 26 : 0, n = G.cards.length;
-  drawGame(); ui = []; dim(.55); const w = min(290, W - 12), h = min(52, floor((H - 32 - foot) / n) - 4), x = W - w >> 1, y0 = max(30, (H - foot - n * (h + 4)) / 2 + 8); gold(G.rmv ? 'Remove which one?' : G.hdr, y0 - 22);
+  drawGame(); ui = []; dim(.55); const w = min(290, W - 12), h = min(52, floor((H - 32 - foot) / n) - 4), x = W - w >> 1, y0 = max(30, (H - foot - n * (h + 4)) / 2 + 8); gold(G.rmv ? 'Remove which one?' : G.hdr === 'Level up!' && G.picks > 0 ? 'Level up! ' + (G.picks + 1) + ' picks' : G.hdr, y0 - 22);
   G.cards.forEach((o, i) => {
     const f = info(o), y = y0 + i * (h + 4), im = SP[f.ic]; panel(x, y, w, h, sel === i); g.drawImage(im, x + 17 - (im.width >> 1), y + 11); text(g, f.n, x + 34, y + 8, '#fff'); text(g, f.lv, x + w - 9, y + 8, f.lv === 'New!' ? '#ffe07a' : '#a8d8ff', {a: 1}); wrap(f.t, w - 46).slice(0, 2).forEach((l, j) => text(g, l, x + 34, y + 20 + j * 10, '#cfc8e8'));
     if (G.rmv && !canRemove(o)) { g.globalAlpha = .6; g.fillStyle = '#120d1e'; g.fillRect(x, y, w, h); g.globalAlpha = 1; text(g, 'You already have it', x + w - 9, y + h - 14, '#cfc8e8', {a: 1}) }
-    ui.push({x, y, w, h, i, f: () => { if (G.rmv) return removeCard(i); take(o); mode = ['e', 'f', 'wait'].includes(o.t) ? 'cooler' : 'play'; menuT = 0; sfx(mode === 'cooler' ? 'win' : 'pick') }});
+    ui.push({x, y, w, h, i, f: () => { if (G.rmv) return removeCard(i); take(o); if (G.hdr === 'Level up!' && G.picks > 0 && !G.auto) { another(o); return sfx('pick') } mode = ['e', 'f', 'wait'].includes(o.t) ? 'cooler' : 'play'; menuT = 0; sfx(mode === 'cooler' ? 'win' : 'pick') }});
   });
   const y = y0 + n * (h + 4); if (last) { const b = w / 3; Object.entries(AUTO).forEach(([k, t], i) => button(t, x + i * b, y, b - 3, 22, () => { G.auto = k; extra(); mode = 'play'; menuT = 0 }, n + i)) }
   else if (foot && G.rmv) button('Never mind', W / 2 - 60, y, 120, 22, removing, n);
@@ -1193,9 +1230,9 @@ function coolerScreen() {
 function pauseScreen() { drawGame(); ui = []; dim(.6); const x = W / 2 - 66, y = H / 2 - 52; gold('Paused', y - 24); button('Keep playing', x, y, 132, 26, () => { mode = 'play' }, 0); button('Combos', x, y + 30, 132, 26, () => { mode = 'combos'; menuT = 0; sel = 0 }, 1); button(save.mute ? 'Sound: off' : 'Sound: on', x, y + 60, 132, 26, toggleMute, 2); button('End this run', x, y + 90, 132, 26, finish, 3); if (G.auto) button('Level ups: ' + {toast: 'health', cans: 'cans', mix: 'mix'}[G.auto], x, y + 120, 132, 26, () => { G.auto = {toast: 'cans', cans: 'mix', mix: 'toast'}[G.auto]; menuT = 0 }, 4) }
 function overScreen() {
   drawGame(); ui = []; dim(.74); const won = G.won; text(g, won ? 'You survived!' : 'Supper got cold', W / 2, 14, won ? '#fff3b0' : '#ff9a8a', {k: 3, a: .5, g: won ? '#ffb040' : '#d83a3a'});
-  const w = min(250, W - 12), x = W - w >> 1, D = Object.entries(G.dealt).sort((a, b) => b[1] - a[1]).slice(0, 5); panel(x, 44, w, 62 + D.length * 13); const R = (a, b, y, c = '#fff') => { text(g, a, x + 12, y, '#cfc8e8'); text(g, b, x + w - 12, y, c, {a: 1}) };
-  R('Time', mmss(G.t) + (G.rec ? '  best!' : ''), 53, '#ffe07a'); R('Level', G.lv, 65); R('Critters', G.kills, 77); R('Can money', '+' + cash(G.cans) + '   total ' + cash(save.cans), 89, '#ffe07a'); D.forEach(([k, v], i) => R(WEP[k].n + ' damage', round(v), 102 + i * 13, '#a8d8ff'));
-  const y = min(H - 30, 114 + D.length * 13); const bw = min(90, floor((W - 16) / 3)); button('Play again', W / 2 - bw * 1.5 - 4, y, bw, 26, newGame, 0); button('Shop', W / 2 - bw / 2, y, bw, 26, () => openShop(0), 1); button('Menu', W / 2 + bw / 2 + 4, y, bw, 26, () => { mode = 'pick'; menuT = 0; sel = 0; note = G.first ? 'You opened Hard!' : '' }, 2);
+  const w = min(250, W - 12), x = W - w >> 1, D = Object.entries(G.dealt).sort((a, b) => b[1] - a[1]).slice(0, H < 290 ? 2 : 5), M = [['ko', 'from critters'], ['found', 'from cans you found'], ['boss', 'from boss coolers']].filter(q => G.pay[q[0]]), my = 102 + M.length * 11; panel(x, 44, w, 62 + M.length * 11 + D.length * 13); const R = (a, b, y, c = '#fff') => { text(g, a, x + 12, y, '#cfc8e8'); text(g, b, x + w - 12, y, c, {a: 1}) };
+  R('Time', mmss(G.t) + (G.rec ? '  best!' : ''), 53, '#ffe07a'); R('Level', G.lv, 65); R('Critters', G.kills, 77); R('Can money', '+' + cash(G.cans) + '   total ' + cash(save.cans), 89, '#ffe07a'); M.forEach(([k, n], i) => R('  ' + n, '+' + cash(G.pay[k]), 101 + i * 11, '#e8c868')); D.forEach(([k, v], i) => R(WEP[k].n + ' damage', round(v), my + i * 13, '#a8d8ff'));
+  const y = min(H - 30, 114 + M.length * 11 + D.length * 13); const bw = min(90, floor((W - 16) / 3)); button('Play again', W / 2 - bw * 1.5 - 4, y, bw, 26, newGame, 0); button('Shop', W / 2 - bw / 2, y, bw, 26, () => openShop(0), 1); button('Menu', W / 2 + bw / 2 + 4, y, bw, 26, () => { mode = 'pick'; menuT = 0; sel = 0; note = G.first ? 'You opened Hard!' : '' }, 2);
   if (won && menuT > 1.2) { g.globalAlpha = min(1, (menuT - 1.2) / 1.5); text(g, words(), W / 2, min(H - 10, y + 34), '#ffe9c8', {a: .5}); g.globalAlpha = 1 }
 }
 function pause() { if (mode === 'play') { mode = 'pause'; sel = 0; stick = null; menuT = 0 } }

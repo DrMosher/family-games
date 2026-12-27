@@ -57,7 +57,9 @@
   async function find(name) {
     const plain = s => s.toLowerCase().replace(/[^a-z0-9]/g, ''), n = (name || '').trim().toLowerCase(); if (!n) return 'Type your player name.';
     if (!navigator.onLine) return 'You need a connection to find a name.';
-    await refresh(); const all = profiles(), p = all.find(q => q.name.toLowerCase() === n) || (plain(n) && all.find(q => plain(q.name) === plain(n)));
+    const look = () => { const all = profiles(); return all.find(q => q.name.toLowerCase() === n) || (plain(n) && all.find(q => plain(q.name) === plain(n))) };
+    await refresh(); let p = look(); if (!p && !fresh) { await refresh(); p = look() }
+    if (!p && !fresh) return 'Could not reach the player list. Try again in a moment.';
     if (!p) return 'No player by that name. Check the spelling, or make a new one.'; remember(p.id); return p;
   }
   function taken(name, except) {
@@ -77,13 +79,15 @@
     await flush();
     return byId(p.id) || p;
   }
+  let fresh = false;   // did the last refresh really reach the list? The database can be slow to wake up.
   async function refresh() {
-    if (!online() || !navigator.onLine) return profiles();
+    fresh = false; if (!online() || !navigator.onLine) return profiles();
     try {
       const rows = await api('profiles?select=id,name,avatar&order=name');
       const pending = get('mg-outbox', []).filter(o => o.t === 'profile').map(o => o.p.id);
       const mine = profiles().filter(p => pending.includes(p.id));
       put('mg-profiles', [...rows, ...mine.filter(m => !rows.some(r => r.id === m.id))].sort((a, b) => a.name.localeCompare(b.name)));
+      fresh = true;
     } catch (e) {}
     return profiles();
   }
