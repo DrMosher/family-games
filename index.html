@@ -161,7 +161,7 @@ input{font:700 clamp(22px,4vh,38px) Arial,Helvetica,sans-serif;border-radius:7px
   <div class="err" id="perr" role="alert"></div>
   <div class="seats"><button id="pmake">Add player</button><button class="ghost" id="pclose">Close</button></div>
 </div>
-<script src="profiles.js?v=3"></script>
+<script src="profiles.js?v=4"></script>
 <script src="online.js?v=2"></script>
 <script>
 {
@@ -232,7 +232,7 @@ document.querySelectorAll('.seat').forEach(b => b.onclick = () => openPick(+b.da
 $('who').onclick = e => { const b = e.target.closest('button'); if (b) openPick(+b.dataset.slot) };
 if (window.IntersectionObserver) { const O = new IntersectionObserver(L => { $('who').hidden = L[0].isIntersecting }, {threshold: .5}); addEventListener('load', () => O.observe(document.querySelector('.seat .tag') && document.querySelector('.seat'))) }
 
-const KEYS = Object.keys(MG.GAMES);
+let KEYS = Object.keys(MG.GAMES);   // cut down to the games somebody has played, once that is known
 let BOARD = KEYS[0];
 const turn = d => { BOARD = KEYS[(KEYS.indexOf(BOARD) + d + KEYS.length) % KEYS.length]; show() };
 $('prev').onclick = () => turn(-1); $('next').onclick = () => turn(1);
@@ -243,9 +243,10 @@ async function show() {
   const mine = MG.players().map(p => p?.id);
   $('board').innerHTML = rows.length ? rows.map((r, i) => `<li class="${mine.includes(r.id) ? 'me' : ''}"><span class="n">${i + 1}</span><span class="av">${MG.pic(r.avatar)}</span><span class="nm">${esc(r.name)}</span><span class="sc">${r.text}</span></li>`).join('')
     : '<li><span class="nm">No scores yet. Pick a player and play!</span></li>';
-  $('bnote').textContent = (g === 'widowmaker' ? 'Games of Widowmaker Euchre won.' : 'Best score in ' + MG.GAMES[g] + '.') + (live ? '' : ' Scores from this device only.');
+  $('bnote').textContent = (g === 'widowmaker' ? 'Games of Widowmaker Euchre won.' : g === 'olympics' ? 'Olympic events played.' : g === 'super-marquettevania' ? 'Bosses beaten and map seen.' : g === 'cornell-survivors' ? 'Longest run. Winners show critters.' : g === 'delta-drive' ? 'Fastest race.' : 'Best score in ' + MG.GAMES[g] + '.') + (live ? '' : ' Scores from this device only.');
 }
 seats(); show();
+MG.played().then(k => { if (!k.length) return; KEYS = k; if (!KEYS.includes(BOARD)) { BOARD = KEYS[0]; show() } });
 }
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js')</script>

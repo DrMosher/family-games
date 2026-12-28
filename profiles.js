@@ -8,7 +8,7 @@
   // only lets visitors read, add players, and add scores (no edits, no deletes).
   const CONFIG = {url: 'https://xnacjzeqclisxftlrfdm.supabase.co', key: 'sb_publishable_w7rO0TEJBgizYm8A6yrsOw_YfrEYGPm'};
 
-  const GAMES = {'super-armor-warrior': 'Super Armor Warrior', 'starfall': 'Starfall', 'widowmaker': 'Widowmaker Euchre'};   // games on the site with an online board; retired games' scores stay in the database
+  const GAMES = {'super-armor-warrior': 'Super Armor Warrior', 'starfall': 'Starfall', 'widowmaker': 'Widowmaker Euchre', 'super-marquettevania': 'Super Marquettevania', 'cornell-survivors': 'Cornell Survivors', 'delta-drive': 'Delta Drive', 'olympics': 'Mosher Olympics'};   // games on the site with an online board (a new one also goes in the scores table's list of games, see db/); retired games' scores stay in the database
   // drawn faces (avatars/*.svg) are characters in the games, not player pictures. An older player's row may still hold one, like 'pic-cap'.
   const PICS = {'pic-cap': 'green cap and beard', 'pic-long': 'long brown hair', 'pic-teal': 'blond hair, teal shirt', 'pic-blue': 'blond hair, blue shirt'};
   const HOME = new URL('.', document.currentScript.src).href;
@@ -113,6 +113,9 @@
   const clock = t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
   function about(game, score) {
     if (game === 'super-armor-warrior') return score.toLocaleString();
+    if (game === 'super-marquettevania') { if (score >= 6e5) return 'Won in ' + Math.max(1, Math.round((9e5 - score) / 60)) + ' min'; const b = Math.floor(score / 1000); return (b ? b + (b === 1 ? ' boss, ' : ' bosses, ') : 'Map ') + score % 1000 + '%' }
+    if (game === 'cornell-survivors') return score >= 3e5 ? 'Hard win, ' + (score - 3e5).toLocaleString() : score >= 1e5 ? 'Win, ' + (score - 1e5).toLocaleString() : clock(score);
+    if (game === 'delta-drive') { const c = 1e6 - score; return Math.floor(c / 6000) + ':' + (c % 6000 / 100).toFixed(2).padStart(5, '0') }
     if (game !== 'armor-warrior') return String(score);
     const lv = Math.floor(score / 1e5), rest = score % 1e5, t = clock(lv > 1 ? 99999 - rest : rest);
     return (lv > 6 ? 'Champion' : `Level ${lv}, ${ARMOR[lv - 1]}`) + ' · ' + t;
@@ -121,6 +124,22 @@
   // Super Armor Warrior scores run to the hundreds of thousands, so they are squeezed to 0-100
   const worth = r => r.game === 'armor-warrior' ? Math.floor(r.score / 1e5) * 10
     : r.game === 'super-armor-warrior' ? Math.min(100, Math.round(Math.sqrt(r.score) / 6)) : r.score;
+
+  // The board keeps each player's highest number, so these games pack their result into one:
+  const PACK = {
+    // before the end: bosses beaten, then how much of the map was seen. Finished: the faster the higher.
+    'super-marquettevania': r => r.won ? 9e5 - Math.min(299999, Math.floor(r.time)) : Math.min(99, r.bosses) * 1000 + Math.max(1, Math.min(100, Math.floor(r.map))),
+    // lost: seconds survived. Won: critters, with Hard above Normal.
+    'cornell-survivors': r => r.won ? (r.hard ? 3e5 : 1e5) + Math.min(199999, r.kills) : Math.min(99999, Math.floor(r.time)),
+    // race time in hundredths, turned around so the fastest is the highest
+    'delta-drive': r => 1e6 - Math.min(999999, Math.round(r.time * 100))
+  };
+  // one player's result; sent only when it beats what this device already sent for them
+  function result(game, id, r) {
+    const score = PACK[game](r); if (!id || !(score > 0)) return;
+    if (get('mg-scores', []).some(s => s.game === game && s.profile_id === id && s.score >= score)) return;
+    keep({id: uuid(), profile_id: id, game, score, players: 1, at: new Date().toISOString()});
+  }
 
   function outbox(item) { const o = get('mg-outbox', []); o.push(item); put('mg-outbox', o) }
   function submit(game, slot, score, np) {
@@ -131,7 +150,7 @@
   }
   // games that count wins: one row per game won. The id belongs to the game, so a win
   // can't be counted twice. np = how many people played (1 = against the computer).
-  function win(game, profileId, np, id) { keep({id, profile_id: profileId, game, score: 1, players: np, at: new Date().toISOString()}) }
+  function win(game, profileId, np, id) { keep({id: id || uuid(), profile_id: profileId, game, score: 1, players: np, at: new Date().toISOString()}) }
   function keep(s) {
     const local = get('mg-scores', []); local.push(s); put('mg-scores', local.slice(-600));
     outbox({t: 'score', s});
@@ -182,11 +201,14 @@
       return {id, name: p.name, avatar: p.avatar, score, text: game ? about(game, score) : String(score)};
     }).sort((a, b) => b.score - a.score).slice(0, n);
   }
-  // a board of games won: total, then how many of those were with friends
-  function winsBoard(rows, n) {
+  // boards that count: games of Euchre won (and how many of those were with friends), and Olympic events played.
+  // The Olympics counts taking part, not medals: ranking the medals upset the kids.
+  const COUNTED = {widowmaker: ['win', 'wins'], olympics: ['event', 'events']};
+  function winsBoard(game, rows, n) {
+    const [one, many] = COUNTED[game];
     return rows.filter(r => byId(r.profile_id)).map(r => {
       const p = byId(r.profile_id);
-      return {id: p.id, name: p.name, avatar: p.avatar, score: r.wins, text: r.wins + (r.wins === 1 ? ' win' : ' wins') + (r.friend_wins ? ` · ${r.friend_wins} with friends` : '')};
+      return {id: p.id, name: p.name, avatar: p.avatar, score: r.wins, text: r.wins + ' ' + (r.wins === 1 ? one : many) + (game === 'widowmaker' && r.friend_wins ? ` · ${r.friend_wins} with friends` : '')};
     }).sort((a, b) => b.score - a.score).slice(0, n);
   }
   function localWins(game) {
@@ -195,11 +217,11 @@
     return Object.values(t);
   }
   async function board(game, n = 10) {
-    if (game === 'widowmaker') {
+    if (COUNTED[game]) {
       if (online() && navigator.onLine) {
-        try { await refresh(); return {rows: winsBoard(await api('win_counts?select=profile_id,wins,friend_wins&game=eq.' + game), n), live: true} } catch (e) {}
+        try { await refresh(); return {rows: winsBoard(game, await api('win_counts?select=profile_id,wins,friend_wins&game=eq.' + game), n), live: true} } catch (e) {}
       }
-      return {rows: winsBoard(localWins(game), n), live: false};
+      return {rows: winsBoard(game, localWins(game), n), live: false};
     }
     if (online() && navigator.onLine) {
       try {
@@ -211,6 +233,14 @@
     return {rows: boardFrom(get('mg-scores', []), game, n), live: false};
   }
 
-  window.MG = {CONFIG, PICS, pic, picURL, win, about, GAMES, AVATARS, online, profiles, mine, find, forget, refresh, create, players, setPlayer, label, submit, flush, board};
+  // the games somebody has a score in, in GAMES order
+  async function played() {
+    let rows = null;
+    if (online() && navigator.onLine) try { rows = await api('best_scores?select=game') } catch (e) {}
+    const has = new Set([...rows || [], ...get('mg-scores', [])].map(r => r.game));
+    return Object.keys(GAMES).filter(g => has.has(g));
+  }
+
+  window.MG = {CONFIG, byId, result, played, PICS, pic, picURL, win, about, GAMES, AVATARS, online, profiles, mine, find, forget, refresh, create, players, setPlayer, label, submit, flush, board};
   flush();
 })();

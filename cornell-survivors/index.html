@@ -20,6 +20,7 @@ canvas{--t:env(safe-area-inset-top,0px);--l:env(safe-area-inset-left,0px);--r:en
 <div class="r"><input id="codei" maxlength="30" placeholder="SLIPPERY PASTY" aria-label="Save code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"><button id="codeg">Bring it here</button></div>
 <p id="codem" role="status"></p><div id="codes"></div>
 <button id="codex">Close</button></div></div>
+<script src="../profiles.js?v=4"></script>
 <script src="../online.js?v=2"></script>
 <script>
 'use strict';
@@ -1029,7 +1030,7 @@ function step(dt) {
   if (G.tip && (G.tip.t -= dt) <= 0) G.tip = null; if (!G.tip && tipped.length < 5) { if (t > 1.5) tip('move'); if (t > 14) tip('rock'); if (G.items.some(i => i.k === 'cooler')) tip('cooler'); if (t > 40 && G.weps.some(w => w.lv > 3)) tip('combo') }
   if (mode === 'play') { if (G.xp >= G.need) levelUp(); else if (G.picks > 0) nextPick() }
 }
-function finish() { mode = 'over'; menuT = 0; sel = 0; stick = null; save.cans = round((save.cans + G.cans) * 10) / 10; const b = G.M === HARD ? 'bestH' : 'best', w = G.M === HARD ? 'winsH' : 'wins'; G.first = G.won && !save.wins; G.rec = floor(G.t) > save[b]; save[b] = max(save[b], floor(G.t)); if (G.won) save[w]++; store(); song(0) }
+function finish() { mode = 'over'; menuT = 0; sel = 0; stick = null; save.cans = round((save.cans + G.cans) * 10) / 10; const b = G.M === HARD ? 'bestH' : 'best', w = G.M === HARD ? 'winsH' : 'wins'; G.first = G.won && !save.wins; G.rec = floor(G.t) > save[b]; save[b] = max(save[b], floor(G.t)); if (G.won) save[w]++; store(); song(0); if (window.MG && !bot) MG.result('cornell-survivors', MG.players()[0]?.id, {won: G.won, hard: G.M === HARD, time: G.t, kills: G.kills}) }
 
 // ---------- drawing the game ----------
 const AMB = [[0, 255, 246, 222], [110, 255, 222, 170], [215, 240, 160, 128], [300, 166, 122, 170], [380, 104, 104, 176], [500, 84, 98, 164], [600, 78, 122, 142], [700, 110, 90, 110]];
@@ -1225,7 +1226,7 @@ function pickScreen() {
   const y = 90 + ceil(6 / c) * 35 + 4, bw = min(84, floor((W - 20) / 4)), x4 = W / 2 - bw * 2 - 6, hard = save.hard && save.wins > 0;
   button('Play', x4, y, bw, 26, newGame, 0); button('Shop', x4 + bw + 4, y, bw, 26, () => openShop(0), 1); button('Combos', x4 + (bw + 4) * 2, y, bw, 26, () => openShop(2), 4 + n); button(hard ? 'Hard' : 'Normal', x4 + (bw + 4) * 3, y, bw, 26, () => { if (save.wins) { save.hard = !save.hard; note = save.hard ? 'Hard: tougher critters, cans pay half again.' : ''; store() } else note = 'Win once to open Hard.'; ask = ''; menuT = 0 }, 2);
   const [n1, n2] = note.split('|'); text(g, n1 || (KEYB ? 'Hold the arrow keys to move. Weapons fire alone.' : 'Move with one thumb. Weapons fire on their own.'), W / 2, y + 32, n1 ? '#ffe07a' : '#fff', {a: .5}); text(g, n2 || (n1 ? 'Four weapons, four boosts. Find the combos.' : 'Crack open rocks. Pick up trilobites to level up.'), W / 2, y + 43, n2 ? '#ffe07a' : '#cfc8e8', {a: .5});
-  const b = hard ? save.bestH : save.best; text(g, (b ? `Best ${mmss(b)}   Wins ${hard ? save.winsH : save.wins}   ` : '') + `Can money ${cash(save.cans)}`, W / 2, y + 54, '#ffe07a', {a: .5}); text(g, 'The goal: make it to supper, 10 minutes.', W / 2, y + 66, '#ffe9c8', {a: .5}); mute();
+  const b = hard ? save.bestH : save.best; text(g, (b ? `Best ${mmss(b)}   Wins ${hard ? save.winsH : save.wins}   ` : '') + `Can money ${cash(save.cans)}`, W / 2, y + 54, '#ffe07a', {a: .5}); text(g, window.MG && !MG.players()[0] ? 'Sign in on the home page to get on the leaderboard.' : 'The goal: make it to supper, 10 minutes.', W / 2, y + 66, '#ffe9c8', {a: .5}); mute();
 }
 function openShop(t) { mode = 'shop'; tab = t; menuT = 0; sel = t === 2 ? 2 : 0; note = '' }
 function shopScreen() {

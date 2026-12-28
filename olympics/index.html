@@ -106,7 +106,7 @@ button.pl[aria-pressed=true] i{background:var(--ink);color:#fff}
 <div id="s-cere" class="screen"><div class="cbar"><button class="btn gold" id="cagain">Play again</button><button class="btn" id="cwho">Change players</button><button class="btn" id="cdone">All done</button></div></div>
 <button id="stop" aria-label="Pause">II</button>
 <div id="pause"><div class="center"><h2>Paused</h2><button class="btn gold" id="pgoon">Keep playing</button><button class="btn" id="pquit">Stop this game</button></div></div>
-<script src="../profiles.js?v=3"></script>
+<script src="../profiles.js?v=4"></script>
 <script src="../online.js?v=2"></script>
 <script>
 'use strict';
@@ -743,6 +743,7 @@ function medals(){const e=EVENTS[run.i],r=run.res.slice().sort((a,b)=>b.s-a.s);
  let rank=0;r.forEach((x,i)=>{if(i>0&&x.s===r[i-1].s)x.rank=r[i-1].rank;else x.rank=i});
  const solo=r.length<2;if(solo){const k=e.par.findIndex(v=>r[0].s>=v);r[0].rank=k<0?9:k}
  r.forEach(x=>{if(x.rank<3){const m=['g','s','b'][x.rank];tallyOf(x.p.id)[m]++;const q=run.won[x.p.id]=run.won[x.p.id]||{g:0,s:0,b:0};q[m]++}});save();
+ r.forEach(x=>{if(MG.byId(x.p.id))MG.win('olympics',x.p.id,Math.min(3,r.length))});   // the online board counts events played, never medals
  const lastEv=run.n===run.list.length-1,more=run.all&&!lastEv;
  $('s-medals').innerHTML=`<div class="center"><h2>${solo?r[0].rank<3?medalName[r[0].rank]+' medal!':'No medal this time. Try again!':e.name+' results'}</h2>${solo?`<p class="where">Playing alone, you play for these marks: ${e.par.map((v,i)=>medalName[i].toLowerCase()+' '+e.make({}).fmt(v)).join(' · ')}</p>`:''}<div class="rank">${r.map(x=>`<div class="rk"><img src="${avURL(x.p)}" alt=""><span class="nm">${esc(x.p.name)}</span><span>${x.f}</span>${x.rank<3?`<span class="md ${medalCls[x.rank]}" title="${medalName[x.rank]}"></span>`:'<span class="md" style="visibility:hidden"></span>'}</div>`).join('')}</div>
  <div class="board" style="width:min(640px,100%);text-align:left"><h3>Medal tally</h3>${tallyHTML()}</div>

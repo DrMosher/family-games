@@ -16,13 +16,13 @@ p{font-size:15px;color:#5b4a22;margin:14px 0 0}a{color:#8c2318}
 <table><thead><tr><th>Day</th><th>Devices that visited</th><th>Games started</th></tr></thead><tbody id="t"></tbody></table>
 <p id="n">Loading...</p>
 <p>Each device counts once a day, so an iPad shared by three boys is one. The totals add up the days, so someone who comes back tomorrow counts again. No names are kept.</p>
-<p>Cornell Survivors has been counted since Dec 23, 2026, the other games since Dec 25. In Marquettevania, opening a saved game counts as a start. A Euchre game with friends counts once.</p>
+<p>Cornell Survivors has been counted since Dec 23, 2026, Delta Drive since Dec 28, the other games since Dec 25. In Marquettevania, opening a saved game counts as a start. A Euchre game with friends counts once.</p>
 <p><a href="../">Mosher Games</a></p>
 </main>
 <script src="../online.js?v=2" data-quiet></script>
 <script>
 (async () => {
-  const G = {'cornell-survivors': 'Cornell Survivors', 'super-marquettevania': 'Super Marquettevania', 'super-armor-warrior': 'Super Armor Warrior', starfall: 'Starfall', olympics: 'Mosher Olympics', widowmaker: 'Widowmaker Euchre'}, $ = id => document.getElementById(id), N = $('n');
+  const G = {'cornell-survivors': 'Cornell Survivors', 'super-marquettevania': 'Super Marquettevania', 'super-armor-warrior': 'Super Armor Warrior', starfall: 'Starfall', olympics: 'Mosher Olympics', widowmaker: 'Widowmaker Euchre', 'delta-drive': 'Delta Drive'}, $ = id => document.getElementById(id), N = $('n');
   const row = (T, a, cls) => { const r = T.insertRow(); if (cls) r.className = cls; for (const v of a) r.insertCell().textContent = v };
   try {
     const D = {}, from = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10), today = new Date().toLocaleDateString('en-CA', {timeZone: 'America/Chicago'});

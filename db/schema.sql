@@ -14,7 +14,7 @@ create unique index profiles_name_unique on public.profiles (lower(name));
 create table public.scores (
   id uuid primary key,
   profile_id uuid not null references public.profiles (id),
-  game text not null check (game in ('starfall', 'armor-warrior', 'super-armor-warrior', 'widowmaker')),
+  game text not null check (game in ('starfall', 'armor-warrior', 'super-armor-warrior', 'widowmaker', 'super-marquettevania', 'cornell-survivors', 'delta-drive', 'olympics')),
   score integer not null check (score between 1 and 1000000),
   players smallint not null check (players in (1, 2, 3)),
   created_at timestamptz not null default now()
@@ -40,5 +40,5 @@ grant select on public.best_scores to anon;
 -- games won, for games that add one row (score 1) per win; friend_wins had 2 or 3 people playing
 create view public.win_counts with (security_invoker = true) as
   select profile_id, game, count(*)::int as wins, (count(*) filter (where players > 1))::int as friend_wins
-  from public.scores where game = 'widowmaker' group by profile_id, game;
+  from public.scores where game in ('widowmaker', 'olympics') group by profile_id, game;
 grant select on public.win_counts to anon;

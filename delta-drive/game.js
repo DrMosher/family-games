@@ -163,12 +163,12 @@ function hum(live) {
 let mode = 'load', prev = 'menu', me, him, cars, clock = 0, count = 0, result = null, idleT = 0, msgT = 0, camYaw = 0, camY = 0, wrong = 0, shake = 0; const CAMS = ['Chase', 'Hood', 'Driver'];
 const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`; function say(t, s = 2) { $('msg').textContent = t; msgT = s }
 function setMode(m) { prev = mode; mode = m; document.body.dataset.mode = m; $('menu').hidden = m !== 'menu'; $('pause').hidden = m !== 'pause'; $('done').hidden = m !== 'done'; $('hud').hidden = !['count', 'race', 'free', 'pause', 'done'].includes(m); if (m !== 'race' && m !== 'free' && m !== 'count') ffb.set(0) }
-function menu() { setMode('menu'); $('mmsg').textContent = ''; pick(save.car); me.put(START + 6, 0); him.v.group.visible = false; him.on = false; views(1); bestLine() }
+function menu() { setMode('menu'); $('mmsg').textContent = window.MG && !MG.players()[0] ? 'Sign in on the home page to get on the leaderboard.' : ''; pick(save.car); me.put(START + 6, 0); him.v.group.visible = false; him.on = false; views(1); bestLine() }
 function pick(id) { save.car = id; keep(); for (const k in cars) cars[k].v.group.visible = k === id; me = cars[id]; him = cars[id === 'ltd' ? 'gsx' : 'ltd']; me.put(START + 6, 0); $('cname').textContent = me.sp.name; $('csub').textContent = me.sp.sub; bestLine() }
 function bestLine() { const b = save.best[me.id]; $('best').textContent = b ? 'Your best: ' + fmt(b) : 'No time yet' }
 function begin(race) {
   audio(); for (const q of W.gone || []) q.gone = 0; if (!race) { me.put(START, -1.8); him.on = false; him.v.group.visible = false; setMode('free'); say('Free drive. Go anywhere.', 3) }
-  else { me.put(START - 6, -1.8); him.put(START - 6, 1.8); him.on = true; him.tune = him.id === 'ltd' ? 1.5 : 1; me.tune = 1; him.lane = 1.8; him.v.group.visible = true; clock = 0; count = 3.6; result = null; setMode('count') } inp.steer = inp.thr = inp.brk = 0; camYaw = me.yaw; camY = 0; views(); fresh = 1;
+  else { if (window.MGO) MGO.play('delta-drive'); me.put(START - 6, -1.8); him.put(START - 6, 1.8); him.on = true; him.tune = him.id === 'ltd' ? 1.5 : 1; me.tune = 1; him.lane = 1.8; him.v.group.visible = true; clock = 0; count = 3.6; result = null; setMode('count') } inp.steer = inp.thr = inp.brk = 0; camYaw = me.yaw; camY = 0; views(); fresh = 1;
 }
 function views(menuCam) { const d = save.cam === 2 && !menuCam && mode !== 'menu'; me.v.cab.visible = !d; me.v.inn.visible = d; him.v.cab.visible = true; him.v.inn.visible = false }
 function toRoad() { let s = me.road ? me.road.s : 0; if (!me.road) { let b = 1e18; M.R.forEach((p, i) => { const d = (p[0] - me.x) ** 2 + (p[1] - me.z) ** 2; if (d < b) { b = d; s = i * 4 } }) } me.put(clamp(s, 12, M.len - 40), -1.8); camYaw = me.yaw; fresh = 1 }
@@ -183,7 +183,7 @@ function act(k) {
 }
 let hold = 'race', fresh = 1, fps = 60; function resume() { audio(); setMode(hold); last = performance.now() }
 function finish(won) {
-  const b = save.best[me.id], nb = won !== null && (!b || clock < b); if (nb) { save.best[me.id] = clock; keep() } result = { won, t: clock }; setMode('done'); $('dtitle').textContent = won ? 'You win!' : `The ${him.id === 'ltd' ? 'LTD' : 'Eclipse'} got you`; $('dtime').textContent = fmt(clock); $('dbest').textContent = nb ? (b ? `New best, ${(b - clock).toFixed(2)} s faster` : 'Your first time on the board') : `Your best is ${fmt(b)}`; beep(won ? 880 : 300, .5);
+  const b = save.best[me.id], nb = won !== null && (!b || clock < b); if (nb) { save.best[me.id] = clock; keep() } if (won !== null && window.MG) MG.result('delta-drive', MG.players()[0]?.id, { time: clock }); result = { won, t: clock }; setMode('done'); $('dtitle').textContent = won ? 'You win!' : `The ${him.id === 'ltd' ? 'LTD' : 'Eclipse'} got you`; $('dtime').textContent = fmt(clock); $('dbest').textContent = nb ? (b ? `New best, ${(b - clock).toFixed(2)} s faster` : 'Your first time on the board') : `Your best is ${fmt(b)}`; beep(won ? 880 : 300, .5);
 }
 const STEP = 1 / 240; let acc = 0;
 function sim(dt) {
